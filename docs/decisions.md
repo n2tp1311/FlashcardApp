@@ -1,3 +1,11 @@
+## 2026-11-29 — A new card names the book that already taught it
+
+144 new cards in 25 classes stated a concept the learner already held firmly (stability 21 days or more) from another book. The preview offered three ways: a hint on the card, a bulk "I know these" table in KnowledgeApp, or pushing them to the end of the new cards automatically. The user chose the hint.
+
+**Why the hint.** Some links are only close (Median was joined to the median of an even set), so the learner should see both definitions and decide. It changes no schedule.
+
+**Cost.** Such a card still takes one place in the day's new cards.
+
 ## 2026-11-29 — Study now holds a new card back while what it builds on keeps being forgotten
 
 From a review of LearnHarness, which never builds on a step that has not landed. This app already offered a forgotten card's prerequisites; it still introduced new cards on top of them.

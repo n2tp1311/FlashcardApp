@@ -1099,6 +1099,14 @@ Due cards come first and are not mixed with new ones: overdue reviews are what a
 day costs, new cards are optional. New cards keep course order, because a book's
 chapters build on each other.
 
+**A new card already learnt elsewhere says so.** KnowledgeApp links the same concept across
+books, and sends a linked card what the learner already remembers (`POST
+/api/integrations/knowledge/known`, stored as `cards.known_from`: the other book, its term and
+definition). The back of the card shows it while the card has no schedule, and suggests rating
+it Confident if it is the same idea. Nothing is skipped or rescheduled: the link is sometimes
+only close (a general term joined to one case of it), so the learner compares and decides. It
+is not shown in a cram.
+
 **A new card waits for what it builds on.** If a card it names in `cards.needs` (§ on
 KnowledgeApp's prerequisites) has been forgotten 3 times or more (`HOLD_LAPSES`) and is not
 back in review, Study now leaves the new card for later and takes the next one, so the

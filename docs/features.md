@@ -324,6 +324,7 @@
 
 ## Study now (server mode only)
 - A button in the Today tile, on Home and the Dashboard: "Study now · 34 cards", with "28 to review · 6 new · ~12 min" under it. One tap starts a session without Study Setup, and Back returns to the screen it was pressed on. `tests/study-now.test.js`
+- The back of a new card whose concept is already remembered from another book shows that book, term and definition; schedules are unchanged. `tests/known.test.js`
 - A new card waits while a card it builds on keeps being forgotten (3 or more lapses, relearning or due); the next new card takes its place. `tests/study-now.test.js`
 - A chip above the button names the class new cards come from next ("New cards from Deep Learning"; "Study order" when no class has new cards left) and opens the Study order sheet: a bottom sheet on a phone, a dialog on a wide screen. No picking: Study now covers every class. Shown only with two or more classes. `tests/mobile-ux.test.js`
 - The Study order sheet says about when each class will be Completed and Mastered ("done 28 Nov", "mastered 18 Dec" under its new cards left; "mastered 8 Nov" under Completed; "Mastered" once every card is). From the learner's new cards per day over the last 4 weeks and their measured time from first answer to a 21-day interval; a drag moves the dates at once. `GET /api/stats/class-eta`, fetched when the sheet opens. `tests/class-eta.test.js`, `tests/study-order-eta.test.js`, `tests/mobile-ux.test.js`
