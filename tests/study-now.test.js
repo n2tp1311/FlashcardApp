@@ -466,3 +466,24 @@ test("a new card waits while a card it builds on keeps being forgotten", async (
   assert.deepEqual(await fresh(), ["n1", "n2"], "back in review and not due: released");
 });
 
+test("a scenario waits for a firm concept, and the two are not met on the same day", async () => {
+  db.prepare("UPDATE cards SET external_id = 's:7' WHERE id = 'later'").run();
+  db.prepare("UPDATE cards SET external_id = 's:s1', sibling_of = 's:7' WHERE id = 'n1'").run();
+  db.prepare("UPDATE cards SET needs = NULL WHERE id = 'n1'").run();
+  const ids = async (reviews) => (await studyNow({ reviews, newCards: 2 })).body.cards.map((c) => c.id);
+  const concept = db.prepare("UPDATE card_states SET fsrs_lapses = 0, fsrs_state = 2, fsrs_stability = ?, srs_due_at = ?, fsrs_last_review_at = ? WHERE card_id = 'later'");
+  concept.run(5, now + 86400 * 9, now - 9 * 86400);
+  assert.deepEqual(await ids(0), ["n2", "n3"], "concept not firm yet");
+  concept.run(30, now + 86400 * 9, now - 9 * 86400);
+  assert.deepEqual(await ids(0), ["n1", "n2"], "firm: the scenario is introduced");
+  concept.run(30, now - 60, now - 9 * 86400);
+  assert.deepEqual(await ids(0), ["n2", "n3"], "concept due: it goes first");
+  concept.run(30, now + 86400 * 9, now);
+  assert.deepEqual(await ids(0), ["n2", "n3"], "concept answered today");
+  concept.run(30, now - 60, now - 9 * 86400);
+  db.prepare("INSERT INTO card_states (card_id, user_id, srs_due_at, fsrs_stability, fsrs_state, fsrs_last_review_at) VALUES ('n1', 'u1', ?, 3, 2, ?)").run(now + 86400, now);
+  assert.ok(!(await ids(null)).includes("later"), "its scenario was answered today, so the concept waits");
+  db.prepare("DELETE FROM card_states WHERE card_id = 'n1'").run();
+  assert.ok((await ids(null)).includes("later"));
+});
+

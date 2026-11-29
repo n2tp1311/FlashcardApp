@@ -184,6 +184,8 @@ const STUDY_NOW_MAX_CLASSES = 500;
 // A prerequisite forgotten this often, and not yet back in review, holds the new cards that
 // build on it (cards.needs): the leech sheet starts offering prerequisites at the same count.
 const HOLD_LAPSES = 3;
+// A scenario is introduced once its concept card's memory lasts this many days.
+const SIBLING_STABILITY_DAYS = 21;
 const STUDY_NOW_COLS =
   "SELECT cards.*, cs.known, cs.last_seen_at, cs.srs_due_at, cs.last_correct_source, " +
   "cs.fsrs_stability, cs.fsrs_difficulty, cs.fsrs_state, cs.fsrs_reps, cs.fsrs_lapses, " +
@@ -206,12 +208,31 @@ router.post("/cards/study-now", requireAuth, (req, res) => {
 
   const userId = req.session.userId;
   const now = Math.floor(Date.now() / 1000);
+  // A scenario (cards.sibling_of) and its concept card are never met on the same day, or one
+  // answers the other: the scenario waits while the concept is due or was answered today
+  // (UTC, as every "today" here), and the concept waits after its scenario was answered.
+  const dayStart = now - (now % 86400);
+  // The scenarios to leave out, found once from the scenario side: asked card by card it
+  // took 4.6 s on 30,000 cards.
+  const ofConcept = (test) => "cards.id NOT IN (SELECT s.id FROM cards s " +
+    "CROSS JOIN lessons sl ON sl.id = s.lesson_id CROSS JOIN cards p ON p.external_id = s.sibling_of " +
+    "CROSS JOIN lessons pl ON pl.id = p.lesson_id AND pl.class_id = sl.class_id " +
+    "LEFT JOIN card_states ps ON ps.card_id = p.id AND ps.user_id = ? " +
+    `WHERE s.sibling_of IS NOT NULL AND (${test}))`;
+  const asked = db.prepare(
+    "SELECT l.class_id || ' ' || cards.sibling_of AS k FROM card_states cs JOIN cards ON cards.id = cs.card_id " +
+    "JOIN lessons l ON l.id = cards.lesson_id " +
+    "WHERE cs.user_id = ? AND cs.fsrs_last_review_at >= ? AND cards.sibling_of IS NOT NULL"
+  ).all(userId, dayStart).map(r => r.k);
+  const apart = " AND " + ofConcept("ps.fsrs_last_review_at >= ? OR ps.srs_due_at <= ?") +
+    (asked.length ? ` AND (cards.external_id IS NULL OR c.id || ' ' || cards.external_id NOT IN (${asked.map(() => "?").join(",")}))` : "");
+  const apartArgs = [userId, dayStart, now, ...asked];
   const due = reviews === 0 ? [] : db.prepare(STUDY_NOW_COLS +
     "JOIN card_states cs ON cs.card_id = cards.id AND cs.user_id = ? " +
     "WHERE c.user_id = ? AND c.archived = 0 AND cs.srs_due_at IS NOT NULL AND cs.srs_due_at <= ? AND " +
-    notHeldSql("cards") + inClasses + " " +
+    notHeldSql("cards") + inClasses + apart + " " +
     "ORDER BY cs.srs_due_at, cards.id LIMIT ?"
-  ).all(userId, userId, now, ...classArgs, reviews);
+  ).all(userId, userId, now, ...classArgs, ...apartArgs, reviews);
   // "class external_id" of each card being forgotten. Archived and held cards are never
   // offered for review, so they hold nothing: their dependants would wait for ever.
   const shaky = fresh === 0 ? [] : db.prepare(
@@ -224,9 +245,10 @@ router.post("/cards/study-now", requireAuth, (req, res) => {
     `WHERE c.id || ' ' || n.value IN (${shaky.map(() => "?").join(",")}))` : "";
   const unseen = fresh === 0 ? [] : db.prepare(STUDY_NOW_COLS +
     "LEFT JOIN card_states cs ON cs.card_id = cards.id AND cs.user_id = ? " +
-    "WHERE c.user_id = ? AND c.archived = 0 AND " + UNSCHEDULED_SQL + " AND " + notHeldSql("cards") + inClasses + grounded + " " +
+    "WHERE c.user_id = ? AND c.archived = 0 AND " + UNSCHEDULED_SQL + " AND " + notHeldSql("cards") + inClasses + grounded + apart +
+    " AND " + ofConcept("coalesce(ps.fsrs_stability, 0) < ?") + " " +
     "ORDER BY c.sort_order, c.created_at, l.sort_order, l.created_at, cards.sort_order, cards.created_at LIMIT ?"
-  ).all(userId, userId, ...classArgs, ...shaky, fresh);
+  ).all(userId, userId, ...classArgs, ...shaky, ...apartArgs, userId, SIBLING_STABILITY_DAYS, fresh);
 
   const cards = due.concat(unseen);
   const lastStudiedMap = batchLastStudiedAt(cards.map(c => c.id), userId);

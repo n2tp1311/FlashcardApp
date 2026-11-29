@@ -407,6 +407,10 @@ try { db.exec("ALTER TABLE cards ADD COLUMN needs TEXT"); } catch (_) {}
 // The card of another book that already taught this concept, as JSON {book, term, def}
 // (KnowledgeApp's known.py). Shown on the back while the card is still new.
 try { db.exec("ALTER TABLE cards ADD COLUMN known_from TEXT"); } catch (_) {}
+// The external_id of the concept card a scenario card asks about (KnowledgeApp's
+// scenarios.py). Study now keeps the two apart.
+try { db.exec("ALTER TABLE cards ADD COLUMN sibling_of TEXT"); } catch (_) {}
+try { db.exec("CREATE INDEX IF NOT EXISTS idx_cards_sibling ON cards(sibling_of) WHERE sibling_of IS NOT NULL"); } catch (_) {}
 // A linked card (external_id set) the learner deleted: KnowledgeApp reads these so the card
 // is never synced back. `kind` says how it went. 'card' is a single-card delete, "this card is
 // wrong", and KnowledgeApp removes the unit behind it. 'lesson' came with its whole lesson,

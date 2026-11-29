@@ -487,6 +487,27 @@ router.post("/known", (req, res) => {
   res.json({ updated, not_found: notFound });
 });
 
+// POST /api/integrations/knowledge/siblings  { siblings: [{external_id, of}] }
+// Marks each scenario card with the concept card it asks about (cards.sibling_of).
+router.post("/siblings", (req, res) => {
+  const siblings = req.body && req.body.siblings;
+  if (!Array.isArray(siblings) || siblings.length < 1 || siblings.length > MAX_SOURCES ||
+      !siblings.every(s => s && isId(s.external_id) && isId(s.of) && s.of !== s.external_id))
+    return res.status(400).json({ error: "siblings must be 1-" + MAX_SOURCES + " of {external_id, of}" });
+  let updated = 0, notFound = 0;
+  db.transaction(() => {
+    const set = db.prepare(
+      "UPDATE cards SET sibling_of = ? WHERE external_id = ? AND lesson_id IN (" +
+      "SELECT lessons.id FROM lessons JOIN classes ON lessons.class_id = classes.id WHERE classes.user_id = ?)"
+    );
+    siblings.forEach(s => {
+      const c = set.run(s.of, s.external_id, req.userId).changes;
+      if (c) updated += c; else notFound++;
+    });
+  })();
+  res.json({ updated, not_found: notFound });
+});
+
 // GET /api/integrations/knowledge/classes — what KnowledgeApp can reconcile into
 router.get("/classes", (req, res) => {
   const rows = db.prepare(
