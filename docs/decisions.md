@@ -1,3 +1,11 @@
+## 2026-11-29 — A scenario keeps its own schedule but is not met beside its concept
+
+1,652 scenarios had a concept card; only 53 scenarios had been studied, and 1,105 concepts were already firm with their scenario unseen. The preview offered one shared schedule per concept (as LearnHarness does), two schedules kept apart, or no change. The user chose two schedules kept apart.
+
+**Why not one schedule.** A right answer to a four-option question is weaker evidence than recall, and would postpone the recall card.
+
+**Cost.** No fewer reviews in total, and the meters can promise a card that Study now holds until tomorrow.
+
 ## 2026-11-29 — A new card names the book that already taught it
 
 144 new cards in 25 classes stated a concept the learner already held firmly (stability 21 days or more) from another book. The preview offered three ways: a hint on the card, a bulk "I know these" table in KnowledgeApp, or pushing them to the end of the new cards automatically. The user chose the hint.

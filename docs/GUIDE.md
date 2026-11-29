@@ -1107,6 +1107,17 @@ it Confident if it is the same idea. Nothing is skipped or rescheduled: the link
 only close (a general term joined to one case of it), so the learner compares and decides. It
 is not shown in a cram.
 
+**A scenario and its concept are kept apart.** A scenario card names the concept card it asks
+about (`cards.sibling_of`, sent by KnowledgeApp through `POST
+/api/integrations/knowledge/siblings`). Each keeps its own schedule, because picking an answer
+from four is easier than recalling it and should not push the recall card further out. In
+Study now a new scenario is offered only once the concept card's stability is 21 days
+(`SIBLING_STABILITY_DAYS`); a scenario waits while its concept is due or was answered today
+(UTC); and a concept waits for the rest of the day after its scenario was answered. Seeing one
+just before the other would answer it. The Today meters still count waiting cards, so the
+button can offer fewer than they show. Opening the lesson is not restricted. A scenario whose
+concept card was deleted is not held.
+
 **A new card waits for what it builds on.** If a card it names in `cards.needs` (§ on
 KnowledgeApp's prerequisites) has been forgotten 3 times or more (`HOLD_LAPSES`) and is not
 back in review, Study now leaves the new card for later and takes the next one, so the
