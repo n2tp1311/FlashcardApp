@@ -452,3 +452,17 @@ test("achievements over the real schema: learned, deep memory, a solved passage,
   assert.equal(a.bookDone.tier, 1);
   assert.equal(db.prepare("SELECT tier FROM user_achievements WHERE user_id = 'u6' AND key = 'bookDone'").get().tier, 1);
 });
+
+test("a new card waits while a card it builds on keeps being forgotten", async () => {
+  db.prepare("UPDATE cards SET external_id = 's:1' WHERE id = 'later'").run();
+  db.prepare("UPDATE cards SET needs = '[\"s:1\"]' WHERE id = 'n1'").run();
+  const fresh = async () => (await studyNow({ reviews: 0, newCards: 2 })).body.cards.map((c) => c.id);
+  const set = db.prepare("UPDATE card_states SET fsrs_lapses = ?, fsrs_state = ? WHERE card_id = 'later'");
+  set.run(2, 3);
+  assert.deepEqual(await fresh(), ["n1", "n2"], "two lapses hold nothing");
+  set.run(3, 3);
+  assert.deepEqual(await fresh(), ["n2", "n3"], "relearning after a third lapse: the next card takes its place");
+  set.run(3, 2);
+  assert.deepEqual(await fresh(), ["n1", "n2"], "back in review and not due: released");
+});
+

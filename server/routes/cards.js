@@ -181,6 +181,9 @@ router.post("/cards/by-lessons", requireAuth, (req, res) => {
 // classIds, when given, keeps it to the classes picked on Study now's checklist.
 const STUDY_NOW_MAX = 2000;
 const STUDY_NOW_MAX_CLASSES = 500;
+// A prerequisite forgotten this often, and not yet back in review, holds the new cards that
+// build on it (cards.needs): the leech sheet starts offering prerequisites at the same count.
+const HOLD_LAPSES = 3;
 const STUDY_NOW_COLS =
   "SELECT cards.*, cs.known, cs.last_seen_at, cs.srs_due_at, cs.last_correct_source, " +
   "cs.fsrs_stability, cs.fsrs_difficulty, cs.fsrs_state, cs.fsrs_reps, cs.fsrs_lapses, " +
@@ -209,11 +212,21 @@ router.post("/cards/study-now", requireAuth, (req, res) => {
     notHeldSql("cards") + inClasses + " " +
     "ORDER BY cs.srs_due_at, cards.id LIMIT ?"
   ).all(userId, userId, now, ...classArgs, reviews);
+  // "class external_id" of each card being forgotten. Archived and held cards are never
+  // offered for review, so they hold nothing: their dependants would wait for ever.
+  const shaky = fresh === 0 ? [] : db.prepare(
+    "SELECT c.id || ' ' || cards.external_id AS k FROM cards JOIN lessons l ON cards.lesson_id = l.id " +
+    "JOIN classes c ON l.class_id = c.id JOIN card_states cs ON cs.card_id = cards.id AND cs.user_id = ? " +
+    "WHERE c.user_id = ? AND c.archived = 0 AND cards.external_id IS NOT NULL AND cs.fsrs_lapses >= ? " +
+    "AND (cs.fsrs_state != 2 OR cs.srs_due_at <= ?) AND " + notHeldSql("cards")
+  ).all(userId, userId, HOLD_LAPSES, now).map(r => r.k);
+  const grounded = shaky.length ? " AND NOT EXISTS (SELECT 1 FROM json_each(cards.needs) n " +
+    `WHERE c.id || ' ' || n.value IN (${shaky.map(() => "?").join(",")}))` : "";
   const unseen = fresh === 0 ? [] : db.prepare(STUDY_NOW_COLS +
     "LEFT JOIN card_states cs ON cs.card_id = cards.id AND cs.user_id = ? " +
-    "WHERE c.user_id = ? AND c.archived = 0 AND " + UNSCHEDULED_SQL + " AND " + notHeldSql("cards") + inClasses + " " +
+    "WHERE c.user_id = ? AND c.archived = 0 AND " + UNSCHEDULED_SQL + " AND " + notHeldSql("cards") + inClasses + grounded + " " +
     "ORDER BY c.sort_order, c.created_at, l.sort_order, l.created_at, cards.sort_order, cards.created_at LIMIT ?"
-  ).all(userId, userId, ...classArgs, fresh);
+  ).all(userId, userId, ...classArgs, ...shaky, fresh);
 
   const cards = due.concat(unseen);
   const lastStudiedMap = batchLastStudiedAt(cards.map(c => c.id), userId);
