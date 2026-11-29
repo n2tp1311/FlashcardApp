@@ -1,3 +1,9 @@
+## 2026-11-30 — A line break on a card back is shown
+
+KnowledgeApp's reasoning-chain cards answer in three numbered steps, which ran together.
+The flashcard back now uses `white-space: pre-line`, for every card, since a break in a
+back was written on purpose. `tests/card-lines.test.js`
+
 ## 2026-11-29 — A scenario keeps its own schedule but is not met beside its concept
 
 1,652 scenarios had a concept card; only 53 scenarios had been studied, and 1,105 concepts were already firm with their scenario unseen. The preview offered one shared schedule per concept (as LearnHarness does), two schedules kept apart, or no change. The user chose two schedules kept apart.

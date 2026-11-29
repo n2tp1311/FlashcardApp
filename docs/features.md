@@ -541,4 +541,4 @@
 - The class screen leads with a filled **Study class** (`S`): Study Setup on every lesson of the class, with Interleaved offered as when several lessons are selected, returning to the class. Hidden in an empty class. "+ Lesson" is in the class's ⋮ menu. The lesson screen's Study is filled and comes first, before Quiz · N. On a phone a long class name wraps to two lines, as a lesson's does. `tests/class-header.test.js`
 - A card in a lesson (server mode) shows one 12px line of what has happened: "Next review in 3d · studied 2d ago", "Next review …" or "Studied …", and nothing for a new card. It replaced three 11px items, Last seen, Last studied and Next review. `tests/meta-text.test.js`
 - Home's header is ☰, search, + and the account menu. + opens New Class and Import file; where import is unavailable (local mode) it creates a class at once. Select is a pill on the Your Classes toolbar beside Archived, at every width (`X` as before); the sidebar's "Select Classes" item went, so the sidebar lists screens only. `tests/home-add-menu.test.js`
-
+- A line break in a card's back is shown on the flashcard. `tests/card-lines.test.js`

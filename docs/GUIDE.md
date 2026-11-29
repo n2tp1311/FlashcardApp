@@ -620,6 +620,8 @@ was the other layout previewed; the eye had to jump between them.
 
 ### Flashcards
 
+- **Lines on the back.** A line break in a card's back is shown, so numbered reasoning steps
+  stay one under another.
 - **Backwards cards.** A term-def card can be shown the other way: "Which term?" over its
   definition, with the term's words blanked as in a backwards quiz question (§8 Quiz,
   `quizMaskTerm`). The back shows the term, then the full definition below a rule. The
