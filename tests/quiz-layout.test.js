@@ -85,9 +85,10 @@ test("sentence-length answers left-align in tiles and fall back to the list on a
 });
 
 function distractors(card, quizCards, lessonCards, jitter = 0) {
-  const ctx = { state: { quizCards, currentLessonCards: lessonCards }, QUIZ_DISTRACTOR_JITTER: jitter };
+  const studyScope = { lessons: [{ id: "l1", class_id: "a" }, { id: "l2", class_id: "a" }] };
+  const ctx = { state: { quizCards, currentLessonCards: lessonCards, studyScope }, QUIZ_DISTRACTOR_JITTER: jitter };
   vm.createContext(ctx);
-  vm.runInContext(fn("quizDistractors") + fn("quizDistractorScore"), ctx);
+  vm.runInContext(fn("quizBookPool") + fn("quizDistractors") + fn("quizDistractorScore"), ctx);
   return JSON.parse(JSON.stringify(ctx.quizDistractors(card, "def")));
 }
 

@@ -10135,7 +10135,8 @@ function launchStudy(filtered, mode, order) {
     startFlashcards();
   } else if (mode === "quiz") {
     state.quizCards  = filtered;
-    state.quizPool   = null;
+    // Study now holds only the due cards, too few of each book to choose wrong answers from.
+    state.quizPool   = state.studyNowRun ? state.studyNowPool : null;
     state.quizIndex  = 0;
     state.quizScore  = 0;
     state.quizResults = [];
@@ -12179,7 +12180,17 @@ function setQuizScoreDisplay() {
   el.title = t("quiz.scoreTitle", { n: state.quizScore, total: state.quizResults.length });
 }
 
-// Distractors come from the session and then the open lesson; with too few, the question
+// Where wrong answers come from: the session, the quiz pool and the open lesson, kept to the
+// asked card's own book (class). Another book's definition is ruled out by its subject alone.
+function quizBookPool(card) {
+  var bookOf = {};
+  ((state.studyScope && state.studyScope.lessons) || []).forEach(function(l) { bookOf[l.id] = l.class_id; });
+  var book = bookOf[card.lesson_id];
+  return state.quizCards.concat(state.quizPool || [], state.currentLessonCards || [])
+    .filter(function(c) { return c.lesson_id === card.lesson_id || (book && bookOf[c.lesson_id] === book); });
+}
+
+// Distractors come from the card's book (quizBookPool); with too few, the question
 // shows fewer choices rather than "—" padding, which gave the answer away. The likeliest to be
 // mistaken go first: a definition from the same lesson, and one about as long as the answer,
 // since an option far shorter or longer than the rest can be ruled out without knowing the
@@ -12189,7 +12200,7 @@ function quizDistractors(card, field) {
   var seen = {};
   seen[value(card)] = true;
   var pool = [];
-  state.quizCards.concat(state.quizPool || [], state.currentLessonCards || []).forEach(function(c) {
+  quizBookPool(card).forEach(function(c) {
     if (c.id === card.id || c.format !== card.format) return;
     var v = value(c);
     if (!v || seen[v]) return;
@@ -12214,7 +12225,7 @@ function quizDistractorScore(card, answer, other, value) {
 function quizPickedCardId(card, value, field) {
   field = field || "def";
   if (card.format !== "term-def" && card.format !== "image-def") return null;
-  var pool = state.quizCards.concat(state.quizPool || [], state.currentLessonCards || []);
+  var pool = quizBookPool(card);
   for (var i = 0; i < pool.length; i++) {
     var c = pool[i];
     if (c.id !== card.id && c.format === card.format && c.data && c.data[field] === value) return c.id;
@@ -14286,8 +14297,13 @@ function startStudyNow(btn) {
   btn.classList.add("is-loading");
   store.getStudyNowCards(parts[0] === "all" ? null : Number(parts[0]), Number(parts[1])).then(function(res) {
     if (!res.cards.length) { showToast(t("studyNow.nothingLeft")); return; }
-    return store.getDifficultyMap(res.cards.map(function(c) { return c.id; })).then(function(statsMap) {
+    var lessonIds = Array.from(new Set(res.cards.map(function(c) { return c.lesson_id; })));
+    // Without it a quiz still runs, with fewer choices.
+    var pool = store.getBulkCards(lessonIds).catch(function() { return []; });
+    return Promise.all([store.getDifficultyMap(res.cards.map(function(c) { return c.id; })), pool]).then(function(loaded) {
+      var statsMap = loaded[0];
       if (getActiveScreen() !== from) return;  // left while it loaded
+      state.studyNowPool = loaded[1];
       var due = res.cards.filter(function(c) { return c.srs_due_at != null; });
       var fresh = res.cards.filter(function(c) { return c.srs_due_at == null; });
       var mode = studyNowMode();

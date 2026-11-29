@@ -136,7 +136,7 @@ function extract(name) {
 test("the quiz names the card a wrong definition came from, and sends it", () => {
   const ctx = { state: {} };
   vm.createContext(ctx);
-  vm.runInContext(extract("quizPickedCardId"), ctx);
+  vm.runInContext(extract("quizBookPool") + extract("quizPickedCardId"), ctx);
   const c = (id, def, format = "term-def") => ({ id, format, data: { def } });
   ctx.state = { quizCards: [c("a", "A"), c("b", "B")], quizPool: [c("i", "B", "image-def"), c("b2", "B")], currentLessonCards: [c("d", "D")] };
   assert.equal(ctx.quizPickedCardId(ctx.state.quizCards[0], "B"), "b", "the first in the pool's order, of the same format");
@@ -145,6 +145,17 @@ test("the quiz names the card a wrong definition came from, and sends it", () =>
   assert.equal(ctx.quizPickedCardId({ id: "m", format: "mcq", data: {} }, "B"), null, "an MCQ's wrong options are not cards");
   assert.match(extract("answerQuiz"), /var pickedId = !isCorrect && !dontKnow && quizPickedCardId\(card, selectedVal, reversed \? "term" : "def"\);\n  if \(pickedId\) \{\n    quizAttemptFields\.pickedCardId = pickedId;/);
   assert.match(appJs, /if \(f\.pickedCardId\) body\.pickedCardId = f\.pickedCardId;/);
+});
+
+test("wrong answers come only from the asked card's book", () => {
+  const ctx = { state: {}, QUIZ_DISTRACTOR_JITTER: 0 };
+  vm.createContext(ctx);
+  vm.runInContext(extract("quizBookPool") + extract("quizDistractors") + extract("quizDistractorScore"), ctx);
+  const c = (id, lesson_id) => ({ id, lesson_id, format: "term-def", data: { def: id } });
+  ctx.state = { studyScope: { lessons: [{ id: "l1", class_id: "a" }, { id: "l2", class_id: "a" }, { id: "x", class_id: "b" }] },
+    quizCards: [c("asked", "l1"), c("other book", "x")], quizPool: [c("same lesson", "l1"), c("same book", "l2")],
+    currentLessonCards: [c("left open", "unknown")] };
+  assert.deepEqual([...ctx.quizDistractors(ctx.state.quizCards[0], "def")].sort(), ["same book", "same lesson"]);
 });
 
 // The note under a wrong answer, in the real page.
