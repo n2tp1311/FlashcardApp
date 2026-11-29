@@ -1459,6 +1459,8 @@ Object.assign(TRANSLATIONS.en, {
   "study.sourceThisBook": "This book",
   "study.related": "Related cards · {n}",
   "study.relatedHide": "Hide related cards",
+  "study.knownFrom": "You already remember this from {book}",
+  "study.knownHint": "If it is the same idea, rate it Confident.",
   "study.relatedBuildsOn": "builds on",
   "study.relatedUsedIn": "used in",
   "study.relatedWeak": "still learning",
@@ -2766,6 +2768,8 @@ Object.assign(TRANSLATIONS.vi, {
   "study.sourceThisBook": "Sách này",
   "study.related": "Thẻ liên quan · {n}",
   "study.relatedHide": "Ẩn thẻ liên quan",
+  "study.knownFrom": "Bạn đã nhớ ý này từ {book}",
+  "study.knownHint": "Nếu đúng là cùng một ý, hãy chấm Rất chắc chắn.",
   "study.relatedBuildsOn": "dựa trên",
   "study.relatedUsedIn": "được dùng trong",
   "study.relatedWeak": "đang học",
@@ -10703,6 +10707,31 @@ function loadRelatedCards(card, index) {
   }, function() {});
 }
 
+// A new card whose concept the learner already remembers from another book says so on its
+// back (cards.known_from, from KnowledgeApp). It changes nothing: the link is not always
+// exact, so the learner compares and rates. Gone once the card has a schedule.
+function knownElsewherePanel(card) {
+  if (!card || card.srs_due_at != null || state.cram || typeof card.known_from !== "string") return null;
+  var from;
+  try { from = JSON.parse(card.known_from); } catch (_) { return null; }
+  if (!from || !from.book || !from.term || !from.def) return null;
+  var el = document.createElement("section");
+  el.className = "known-panel";
+  el.id = "fc-known";
+  var add = function(tag, cls, text, latex) {
+    var n = document.createElement(tag);
+    n.className = cls;
+    // renderLatex and textContent escape: a definition is book-derived text.
+    if (latex) renderLatex(text, n); else n.textContent = text;
+    el.appendChild(n);
+  };
+  add("p", "known-title", t("study.knownFrom", { book: from.book }));
+  add("p", "known-term", from.term, true);
+  add("div", "known-def", from.def, true);
+  add("p", "known-hint", t("study.knownHint"));
+  return el;
+}
+
 function relatedPanel(res) {
   var buildsOn = (res && Array.isArray(res.builds_on)) ? res.builds_on : [];
   var usedIn = (res && Array.isArray(res.used_in)) ? res.used_in : [];
@@ -11008,6 +11037,8 @@ function renderFlashcard() {
     expEl.appendChild(body);
     expContainer.appendChild(expEl);
   }
+  var fcKnown = knownElsewherePanel(card);
+  if (fcKnown) expContainer.appendChild(fcKnown);
   var fcWhy = whyPanel(card);
   if (fcWhy) expContainer.appendChild(fcWhy);
   if (!isGapfill) loadRelatedCards(card, i);

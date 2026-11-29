@@ -32,6 +32,7 @@ const MAX_SOURCES = 500;
 const MAX_SOURCE_LEN = 4000;
 const MAX_RELATED = 3;
 const MAX_NEEDS = 10;
+const MAX_KNOWN_CHARS = 5000;
 const MAX_BOOK_NAME = 200;
 const MAX_LAYOUT_LESSONS = 500;
 const MAX_LAYOUT_CARDS = 10000;
@@ -453,6 +454,33 @@ router.post("/needs", (req, res) => {
     );
     needs.forEach(n => {
       const c = set.run(n.needs.length ? JSON.stringify(n.needs) : null, n.external_id, req.userId).changes;
+      if (c) updated += c; else notFound++;
+    });
+  })();
+  res.json({ updated, not_found: notFound });
+});
+
+// POST /api/integrations/knowledge/known  { known: [{external_id, from: {book, term, def} | null}] }
+// Sets what each linked card's learner already knows (cards.known_from). null clears it.
+router.post("/known", (req, res) => {
+  const known = req.body && req.body.known;
+  if (!Array.isArray(known) || known.length < 1 || known.length > MAX_SOURCES)
+    return res.status(400).json({ error: "known must be an array of 1-" + MAX_SOURCES });
+  const text = (v) => typeof v === "string" && v.trim().length > 0 && v.length <= MAX_KNOWN_CHARS;
+  for (let i = 0; i < known.length; i++) {
+    const k = known[i];
+    if (!k || !isId(k.external_id) || !(k.from === null || (k.from && text(k.from.book) && text(k.from.term) && text(k.from.def))))
+      return res.status(400).json({ error: "known " + i + ": external_id and from (null, or book, term and def) required" });
+  }
+  let updated = 0, notFound = 0;
+  db.transaction(() => {
+    const set = db.prepare(
+      "UPDATE cards SET known_from = ? WHERE external_id = ? AND lesson_id IN (" +
+      "SELECT lessons.id FROM lessons JOIN classes ON lessons.class_id = classes.id WHERE classes.user_id = ?)"
+    );
+    known.forEach(k => {
+      const v = k.from && JSON.stringify({ book: k.from.book, term: k.from.term, def: k.from.def });
+      const c = set.run(v, k.external_id, req.userId).changes;
       if (c) updated += c; else notFound++;
     });
   })();

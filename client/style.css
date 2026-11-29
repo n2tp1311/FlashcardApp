@@ -5848,6 +5848,11 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .source-body:has(.source-ctx:not(.hidden)) .source-core { color: var(--text); }
 .source-more { display: block; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--primary); font: inherit; font-size: 0.82rem; cursor: pointer; }
 .source-more:hover { text-decoration: underline; }
+/* A new card already remembered from another book */
+.known-panel { margin-top: 10px; padding: 10px 12px; display: grid; gap: 4px; font-size: 0.875rem; background: var(--surface); border: 1px solid var(--primary); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.known-panel p { margin: 0; }
+.known-title { font-weight: 600; }
+.known-hint { color: var(--text3); font-size: 0.8rem; }
 /* Related cards: folded like Read more; each row opens its definition in place */
 .related-panel { margin-top: 10px; display: grid; gap: 6px; font-size: 0.875rem; }
 .related-toggle { margin-top: 0; justify-self: start; }
