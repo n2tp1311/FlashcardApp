@@ -1099,6 +1099,18 @@ Due cards come first and are not mixed with new ones: overdue reviews are what a
 day costs, new cards are optional. New cards keep course order, because a book's
 chapters build on each other.
 
+**A new card waits for what it builds on.** If a card it names in `cards.needs` (§ on
+KnowledgeApp's prerequisites) has been forgotten 3 times or more (`HOLD_LAPSES`) and is not
+back in review, Study now leaves the new card for later and takes the next one, so the
+session still has as many. It is released as soon as the shaky card is answered back into
+review and is not due. Learning a card on top of one that keeps slipping adds another card
+to forget. Only Study now holds back; opening the lesson still shows every card. A shaky
+card in an archived class, or one waiting on a rewrite, holds nothing, because it is never
+offered for review and its dependants would wait for ever. The links are KnowledgeApp's
+word matches, so a passing mention can delay a card it did not need to. The new-card
+estimate and class counts still include held cards. The idea, repair before building, is
+from LearnHarness.
+
 **Reviews and new cards are two sessions.** The user quizzes to review and uses flashcards
 to learn new terms: a quiz on a card never seen tests a guess, and a flip card on a known
 one is slower than picking an answer. So the button starts the due cards in the mode its

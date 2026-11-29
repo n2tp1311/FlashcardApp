@@ -1,3 +1,11 @@
+## 2026-11-29 — Study now holds a new card back while what it builds on keeps being forgotten
+
+From a review of LearnHarness, which never builds on a step that has not landed. This app already offered a forgotten card's prerequisites; it still introduced new cards on top of them.
+
+**What changed.** Study now's new cards skip any whose `needs` includes a card with 3 or more lapses that is relearning or due. The next new card takes its place. No setting and no notice on screen.
+
+**Cost.** The links are word matches, so some holds are unnecessary. Estimates still count held cards, so a class whose only new cards are held offers fewer than the meter promises until the shaky card is reviewed.
+
 ## 2026-11-28 — A scenario's explanation can be corrected without touching its schedule
 
 Explanations in KnowledgeApp's first scenario cards cited "card 13", "card 14": the numbers the model was shown, which mean nothing here. 863 of 1,304 had them, all already added, and an `updated` event with `mcq` was ignored, so they could not be fixed from KnowledgeApp.
