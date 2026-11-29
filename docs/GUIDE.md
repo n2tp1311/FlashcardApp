@@ -768,7 +768,7 @@ was the other layout previewed; the eye had to jump between them.
 |---|---|
 | `mcq` | the card's own `correct` + `distractors` |
 | `true-false` | True, False |
-| `term-def`, `image-def` | the definition + up to 3 other definitions of the same format, from the session, the quiz pool and the open lesson, the likeliest to be mistaken first (below) |
+| `term-def`, `image-def` | the definition + up to 3 other definitions of the same format and the same book (below), the likeliest to be mistaken first (below) |
 | `term-def` asked backwards | the term + up to 3 other term-def cards' terms, chosen the same way |
 | `cloze` | what fills the other cloze cards' gaps |
 | `gapfill` | one gap asked, the others filled in; wrong words from the passage's own distractors first, then its other gaps, never another passage's |
@@ -776,6 +776,12 @@ was the other layout previewed; the eye had to jump between them.
 With too few other definitions a question shows fewer choices rather than padding with
 "—", which gave the answer away. A retry of missed cards keeps the whole session as the
 distractor pool, or two missed cards would make a two-option question.
+
+**Wrong answers come from the asked card's own book** (its class; `quizBookPool`), from the
+session, the quiz pool and the open lesson. A Study now session mixes books, and a
+mathematics definition beside a question on meditation is ruled out by its subject alone.
+Since that session holds only the due cards, a Study now quiz also loads every card of
+their lessons as its pool (`state.studyNowPool`).
 
 **The wrong answers are the ones likeliest to be mistaken.** `quizDistractors` scores each
 candidate: 0.3 for the asked card's own lesson, plus 0.7 times how close its length is to
