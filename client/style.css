@@ -2426,6 +2426,8 @@ code {
 }
 
 .fc-back .fc-content { color: var(--card-back-text); }
+/* A back written on several lines (numbered reasoning steps) keeps them. */
+#fc-back-content { white-space: pre-line; }
 /* A paragraph reads better ragged-right; and iOS shows no scrollbar, so a fade says there is more. */
 .fc-content.fc-long { text-align: start; }
 .fc-content.fc-more {
