@@ -2227,7 +2227,9 @@ Most study happens on an iPhone, and several decisions are about it:
   on `<html>`, so one choice covers both study modes. Medium is the default because it keeps
   four quiz tiles in one row (about 230px each) while halving the eye travel; Narrow puts the
   tiles two by two. The column, the memory strip and the answer sheet (`--quiz-col`) all
-  follow it. A slider (640 to 1400px) was previewed too; three fixed widths won as one click
+  follow it; the strip carries `width: 100%`, because the auto side margins that centre it in
+  the screen's flex column otherwise shrank it to its dots (it shipped that way for an hour).
+  A slider (640 to 1400px) was previewed too; three fixed widths won as one click
   with nothing to fine-tune. Below 1024px nothing changes.
 - **List screens on a wide screen span the window in columns** (1100px and up): the class,
   lesson and Updates screens were a 1040px column centred by padding and now keep a 28px
