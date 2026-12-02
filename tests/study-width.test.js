@@ -64,3 +64,57 @@ test("both study menus offer three widths in both languages and the CSS sizes ea
   assert.match(css, /html\[data-study-width="narrow"\] \.quiz-options\.grid-mode:not\(\.tf-mode\) \{ grid-auto-flow: row; grid-template-columns: 1fr 1fr; \}/);
   assert.match(app, /applyStudyWidth\(\);\n\ndocument\.getElementById\("btn-quiz-voice"\)/);
 });
+
+// The CSS checks above passed while the memory strip shrank to its dots in a real browser:
+// these measure what the learner sees.
+const express = require("express");
+const { chromium } = require("playwright");
+
+const MCQ = [{ id: "q", lesson_id: "l", format: "mcq", data: { question: "Which idea explains the setup?", correct: "Workload identity and least privilege", distractors: ["Infrastructure as code", "Managed identities and RBAC", "CI/CD workflow scope"] } }];
+const CARD = [{ id: "f", lesson_id: "l", format: "term-def", data: { term: "least privilege", def: "Grant only the access a job needs." } }];
+
+async function measure(base, browser, viewport, width) {
+  const page = await browser.newPage({ viewport: { width: viewport, height: 900 } });
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(base + "/");
+  await page.waitForFunction(() => typeof window.startQuiz === "function");
+  const r = await page.evaluate(({ width, mcq, card }) => {
+    const width_ = (sel) => document.querySelector(sel).getBoundingClientRect().width;
+    localStorage.setItem("fc-quiz-layout", "grid");
+    localStorage.setItem("fc-study-width", width);
+    applyStudyWidth(); applyQuizLayout();
+    state.currentLesson = { id: "l", title: "Quiz", format: "mcq" }; state.quizCards = mcq; startQuiz();
+    document.getElementById("quiz-memstrip").classList.remove("hidden");
+    const quiz = { col: width_(".quiz-container"), strip: width_("#quiz-memstrip"),
+                   row: getComputedStyle(document.querySelector("#quiz-options")).gridTemplateColumns.split(" ").length };
+    state.studyCards = card; state.studyIndex = 0; startFlashcards();
+    document.getElementById("fc-memstrip").classList.remove("hidden");
+    return { quiz, card: width_(".fc-scene"), fcStrip: width_("#fc-memstrip") };
+  }, { width, mcq: MCQ, card: CARD });
+  await page.close();
+  assert.deepEqual(errors, []);
+  return r;
+}
+
+test("each width sizes the quiz, the flashcard and both memory strips in a real browser", async function() {
+  const app = express(); app.use(express.static(path.join(root, "client")));
+  const listener = await new Promise((ok) => { const l = app.listen(0, "127.0.0.1", () => ok(l)); });
+  const base = "http://127.0.0.1:" + listener.address().port;
+  const browser = await chromium.launch({ headless: true });
+  try {
+    // At 1440px the column is the chosen width; Wide is the window less the 16px gutters.
+    for (const [width, px, tiles] of [["narrow", 720, 2], ["medium", 960, 4], ["wide", 1408, 4]]) {
+      const r = await measure(base, browser, 1440, width);
+      assert.equal(r.quiz.col, px, width + " quiz column");
+      assert.equal(r.quiz.strip, px, width + " quiz memory strip");
+      assert.equal(r.quiz.row, tiles, width + " answer tiles per row");
+      assert.equal(r.card, px, width + " flashcard");
+      assert.equal(r.fcStrip, px, width + " flashcard memory strip");
+    }
+    // Below 1024px the choice does nothing: the strip spans the screen as before.
+    const narrow = await measure(base, browser, 900, "narrow");
+    assert.equal(narrow.quiz.strip, 868);
+  } finally {
+    await browser.close(); listener.close();
+  }
+});
