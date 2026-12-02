@@ -60,6 +60,7 @@ test("both study menus offer three widths in both languages and the CSS sizes ea
   assert.match(css, /html\[data-study-width="narrow"\] \{ --study-col: 720px; \}/);
   // Wide has no --study-col, so the columns keep the old max-width: none.
   assert.match(css, /html\[data-study-width\] :is\([^)]*\.quiz-container[^)]*\.fc-scene|html\[data-study-width\] :is\(\.fc-scene[^)]*\.quiz-container[^)]*\) \{ max-width: var\(--study-col, none\)/);
+  assert.match(css, /html\[data-study-width\] \.memstrip \{ width: 100%; box-sizing: border-box; \}/);
   assert.match(css, /html\[data-study-width="narrow"\] \.quiz-options\.grid-mode:not\(\.tf-mode\) \{ grid-auto-flow: row; grid-template-columns: 1fr 1fr; \}/);
   assert.match(app, /applyStudyWidth\(\);\n\ndocument\.getElementById\("btn-quiz-voice"\)/);
 });

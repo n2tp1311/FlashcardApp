@@ -6103,6 +6103,8 @@ button.leech-pill:hover { filter: brightness(0.96); }
   html[data-study-width="medium"] { --study-col: 960px; }
   html[data-study-width="narrow"] { --study-col: 720px; }
   html[data-study-width] :is(.fc-scene, .fc-translation, #fc-explanation, .fc-nav, .quiz-container, .fc-hint-cap, .memstrip) { max-width: var(--study-col, none); margin-inline: auto; }
+  /* Auto side margins in the study screen's flex column shrink the strip to its dots; it fills the column. */
+  html[data-study-width] .memstrip { width: 100%; box-sizing: border-box; }
   html[data-study-width]:not([data-study-width="wide"]) #screen-quiz,
   html[data-study-width]:not([data-study-width="wide"]) #screen-quiz:has(.quiz-options.grid-mode:not(.tf-mode)) { --quiz-col: var(--study-col); }
   /* Four tiles in 720px are too narrow to read: Narrow puts them two by two. */
