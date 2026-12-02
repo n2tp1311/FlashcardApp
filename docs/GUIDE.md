@@ -1052,6 +1052,7 @@ cards will land there, which took about 60px from the card for no information.
   their dots as they fill (6, 4, then 3px), so a long session fits; past about 27 cards in
   one column the rest are clipped.
 - **On a wide screen** (768px and up) the strip spans the study column like the card, framed,
+  and from 1024px it keeps to the column's Width choice (Narrow, Medium or Wide; section 16),
   16px under the header and above the toolbar. It was briefly capped to the card's 600px
   column; the learner prefers desktop screens that use the width (see "Study screens on a
   wide screen" in section 16).
@@ -2219,6 +2220,15 @@ Most study happens on an iPhone, and several decisions are about it:
   its own row). The learner prefers full-width desktop screens to a centred column; two
   layouts were previewed, and stacking everything at full width won over the card on the left
   with the memory strip as a 360px column on the right.
+  On 2026-12-03 the learner found that too wide on a large monitor: the eyes swept edge to edge
+  between the question and four tiles. Study settings (the quiz's ⚙ menu and the flashcard's
+  ⋯ menu) now has a **Width** choice, Narrow 720px, Medium 960px or Wide (the whole window, as
+  before), stored per device in `localStorage["fc-study-width"]` and set as `data-study-width`
+  on `<html>`, so one choice covers both study modes. Medium is the default because it keeps
+  four quiz tiles in one row (about 230px each) while halving the eye travel; Narrow puts the
+  tiles two by two. The column, the memory strip and the answer sheet (`--quiz-col`) all
+  follow it. A slider (640 to 1400px) was previewed too; three fixed widths won as one click
+  with nothing to fine-tune. Below 1024px nothing changes.
 - **List screens on a wide screen span the window in columns** (1100px and up): the class,
   lesson and Updates screens were a 1040px column centred by padding and now keep a 28px
   margin like Home. A class's lessons are a grid like Home's classes (3 columns at 1920px),
