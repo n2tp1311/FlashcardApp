@@ -1410,6 +1410,10 @@ Object.assign(TRANSLATIONS.en, {
   "quiz.dirForward": "Term → definition",
   "quiz.dirReverse": "Definition → term",
   "quiz.dirMixed": "Mix both",
+  "quiz.width": "Width",
+  "quiz.widthNarrow": "Narrow",
+  "quiz.widthMedium": "Medium",
+  "quiz.widthWide": "Wide",
   "quiz.whichTerm": "Which term?",
   "quiz.pickedTerm": "You picked {term}.",
   "quiz.layoutList": "Show answers in a list",
@@ -2719,6 +2723,10 @@ Object.assign(TRANSLATIONS.vi, {
   "quiz.dirForward": "Thuật ngữ → định nghĩa",
   "quiz.dirReverse": "Định nghĩa → thuật ngữ",
   "quiz.dirMixed": "Trộn cả hai",
+  "quiz.width": "Độ rộng",
+  "quiz.widthNarrow": "Hẹp",
+  "quiz.widthMedium": "Vừa",
+  "quiz.widthWide": "Rộng",
   "quiz.whichTerm": "Thuật ngữ nào?",
   "quiz.pickedTerm": "Bạn chọn {term}.",
   "quiz.layoutList": "Xếp đáp án thành danh sách",
@@ -12450,6 +12458,19 @@ function renderQuizReverseDef(card, el, filled) {
   });
 }
 
+var STUDY_WIDTHS = ["narrow", "medium", "wide"];
+function studyWidth() {
+  try { var w = localStorage.getItem("fc-study-width"); return STUDY_WIDTHS.indexOf(w) >= 0 ? w : "medium"; }
+  catch (_) { return "medium"; }
+}
+function applyStudyWidth() {
+  var w = studyWidth();
+  document.documentElement.setAttribute("data-study-width", w);
+  document.querySelectorAll(".study-width-item").forEach(function(btn) {
+    btn.setAttribute("aria-checked", btn.dataset.width === w ? "true" : "false");
+  });
+}
+
 function applyQuizLayout() {
   var grid = quizLayout() === "grid";
   document.getElementById("quiz-options").classList.toggle("grid-mode", grid);
@@ -13343,6 +13364,14 @@ document.getElementById("btn-quiz-layout").addEventListener("click", function() 
   try { localStorage.setItem("fc-quiz-layout", quizLayout() === "grid" ? "list" : "grid"); } catch (_) {}
   applyQuizLayout();
 });
+
+document.querySelectorAll(".study-width-item").forEach(function(btn) {
+  btn.addEventListener("click", function() {
+    try { localStorage.setItem("fc-study-width", btn.dataset.width); } catch (_) {}
+    applyStudyWidth();
+  });
+});
+applyStudyWidth();
 
 document.getElementById("btn-quiz-voice").addEventListener("click", toggleQuizVoice);
 document.getElementById("btn-quiz-music").addEventListener("click", toggleQuizMusic);

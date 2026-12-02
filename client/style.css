@@ -6098,6 +6098,16 @@ button.leech-pill:hover { filter: brightness(0.96); }
   .fc-scene, .fc-translation, #fc-explanation, .fc-nav, .quiz-container, .fc-hint-cap { max-width: none; }
   .fc-scene { height: 340px; }
   .quiz-options:not(.tf-mode) { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  /* Spanning a wide window made the eyes sweep edge to edge (2026-12-03), so Study settings
+     has three widths: Medium (the default) 960px, Narrow 720px, Wide the whole window as before. */
+  html[data-study-width="medium"] { --study-col: 960px; }
+  html[data-study-width="narrow"] { --study-col: 720px; }
+  html[data-study-width] :is(.fc-scene, .fc-translation, #fc-explanation, .fc-nav, .quiz-container, .fc-hint-cap, .memstrip) { max-width: var(--study-col, none); margin-inline: auto; }
+  html[data-study-width]:not([data-study-width="wide"]) #screen-quiz,
+  html[data-study-width]:not([data-study-width="wide"]) #screen-quiz:has(.quiz-options.grid-mode:not(.tf-mode)) { --quiz-col: var(--study-col); }
+  /* Four tiles in 720px are too narrow to read: Narrow puts them two by two. */
+  html[data-study-width="narrow"] .quiz-options.grid-mode:not(.tf-mode) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  html[data-study-width="narrow"] .quiz-options.grid-mode:not(.tf-mode) .quiz-opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 /* My plan and Admin. Both span the window on a desktop like Vocabulary; on a phone they are
