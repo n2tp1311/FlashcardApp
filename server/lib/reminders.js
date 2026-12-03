@@ -18,6 +18,7 @@
 // does not send last night's.
 
 const { computeStreak } = require("./streak");
+const { inStudySql } = require("./mastery");
 
 const DEFAULT_TIME = 20 * 60;
 const SAVER_LOCAL = 21 * 60;
@@ -74,7 +75,7 @@ function dueCount(db, userId, now) {
   return db.prepare(
     "SELECT COUNT(*) AS n FROM card_states cs JOIN cards ca ON ca.id = cs.card_id JOIN lessons l ON l.id = ca.lesson_id " +
     "JOIN classes c ON c.id = l.class_id WHERE cs.user_id = ? AND c.user_id = ? AND c.archived = 0 " +
-    "AND cs.srs_due_at IS NOT NULL AND cs.srs_due_at <= ?"
+    "AND cs.srs_due_at IS NOT NULL AND cs.srs_due_at <= ? AND " + inStudySql("ca")
   ).get(userId, userId, now).n;
 }
 

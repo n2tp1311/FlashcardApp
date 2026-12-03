@@ -22,4 +22,9 @@ const UNSCHEDULED_SQL = "(cs.card_id IS NULL OR cs.srs_due_at IS NULL)";
 const notHeldSql = (alias) =>
   "NOT EXISTS (SELECT 1 FROM rewrite_requests rr WHERE rr.card_id = " + alias + ".id AND rr.status = 'pending')";
 
-module.exports = { MASTERED_INTERVAL_SEC, MASTERED_SQL, UNSCHEDULED_SQL, notHeldSql };
+// In study: not held for a rewrite, and not left out by the learner's Which cards choice
+// (lib/labels.js). Every due, new and mastery count uses it, so a card the learner does not
+// study counts nowhere, as if deleted.
+const inStudySql = (alias) => notHeldSql(alias) + " AND " + require("./labels").studiedSql(alias);
+
+module.exports = { MASTERED_INTERVAL_SEC, MASTERED_SQL, UNSCHEDULED_SQL, notHeldSql, inStudySql };

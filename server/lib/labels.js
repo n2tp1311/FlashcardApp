@@ -35,4 +35,19 @@ function labelFilterSql(alias, filter) {
   return { sql: ` AND (${alias}.labels IS NULL OR (${parts.join(" AND ")}))`, args };
 }
 
-module.exports = { parseLabelFilter, labelFilterSql };
+// Whether the card's owner studies it, by the Which cards choice saved in their preferences
+// (studyNowFilter). A card they do not study ("Not studying") is treated as deleted by every
+// count -- due, new, mastered, done -- but keeps its schedule and comes back when the choice
+// changes. It is read from the preferences inside the query rather than stored per card, so a
+// relabelled card or a changed choice is right at once; it takes no arguments, like
+// notHeldSql. Unlabelled cards short-circuit before the lookup.
+function studiedSql(alias) {
+  const prefs = "(SELECT CASE WHEN json_valid(u9.preferences) THEN u9.preferences END FROM lessons l9 " +
+    `JOIN classes c9 ON c9.id = l9.class_id JOIN users u9 ON u9.id = c9.user_id WHERE l9.id = ${alias}.lesson_id)`;
+  return `(${alias}.labels IS NULL OR ((json_extract(${prefs}, '$.studyNowFilter.style') IS NULL ` +
+    `OR json_extract(${alias}.labels, '$.style') = json_extract(${prefs}, '$.studyNowFilter.style')) ` +
+    `AND EXISTS (SELECT 1 FROM json_each(${alias}.labels, '$.kinds') k ` +
+    `WHERE k.value NOT IN (SELECT value FROM json_each(${prefs}, '$.studyNowFilter.skip')))))`;
+}
+
+module.exports = { parseLabelFilter, labelFilterSql, studiedSql };

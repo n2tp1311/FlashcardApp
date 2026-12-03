@@ -441,12 +441,59 @@ test("a card waiting on a KnowledgeApp rewrite is left out of Study now, the due
 
   // Study setup filters on the client from the lesson's cards, which carry rewrite_pending.
   const app = fs.readFileSync(path.join(root, "client", "app.js"), "utf8");
-  const i = app.indexOf("function filterCardsBySetup(");
-  const filter = new Function("applyReviewCap", app.slice(i, app.indexOf("\n}\n", i) + 2) + "return filterCardsBySetup;")((c) => c);
+  const filter = setupFilter({});
   const cards = [{ id: "a", srs_due_at: now - 60 }, { id: "b", srs_due_at: now - 60, rewrite_pending: true }, { id: "c" }, { id: "d", rewrite_pending: true }];
   assert.deepEqual(filter(cards, "due", {}, {}, 0).map((c) => c.id), ["a"]);
   assert.deepEqual(filter(cards, "all", {}, {}, 0).map((c) => c.id), ["a", "c"]);
   assert.deepEqual(filter(cards, "learning", {}, {}, 0).map((c) => c.id), ["a", "c"]);
+});
+
+// Study setup's filter with the real inStudy/notStudyingNames, over a given state.
+function setupFilter(state) {
+  const src = ["studyNowFilter", "notStudyingNames", "inStudy", "filterCardsBySetup"].map((n) => {
+    const i = app.indexOf("function " + n + "(");
+    return app.slice(i, app.indexOf("\n}\n", i) + 2);
+  }).join("\n");
+  return new Function("applyReviewCap", "state", src + "return filterCardsBySetup;")((c) => c, state);
+}
+
+test("a card the Which cards choice leaves out is Not studying: no count, no Study now, no setup, but it keeps its schedule", async () => {
+  db.exec(`
+    INSERT INTO users (id, email, name, preferences) VALUES ('uN', 'ns@x', 'F', '{"studyNowFilter":{"skip":["Proof"],"style":null}}');
+    INSERT INTO classes (id, user_id, name) VALUES ('kN', 'uN', 'Skip');
+    INSERT INTO lessons (id, class_id, title, format) VALUES ('lN', 'kN', 'Only', 'term-def');
+    INSERT INTO cards (id, lesson_id, format, data, sort_order, labels) VALUES
+      ('due-proof', 'lN', 'term-def', '{}', 0, '{"kinds":["Proof"],"style":"Formal"}'),
+      ('due-mixed', 'lN', 'term-def', '{}', 1, '{"kinds":["Proof","Definition"],"style":"Formal"}'),
+      ('due-plain', 'lN', 'term-def', '{}', 2, NULL),
+      ('new-proof', 'lN', 'term-def', '{}', 3, '{"kinds":["Proof"],"style":"Intuitive"}'),
+      ('new-def',   'lN', 'term-def', '{}', 4, '{"kinds":["Definition"],"style":"Intuitive"}');
+  `);
+  ["due-proof", "due-mixed", "due-plain"].forEach((id, i) => st.run(id, "uN", now - 3600 + i, now - 86400));
+  // A card with one kind still studied stays in; only a card whose every kind is skipped sits out.
+  assert.deepEqual((await studyNow({ reviews: null, newCards: 10 }, "uN")).body.cards.map((c) => c.id), ["due-mixed", "due-plain", "new-def"]);
+  const est = await (await fetch(base + "/api/stats/new-card-estimate", { headers: { "x-user": "uN" } })).json();
+  assert.equal(est.availableNewCards, 1);
+  const dash = await (await fetch(base + "/api/stats/dashboard", { headers: { "x-user": "uN" } })).json();
+  assert.deepEqual(dash.dueForReview.map((l) => [l.id, l.dueCount]), [["lN", 2]]);
+  assert.equal(dash.lessons.find((l) => l.id === "lN").cards, 3);
+  const classes = await (await fetch(base + "/api/classes", { headers: { "x-user": "uN" } })).json();
+  assert.equal(classes.find((c) => c.id === "kN").due_count, 2);
+  // Still listed in the lesson, schedule kept, so lifting the choice brings it straight back.
+  const lesson = await (await fetch(base + "/api/stats/lesson/lN", { headers: { "x-user": "uN" } })).json();
+  assert.equal(lesson.cards.length, 5);
+  assert.ok(lesson.cards.find((c) => c.id === "due-proof").srs_due_at);
+  db.prepare("UPDATE users SET preferences = '{}' WHERE id = 'uN'").run();
+  const all = await (await fetch(base + "/api/classes", { headers: { "x-user": "uN" } })).json();
+  assert.equal(all.find((c) => c.id === "kN").due_count, 3);
+
+  // A style choice leaves out the other style; the client mirrors the server.
+  const state = { studyNowFilter: { skip: ["Proof"], style: null } };
+  const filter = setupFilter(state);
+  const cards = lesson.cards.map((c) => ({ ...c, rewrite_pending: false }));
+  assert.deepEqual(filter(cards, "all", {}, {}, 0).map((c) => c.id), ["due-mixed", "due-plain", "new-def"]);
+  state.studyNowFilter = { skip: [], style: "Intuitive" };
+  assert.deepEqual(filter(cards, "all", {}, {}, 0).map((c) => c.id), ["due-plain", "new-proof", "new-def"]);
 });
 
 test("achievements over the real schema: learned, deep memory, a solved passage, and Needs Recall days", async () => {
@@ -566,9 +613,10 @@ test("Which cards in the gear menu: two lines open their lists, ticks change the
   const kinds = ["Definition", "Mechanism", "Condition", "Consequence", "Use case", "Practice", "Result", "Proof", "Formula", "Fact", "Other"];
   await p.evaluate(([a, b, k]) => {
     state.cardLabels = { kinds: k.map((name, i) => ({ name, n: 100 - i })), styles: [{ name: "Intuitive", n: 60 }, { name: "Formal", n: 30 }], hidden: { due: 5, unseen: 0 } };
-    tile(a, b, 20, null);
+    tile(a, b, 15, null);
   }, [today, est, kinds]);
   const text = (sel) => p.evaluate((s) => document.querySelector(s).textContent, sel);
+  // The server's due total already leaves them out; the line only names how many wait.
   assert.equal(await text(".study-now-sub"), "15 to review · 10 new · 5 hidden · ~8 min", "hidden cards are not counted, and are named");
 
   await p.click("[data-study-now-gear]");
@@ -593,7 +641,7 @@ test("Which cards in the gear menu: two lines open their lists, ticks change the
   assert.equal(await p.evaluate(() => document.querySelectorAll("[data-sn-view]").length), 2, "it opens on the first page next time");
 
   // Everything hidden: the done state offers the way back.
-  await p.evaluate(([a]) => { state.cardLabels.hidden = { due: 20, unseen: 0 }; tile(a, null, 20, null); }, [today]);
+  await p.evaluate(([a]) => { state.cardLabels.hidden = { due: 20, unseen: 0 }; tile(a, null, 0, null); }, [today]);
   assert.match(await text(".study-now-done"), /Show all kinds of card \(20 hidden\)/);
   await p.click("[data-sn-clear]");
   assert.deepEqual(await p.evaluate(() => state.studyNowFilter), { skip: [], style: null });

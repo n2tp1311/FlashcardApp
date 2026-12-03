@@ -7,7 +7,7 @@ const { requireAuth } = require("../middleware/auth");
 const { computeStreak, weekRow, weekStart, addDays } = require("../lib/streak");
 const { summarizeToday } = require("../lib/today");
 const { aboveAverageRun } = require("../lib/aboveAvg");
-const { MASTERED_INTERVAL_SEC, MASTERED_SQL, UNSCHEDULED_SQL, notHeldSql } = require("../lib/mastery");
+const { MASTERED_INTERVAL_SEC, MASTERED_SQL, UNSCHEDULED_SQL, inStudySql } = require("../lib/mastery");
 const { userScheduler } = require("../lib/memory");
 const { cardFromState, Rating } = require("../fsrs");
 const router  = express.Router();
@@ -187,7 +187,7 @@ function masteryCounts(scope, id, userId) {
     "    WHEN " + MASTERED_SQL + " THEN 'mastered'" +
     "    ELSE 'known' END AS bucket" +
     "  FROM cards c LEFT JOIN card_states cs ON cs.card_id = c.id AND cs.user_id = ?" +
-    "  WHERE " + scope +
+    "  WHERE " + scope + " AND " + inStudySql("c") +
     ") GROUP BY bucket"
   ).all(MASTERED_INTERVAL_SEC, userId, id);
   const mastery = { new: 0, learning: 0, known: 0, mastered: 0 };
@@ -320,7 +320,7 @@ router.get("/dashboard", requireAuth, (req, res) => {
     "JOIN card_states cs ON cs.card_id = ca.id AND cs.user_id = ? " +
     "JOIN lessons l ON ca.lesson_id = l.id " +
     "JOIN classes c ON l.class_id = c.id " +
-    "WHERE c.user_id = ? AND c.archived = 0 AND cs.srs_due_at IS NOT NULL AND cs.srs_due_at <= ? AND " + notHeldSql("ca") + " " +
+    "WHERE c.user_id = ? AND c.archived = 0 AND cs.srs_due_at IS NOT NULL AND cs.srs_due_at <= ? AND " + inStudySql("ca") + " " +
     "GROUP BY ca.lesson_id"
   ).all(uid, uid, nowSec);
 
@@ -338,7 +338,7 @@ router.get("/dashboard", requireAuth, (req, res) => {
     "SELECT ca.lesson_id, COUNT(*) AS cards, SUM(CASE WHEN " + MASTERED_SQL + " THEN 1 ELSE 0 END) AS mastered " +
     "FROM cards ca JOIN lessons l ON ca.lesson_id = l.id JOIN classes c ON l.class_id = c.id " +
     "LEFT JOIN card_states cs ON cs.card_id = ca.id AND cs.user_id = ? " +
-    "WHERE c.user_id = ? AND c.archived = 0 GROUP BY ca.lesson_id"
+    "WHERE c.user_id = ? AND c.archived = 0 AND " + inStudySql("ca") + " GROUP BY ca.lesson_id"
   ).all(MASTERED_INTERVAL_SEC, uid, uid).forEach(r => { masteryMap[r.lesson_id] = r; });
   const lessons = allLessons.map(l => ({
     ...l, cards: masteryMap[l.id] ? masteryMap[l.id].cards : 0, mastered: masteryMap[l.id] ? masteryMap[l.id].mastered || 0 : 0
@@ -686,7 +686,7 @@ router.get("/future-due", requireAuth, (req, res) => {
     "FROM card_states cs JOIN cards ca ON ca.id = cs.card_id " +
     "JOIN lessons l ON l.id = ca.lesson_id JOIN classes c ON c.id = l.class_id " +
     "WHERE cs.user_id = ? AND c.user_id = ? AND c.archived = 0 " +
-    "AND cs.srs_due_at IS NOT NULL AND cs.srs_due_at <= strftime('%s','now') + ? " +
+    "AND cs.srs_due_at IS NOT NULL AND cs.srs_due_at <= strftime('%s','now') + ? AND " + inStudySql("ca") + " " +
     "GROUP BY day"
   ).all(shift, shift, req.session.userId, req.session.userId, FUTURE_DUE_WINDOW_DAYS * 86400);
   res.json({ days: rows, windowDays: FUTURE_DUE_WINDOW_DAYS });
@@ -811,7 +811,7 @@ router.get("/new-card-estimate", requireAuth, (req, res) => {
     "JOIN lessons l ON ca.lesson_id = l.id " +
     "JOIN classes c ON l.class_id = c.id " +
     "LEFT JOIN card_states cs ON cs.card_id = ca.id AND cs.user_id = ? " +
-    "WHERE c.user_id = ? AND c.archived = 0 AND " + UNSCHEDULED_SQL + " AND " + notHeldSql("ca")
+    "WHERE c.user_id = ? AND c.archived = 0 AND " + UNSCHEDULED_SQL + " AND " + inStudySql("ca")
   ).get(uid, uid);
   const availableNewCards = availRow.n || 0;
   // Per class, for Study now's class checklist: its names, and how many new cards each
@@ -819,7 +819,7 @@ router.get("/new-card-estimate", requireAuth, (req, res) => {
   const byClass = db.prepare(
     "SELECT c.id, c.name, COUNT(ca.id) - COUNT(cs.srs_due_at) AS available FROM classes c " +
     "LEFT JOIN lessons l ON l.class_id = c.id " +
-    "LEFT JOIN cards ca ON ca.lesson_id = l.id AND " + notHeldSql("ca") + " " +
+    "LEFT JOIN cards ca ON ca.lesson_id = l.id AND " + inStudySql("ca") + " " +
     "LEFT JOIN card_states cs ON cs.card_id = ca.id AND cs.user_id = ? " +
     "WHERE c.user_id = ? AND c.archived = 0 GROUP BY c.id ORDER BY c.sort_order, c.created_at"
   ).all(uid, uid);
@@ -906,7 +906,7 @@ router.get("/class-eta", requireAuth, (req, res) => {
     "MAX(CASE WHEN cs.srs_due_at IS NOT NULL AND NOT " + MASTERED_SQL + " THEN max(cs.srs_due_at, " +
     "COALESCE((SELECT MIN(a.created_at) FROM attempts a WHERE a.card_id = ca.id AND a.user_id = ?), cs.updated_at) + ?, " +
     "? + ? * (1.0 - min(1.0, max(0, cs.srs_due_at - COALESCE(cs.fsrs_last_review_at, cs.updated_at)) * 1.0 / ?))) END) AS readyAt " +
-    "FROM classes c LEFT JOIN lessons l ON l.class_id = c.id LEFT JOIN cards ca ON ca.lesson_id = l.id " +
+    "FROM classes c LEFT JOIN lessons l ON l.class_id = c.id LEFT JOIN cards ca ON ca.lesson_id = l.id AND " + inStudySql("ca") + " " +
     "LEFT JOIN card_states cs ON cs.card_id = ca.id AND cs.user_id = ? " +
     "WHERE c.user_id = ? AND c.archived = 0 GROUP BY c.id"
   ).all(MASTERED_INTERVAL_SEC, MASTERED_INTERVAL_SEC, uid, lag, now, lag, MASTERED_INTERVAL_SEC, uid, uid);

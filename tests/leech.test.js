@@ -245,9 +245,9 @@ function extract(name) {
 }
 
 test("the Leeches filter studies only flagged cards", function() {
-  const ctx = { applyReviewCap: (c) => c };
+  const ctx = { applyReviewCap: (c) => c, state: {} };
   vm.createContext(ctx);
-  vm.runInContext(extract("filterCardsBySetup"), ctx);
+  ["studyNowFilter", "notStudyingNames", "inStudy", "filterCardsBySetup"].forEach((n) => vm.runInContext(extract(n), ctx));
   const cards = [{ id: "a", is_leech: true }, { id: "b", is_leech: false }, { id: "c" }];
   assert.deepEqual(ctx.filterCardsBySetup(cards, "leeches", {}, {}, 0).map(c => c.id), ["a"]);
 });

@@ -3680,6 +3680,13 @@ code {
 .diff-pill.medium { background: var(--warning-light); color: var(--warning); }
 .diff-pill.hard { background: var(--danger-light); color: var(--danger); }
 .diff-pill.new { background: var(--surface2); color: var(--text2); }
+/* Not studying: left out by the Which cards choice, kept in the list but faded. */
+.diff-pill.not-studying { background: var(--surface2); color: var(--text3); }
+.card-item.not-studying { background: var(--surface2); }
+.card-item.not-studying .card-num,
+.card-item.not-studying .card-term,
+.card-item.not-studying .card-def { opacity: 0.5; }
+.card-not-studying { font-size: 0.75rem; color: var(--text3); margin-top: 4px; }
 
 .leech-pill {
   font: inherit;

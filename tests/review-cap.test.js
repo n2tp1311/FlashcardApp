@@ -18,7 +18,7 @@ function extract(name) {
 function load(maxReviewsPerDay) {
   const ctx = { state: { maxReviewsPerDay: maxReviewsPerDay } };
   vm.createContext(ctx);
-  vm.runInContext(extract("applyReviewCap") + extract("filterCardsBySetup"), ctx);
+  vm.runInContext(["applyReviewCap", "studyNowFilter", "notStudyingNames", "inStudy", "filterCardsBySetup"].map(extract).join(""), ctx);
   return ctx.filterCardsBySetup;
 }
 

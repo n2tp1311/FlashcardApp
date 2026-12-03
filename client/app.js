@@ -801,6 +801,9 @@ Object.assign(TRANSLATIONS.en, {
   "cloze.help": "Hidden words are written {{c1::word}}. Every c1 is hidden together on this card.",
   "card.editCloze": "Edit gap card",
   "count.cards": "{n} cards",
+  "count.notStudying": "{n} not studying",
+  "card.notStudying": "Not studying · {names}",
+  "card.notStudyingWhy": "You are skipping {names} in Study now ⚙",
   "count.cards_one": "{n} card",
   "confirm.deleteLesson": "Delete lesson \"{title}\" and all its cards? Your study history and stats are kept.",
   "alert.noCardsDue": "No cards are due for review right now.",
@@ -2144,6 +2147,9 @@ Object.assign(TRANSLATIONS.vi, {
   "cloze.help": "Từ bị ẩn được viết {{c1::từ}}. Mọi c1 trên thẻ này được ẩn cùng lúc.",
   "card.editCloze": "Sửa thẻ điền chỗ trống",
   "count.cards": "{n} thẻ",
+  "count.notStudying": "{n} không học",
+  "card.notStudying": "Không học · {names}",
+  "card.notStudyingWhy": "Bạn đang bỏ {names} trong Học ngay ⚙",
   "confirm.deleteLesson": "Xóa bài học \"{title}\" cùng toàn bộ thẻ ghi nhớ? Lịch sử và thống kê học tập vẫn được giữ lại.",
   "alert.noCardsDue": "Hiện chưa có thẻ nào đến hạn ôn tập.",
   "alert.dailyReviewCapReached": "Bạn đã đạt giới hạn ôn tập hôm nay — quay lại vào ngày mai nhé!",
@@ -7532,16 +7538,23 @@ function renderCards() {
     }
     empty.classList.add("hidden");
     list.classList.remove("hidden");
-    if (countBadge) { countBadge.textContent = t("count.cards", { n: cards.length }); countBadge.classList.remove("hidden"); }
+    var skipped = cards.filter(notStudyingNames).length;
+    if (countBadge) {
+      countBadge.textContent = t("count.cards", { n: cards.length }) + (skipped ? " · " + t("count.notStudying", { n: skipped }) : "");
+      countBadge.classList.remove("hidden");
+    }
     cards.forEach(function(card, i) {
       var item = document.createElement("div");
-      item.className = "card-item" + (state.selectedCardIds.indexOf(card.id) !== -1 ? " selected" : "");
+      var skipNames = notStudyingNames(card);
+      item.className = "card-item" + (skipNames ? " not-studying" : "") + (state.selectedCardIds.indexOf(card.id) !== -1 ? " selected" : "");
       item.dataset.cardId = card.id;
       var stats = statsMap[card.id] || { total: 0, correct: 0, level: "new" };
       var pct = stats.total > 0 ? Math.round(stats.correct / stats.total * 100) : null;
       var pillLabel = stats.total === 0 ? t("difficulty.new")
         : difficultyLabel(stats.level) + " · " + pct + "%";
-      var diffPill = '<span class="diff-pill ' + stats.level + '">' + pillLabel + '</span>' + leechPillHtml(card);
+      var diffPill = skipNames
+        ? '<span class="diff-pill not-studying">' + escHtml(t("card.notStudying", { names: skipNames.join(", ") })) + '</span>'
+        : '<span class="diff-pill ' + stats.level + '">' + pillLabel + '</span>' + leechPillHtml(card);
 
       var termEl = document.createElement("div");
       var defEl  = document.createElement("div");
@@ -7607,6 +7620,12 @@ function renderCards() {
         }
         if (card.upstream_change) contentEl.appendChild(renderUpstreamNotice(card));
       }
+      if (skipNames) {
+        var why = document.createElement("div");
+        why.className = "card-not-studying";
+        why.textContent = t("card.notStudyingWhy", { names: skipNames.join(", ") });
+        contentEl.appendChild(why);
+      }
 
       onLongPress(item, function() {
         if (state.cardSelectMode) {
@@ -7649,7 +7668,7 @@ function renderCards() {
     state.currentLessonCards = cards;
     if (IS_SERVER) {
       var nowSec = Math.floor(Date.now() / 1000);
-      var dueCount = cards.filter(function(c) { return c.srs_due_at && c.srs_due_at <= nowSec; }).length;
+      var dueCount = cards.filter(function(c) { return c.srs_due_at && c.srs_due_at <= nowSec && inStudy(c); }).length;
       var dueBtn = document.getElementById("btn-review-due");
       if (dueCount > 0) {
         dueBtn.innerHTML = '<span class="due-full"></span><span class="due-short"></span>';
@@ -7693,7 +7712,7 @@ document.getElementById("btn-review-due").addEventListener("click", function() {
   if (!state.currentLesson) return;
   var nowSec = Math.floor(Date.now() / 1000);
   var dueCards = (state.currentLessonCards || []).filter(function(c) {
-    return c.srs_due_at && c.srs_due_at <= nowSec;
+    return c.srs_due_at && c.srs_due_at <= nowSec && inStudy(c);
   });
   if (!dueCards.length) { showToast(t("alert.noCardsDue")); return; }
   startDueQuiz(state.currentLesson, dueCards).catch(function() {
@@ -10039,9 +10058,12 @@ function applyReviewCap(dueCards, reviewsToday) {
 
 // Shared between the live match-count preview on Study Setup and startStudy() itself,
 // so the two can never drift out of sync on what counts as a "match".
+// Mirrors inStudySql: a card waiting on a KnowledgeApp rewrite sits out until the fixed text
+// arrives, and a card the Which cards choice leaves out ("Not studying") sits out until it changes.
+function inStudy(c) { return !c.rewrite_pending && !notStudyingNames(c); }
+
 function filterCardsBySetup(cards, filter, knownMap, statsMap, reviewsToday, ignoreCap) {
-  // A card waiting on a KnowledgeApp rewrite sits out until the fixed text arrives (notHeldSql).
-  cards = cards.filter(function(c) { return !c.rewrite_pending; });
+  cards = cards.filter(inStudy);
   if (filter === "due") {
     var nowSec2 = Math.floor(Date.now() / 1000);
     var due = cards.filter(function(c) { return c.srs_due_at && c.srs_due_at <= nowSec2; });
@@ -13953,12 +13975,12 @@ function studyNowPlan(today, newCardEstimate, dueTotal) {
   var a = today.activity || { reviews: 0, newCards: 0 };
   var cap = state.maxReviewsPerDay;
   var reviewsLeft = cap === null || cap === undefined ? Infinity : Math.max(0, cap - a.reviews);
-  // The cards the learner's "Which cards" choice leaves out are not counted: they wait.
+  // Cards the learner's "Which cards" choice leaves out ("Not studying") are already missing from
+  // the server's counts; hidden only says how many wait.
   var hidden = (state.cardLabels && state.cardLabels.hidden) || { due: 0, unseen: 0 };
-  dueTotal = Math.max(0, dueTotal - hidden.due);
   var reviews = Math.min(dueTotal, reviewsLeft);
   var est = newCardEstimate || { estimatedNewCards: 0, availableNewCards: 0 };
-  var available = Math.max(0, est.availableNewCards - hidden.unseen);
+  var available = est.availableNewCards;
   return {
     hidden: hidden.due + hidden.unseen,
     reviews: reviews,
@@ -14103,6 +14125,20 @@ function studyNowOptsText(both) {
 // names come from the cards, so a kind KnowledgeApp adds later shows up by itself.
 function studyNowFilter() { return state.studyNowFilter || { skip: [], style: null }; }
 
+// The names a card is left out of study for by the Which cards choice ("Not studying"): its
+// style, or its kinds; null when it is studied. Mirrors studiedSql in server/lib/labels.js,
+// which keeps these cards out of every count.
+function notStudyingNames(card) {
+  var l = card && card.labels;
+  if (typeof l === "string") { try { l = JSON.parse(l); } catch (_) { l = null; } }
+  if (!l || typeof l !== "object") return null;
+  var f = studyNowFilter();
+  if (f.style && l.style !== f.style) return [l.style || f.style];
+  var kinds = Array.isArray(l.kinds) ? l.kinds : [];
+  var skip = f.skip || [];
+  return kinds.some(function(k) { return skip.indexOf(k) < 0; }) ? null : kinds;
+}
+
 function hasCardLabels() { return !!(state.cardLabels && state.cardLabels.kinds && state.cardLabels.kinds.length); }
 
 // Short whatever is picked: the style, then one or two kinds by name, more as a count.
@@ -14156,8 +14192,8 @@ function showStudyNowMenuView(menu, view) {
 
 function setStudyNowFilter(filter) {
   state.studyNowFilter = filter;
-  state.studyNowFilterChanged = true;
-  saveStudyNowPref("studyNowFilter", filter);
+  // The server counts read the saved choice, so Home refreshes only once it is saved.
+  state.studyNowFilterChanged = saveStudyNowPref("studyNowFilter", filter);
 }
 
 function refreshStudyNowOpts() {
@@ -14175,8 +14211,9 @@ function studyNowMenu(open) {
     menu.hidden = !on;
   });
   if (!open && state.studyNowFilterChanged) {
-    state.studyNowFilterChanged = false;
-    renderHomeCharts();
+    var saved = state.studyNowFilterChanged;
+    state.studyNowFilterChanged = null;
+    saved.then(function() { renderHomeCharts(); });
   }
 }
 
@@ -14227,13 +14264,14 @@ function saveStudyNowPref(key, value) {
   if (IS_SERVER) {
     var body = {};
     body[key] = value;
-    fetch("/api/auth/preferences", {
+    return fetch("/api/auth/preferences", {
       method: "PUT",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
     }).catch(function() {});
   }
+  return Promise.resolve();
 }
 
 // Study now takes every class: reviews from all of them, new cards from the top of the

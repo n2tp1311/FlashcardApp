@@ -11,7 +11,7 @@ const { previewIntervals } = require("../fsrs");
 const { forEachBatch } = require("../lib/batch");
 const { isLeech, lapsesSinceEdit, resetLeech } = require("../lib/leech");
 const { userScheduler } = require("../lib/memory");
-const { UNSCHEDULED_SQL, notHeldSql } = require("../lib/mastery");
+const { UNSCHEDULED_SQL, notHeldSql, inStudySql } = require("../lib/mastery");
 const { parseLabelFilter, labelFilterSql } = require("../lib/labels");
 const { mixedWith } = require("../lib/mixups");
 const router  = express.Router();
@@ -235,7 +235,7 @@ router.post("/cards/study-now", requireAuth, (req, res) => {
   const due = reviews === 0 ? [] : db.prepare(STUDY_NOW_COLS +
     "JOIN card_states cs ON cs.card_id = cards.id AND cs.user_id = ? " +
     "WHERE c.user_id = ? AND c.archived = 0 AND cs.srs_due_at IS NOT NULL AND cs.srs_due_at <= ? AND " +
-    notHeldSql("cards") + inClasses + apart + " " +
+    inStudySql("cards") + inClasses + apart + " " +
     "ORDER BY cs.srs_due_at, cards.id LIMIT ?"
   ).all(userId, userId, now, ...classArgs, ...apartArgs, reviews);
   // "class external_id" of each card being forgotten. Archived and held cards are never
@@ -244,13 +244,13 @@ router.post("/cards/study-now", requireAuth, (req, res) => {
     "SELECT c.id || ' ' || cards.external_id AS k FROM cards JOIN lessons l ON cards.lesson_id = l.id " +
     "JOIN classes c ON l.class_id = c.id JOIN card_states cs ON cs.card_id = cards.id AND cs.user_id = ? " +
     "WHERE c.user_id = ? AND c.archived = 0 AND cards.external_id IS NOT NULL AND cs.fsrs_lapses >= ? " +
-    "AND (cs.fsrs_state != 2 OR cs.srs_due_at <= ?) AND " + notHeldSql("cards")
+    "AND (cs.fsrs_state != 2 OR cs.srs_due_at <= ?) AND " + inStudySql("cards")
   ).all(userId, userId, HOLD_LAPSES, now).map(r => r.k);
   const grounded = shaky.length ? " AND NOT EXISTS (SELECT 1 FROM json_each(cards.needs) n " +
     `WHERE c.id || ' ' || n.value IN (${shaky.map(() => "?").join(",")}))` : "";
   const unseen = fresh === 0 ? [] : db.prepare(STUDY_NOW_COLS +
     "LEFT JOIN card_states cs ON cs.card_id = cards.id AND cs.user_id = ? " +
-    "WHERE c.user_id = ? AND c.archived = 0 AND " + UNSCHEDULED_SQL + " AND " + notHeldSql("cards") + inClasses + grounded + apart +
+    "WHERE c.user_id = ? AND c.archived = 0 AND " + UNSCHEDULED_SQL + " AND " + inStudySql("cards") + inClasses + grounded + apart +
     " AND " + ofConcept("coalesce(ps.fsrs_stability, 0) < ?") + " " +
     "ORDER BY c.sort_order, c.created_at, l.sort_order, l.created_at, cards.sort_order, cards.created_at LIMIT ?"
   ).all(userId, userId, ...classArgs, ...shaky, ...apartArgs, userId, SIBLING_STABILITY_DAYS, fresh);

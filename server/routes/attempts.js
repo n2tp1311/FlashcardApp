@@ -7,6 +7,7 @@ const { ratingFor, cardFromState, MAX_INTERVAL, State } = require("../fsrs");
 const { balanceDue, normalizeTz, settingsFrom } = require("../lib/workload");
 const { snapshotState, restoredState, undoRefusal, STATE_FIELDS } = require("../lib/undo");
 const { LEECH_LAPSES } = require("../lib/leech");
+const { inStudySql } = require("../lib/mastery");
 const { userScheduler, maybeAdapt } = require("../lib/memory");
 const router  = express.Router();
 
@@ -22,7 +23,7 @@ function recordDueZero(userId) {
   const due = db.prepare(
     "SELECT 1 FROM card_states cs JOIN cards ca ON ca.id = cs.card_id JOIN lessons l ON l.id = ca.lesson_id " +
     "JOIN classes c ON c.id = l.class_id WHERE cs.user_id = ? AND c.user_id = ? AND c.archived = 0 " +
-    "AND cs.srs_due_at IS NOT NULL AND cs.srs_due_at <= strftime('%s','now') LIMIT 1"
+    "AND cs.srs_due_at IS NOT NULL AND cs.srs_due_at <= strftime('%s','now') AND " + inStudySql("ca") + " LIMIT 1"
   ).get(userId, userId);
   if (!due) db.prepare("INSERT OR IGNORE INTO study_events (user_id, kind, ref) VALUES (?, 'due_zero', date('now'))").run(userId);
 }
