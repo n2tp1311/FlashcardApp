@@ -815,7 +815,14 @@ every shared word is dimmed, short ones included, so the words that tell them ap
 out. Two unlike definitions are shown plain: marking the words only one had, the first
 version, marked nearly every word, and its tint was hard to see in dark mode. It is a plain
 word comparison, no model, so "learn" and "learns" count as different; a definition with
-LaTeX is shown as is, since splitting it into words breaks the formula (`quizComparePanel`). Study Setup's Mixed up filter starts a quiz of the
+LaTeX is shown as is, since splitting it into words breaks the formula (`quizComparePanel`).
+Each of the two cards has its own ⋯ menu (Edit card, Report this card, Delete card), because
+the card menu above the question reaches only the asked card, and a near-duplicate is
+usually the other one (`quizCompareMenu`; its items are copies of that menu's). Deleting the
+other card strikes its column through and drops it from the session and the pools wrong
+options are drawn from (`quizForgetCard`), and the question stays; deleting the asked card
+moves on as the card menu does. Like any deletion it reaches KnowledgeApp on its next Fetch
+progress. The leech dialog's comparison has no menu. Study Setup's Mixed up filter starts a quiz of the
 paired cards in which each card offers only two options, its own answer and its partner's
 (the session's partner with the most picks, `quizMixPartner`), under the subtitle "Tell
 them apart · mixed up N times". The quiz direction still applies: backwards, the options
