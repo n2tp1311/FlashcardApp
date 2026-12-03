@@ -8167,7 +8167,9 @@ document.getElementById("btn-flag-send").addEventListener("click", function() {
       closeModal("flag");
       showToast(t("toast.flagSent"));
       var screen = getActiveScreen();
-      if (screen === "flashcard" || screen === "quiz")
+      // The Tell-them-apart menu can report a card other than the one on screen.
+      var shown = screen === "quiz" ? state.quizCards[state.quizIndex] : state.studyCards && state.studyCards[state.studyIndex];
+      if ((screen === "flashcard" || screen === "quiz") && shown === p.card)
         syncFlagButton(document.getElementById(screen === "quiz" ? "btn-quiz-flag-card" : "btn-fc-flag-card"), p.card);
       if (getActiveScreen() === "lesson") renderCards();
     });
@@ -8191,6 +8193,9 @@ function syncEditedCardIntoStudySession(cardId, data) {
     clearLeech(quizCard);
     if (state.quizCards[state.quizIndex] === quizCard) renderQuizCard();
   }
+  // A wrong option's card, edited from the Tell-them-apart panel, is offered with its new text.
+  var poolCard = state.quizPool && state.quizPool.find(function(c) { return c.id === cardId; });
+  if (poolCard) poolCard.data = data;
 }
 
 document.getElementById("btn-save-card-termdef").addEventListener("click", function() {
@@ -12291,12 +12296,13 @@ function quizComparePanel(cmp) {
   var shared = ownLong.filter(function(w) { return otherWords0[w]; }).length;
   var dim = Math.min(ownLong.length, otherLong.length) > 0 &&
     shared / Math.min(ownLong.length, otherLong.length) >= QUIZ_COMPARE_OVERLAP;
-  [[cmp.own, cmp.other], [cmp.other, cmp.own]].forEach(function(pair) {
+  [[cmp.own, cmp.other], [cmp.other, cmp.own]].forEach(function(pair, i) {
     var col = document.createElement("div");
     col.className = "quiz-compare-col";
     var term = document.createElement("div");
     term.className = "quiz-compare-term";
     term.textContent = pair[0].term;
+    if (cmp.cards && cmp.cards[i]) col.appendChild(quizCompareMenu(cmp.cards[i], col));
     var def = document.createElement("div");
     def.className = "quiz-compare-def";
     if (containsLatex(pair[0].def)) {
@@ -12318,6 +12324,52 @@ function quizComparePanel(cmp) {
     cols.appendChild(col);
   });
   wrap.append(head, cols);
+  return wrap;
+}
+
+// Edit, Report and Delete for either card in the panel, so a near-duplicate can be removed
+// from here; the card menu above reaches only the asked card. Items are copies of that menu's.
+function quizCompareMenu(card, col) {
+  var wrap = document.createElement("span");
+  wrap.className = "dropdown-wrap quiz-compare-menu";
+  var btn = document.getElementById("btn-quiz-card-menu").cloneNode(true);
+  btn.removeAttribute("id");
+  btn.removeAttribute("aria-controls");
+  var label = t("quiz.cardMenu") + ": " + (card.data.term || "");
+  btn.title = label;
+  btn.setAttribute("aria-label", label);
+  var menu = document.createElement("div");
+  menu.className = "dropdown-menu hidden";
+  var item = function(id, onClick) {
+    var el = document.getElementById(id).cloneNode(true);
+    el.removeAttribute("id");
+    el.addEventListener("click", onClick);
+    menu.appendChild(el);
+    return el;
+  };
+  item("btn-quiz-edit-card", function() { openEditCard(card.id, card, true); });
+  syncFlagButton(item("btn-quiz-flag-card", function() { openFlagPrompt(card); }), card);
+  menu.appendChild(document.createElement("div")).className = "dropdown-divider";
+  item("btn-quiz-delete-card", function() {
+    confirmDelete(t("confirm.deleteCard"), function() {
+      store.deleteCard(card.id, card.lesson_id).then(function() {
+        var asked = state.quizCards[state.quizIndex] === card;
+        quizForgetCard(card);
+        if (asked) return renderQuizCard();
+        col.classList.add("is-deleted");
+        wrap.remove();
+      });
+    });
+  });
+  btn.addEventListener("click", function(e) {
+    e.stopPropagation();
+    var open = !menu.classList.contains("hidden");
+    closeAllDropdowns();
+    if (open) return;
+    menu.classList.remove("hidden");
+    btn.setAttribute("aria-expanded", "true");
+  });
+  wrap.append(btn, menu);
   return wrap;
 }
 
@@ -13053,7 +13105,7 @@ function answerQuiz(selectedIdx) {
     if (reversed && pickedCard) resultEntry.picked.def = pickedCard.data.def;
     if (pickedCard && card.format === "term-def") {
       var before = (card.mixed_with || []).find(function(m) { return m.id === pickedId; });
-      resultEntry.picked.compare = { own: card.data, other: pickedCard.data, n: (before ? before.n : 0) + 1 };
+      resultEntry.picked.compare = { own: card.data, other: pickedCard.data, n: (before ? before.n : 0) + 1, cards: [card, pickedCard] };
     }
   }
   if (isCorrect) quizAttemptFields.grade = "medium";
@@ -13416,22 +13468,31 @@ document.getElementById("btn-quiz-delete-card").addEventListener("click", functi
   if (!card) return;
   confirmDelete(t("confirm.deleteCard"), function() {
     store.deleteCard(card.id, card.lesson_id).then(function() {
-      // Re-locate by reference rather than trusting state.quizIndex — it may have moved
-      // (Prev/Next review, or the auto-advance timer) during the confirm-modal/network wait.
-      var idx = state.quizCards.indexOf(card);
-      if (idx !== -1) {
-        state.quizCards.splice(idx, 1);
-        if (idx < state.quizIndex) state.quizIndex--;
-      }
-      var resIdx = state.quizResults.findIndex(function(r) { return r.card.id === card.id; });
-      if (resIdx !== -1) {
-        if (state.quizResults[resIdx].correct) state.quizScore--;
-        state.quizResults.splice(resIdx, 1);
-      }
+      quizForgetCard(card);
       renderQuizCard();
     });
   });
 });
+
+// Drops a deleted card from the session: from the questions, the answers so far, and the
+// pools wrong options are drawn from, so it is neither asked nor offered again.
+function quizForgetCard(card) {
+  // Re-locate by reference rather than trusting state.quizIndex — it may have moved
+  // (Prev/Next review, or the auto-advance timer) during the confirm-modal/network wait.
+  var idx = state.quizCards.indexOf(card);
+  if (idx !== -1) {
+    state.quizCards.splice(idx, 1);
+    if (idx < state.quizIndex) state.quizIndex--;
+  }
+  var resIdx = state.quizResults.findIndex(function(r) { return r.card.id === card.id; });
+  if (resIdx !== -1) {
+    if (state.quizResults[resIdx].correct) state.quizScore--;
+    state.quizResults.splice(resIdx, 1);
+  }
+  ["quizPool", "currentLessonCards"].forEach(function(key) {
+    if (state[key]) state[key] = state[key].filter(function(c) { return c.id !== card.id; });
+  });
+}
 
 /* ============================
    QUIZ RESULTS

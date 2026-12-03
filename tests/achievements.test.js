@@ -278,7 +278,8 @@ test("wiring: sidebar, screen, back paths, strip, events and the typed flag", fu
   assert.match(extract("markCard"), /if \(state\.typeToCompare && document\.getElementById\("fc-type-input"\)\.value\.trim\(\)\) attemptFields\.typed = true;/);
   assert.match(app, /if \(f\.typed\) body\.typed = true;/);
   assert.match(extract("syncEditedCardIntoStudySession"), /if \(state\.editFromStudy\) recordStudyEvent\("card_fix", cardId\);/);
-  assert.equal(app.split("openEditCard(card.id, card, true);").length - 1, 2);
+  // The flashcard and quiz card menus, and the Tell-them-apart menu: each edit is a card fix.
+  assert.equal(app.split("openEditCard(card.id, card, true);").length - 1, 3);
   assert.equal(app.split("renderQuizCard();\n  noteQuizSecondLook();").length - 1, 2);
   assert.match(extract("noteQuizSecondLook"), /if \(res && !res\.correct\) recordStudyEvent\("second_look", card\.id\);/);
   assert.match(extract("checkGapfill"), /if \(!wrong\) recordStudyEvent\("passage_solved", st\.cardId \+ ":" \+ new Date\(\)\.toISOString\(\)\.slice\(0, 10\)\);/);

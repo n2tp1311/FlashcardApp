@@ -3129,6 +3129,10 @@ code {
 .quiz-compare-head { font-weight: 600; margin-bottom: 8px; }
 .quiz-compare-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .quiz-compare-term { font-weight: 600; margin-bottom: 4px; }
+.quiz-compare-col { position: relative; }
+.quiz-compare-col:has(> .quiz-compare-menu) .quiz-compare-term { padding-right: 32px; }
+.dropdown-wrap.quiz-compare-menu { position: absolute; top: -6px; right: -6px; }
+.quiz-compare-col.is-deleted { opacity: 0.4; text-decoration: line-through; }
 .quiz-compare-def { line-height: 1.5; color: var(--text); }
 .quiz-compare-same { color: var(--text2); opacity: 0.55; }
 .quiz-mix-sub { font-size: 0.875rem; font-weight: 400; color: var(--text2); margin-top: 8px; }

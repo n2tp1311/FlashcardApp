@@ -188,3 +188,48 @@ test("a wrong pick names the card it came from, and says it was marked once the 
   assert.match(extract("renderQuizCard"), /showQuizPickedNote\(null\);[\s\S]*if \(priorResult\) showQuizPickedNote\(priorResult\.picked\);/,
     "cleared on the next question, shown again on a replay");
 });
+
+// Either card in Tell them apart can be edited, reported or deleted from its own ⋯ menu.
+test("the other card in Tell them apart can be deleted from its own menu", async () => {
+  const { chromium } = require("playwright");
+  const app = express();
+  app.use(express.static(path.join(root, "client")));
+  const l = await new Promise((ok) => { const s = app.listen(0, "127.0.0.1", () => ok(s)); });
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.goto("http://127.0.0.1:" + l.address().port + "/");
+    await page.waitForFunction(() => typeof window.showQuizPickedNote === "function");
+    const out = await page.evaluate(async () => {
+      const asked = { id: "a", lesson_id: "l", format: "term-def", data: { term: "Relevant broad focus", def: "keeps what is relevant" } };
+      const other = { id: "b", lesson_id: "l", format: "term-def", data: { term: "Broad and narrow focus", def: "takes in as much as possible" } };
+      state.quizCards = [asked, other]; state.quizIndex = 0; state.quizResults = []; state.quizPool = [other];
+      const deleted = [];
+      store.deleteCard = (id) => { deleted.push(id); return Promise.resolve(); };
+      showQuizPickedNote({ term: other.data.term, compare: { own: asked.data, other: other.data, n: 1, cards: [asked, other] } });
+      const cols = document.querySelectorAll("#quiz-picked-note .quiz-compare-col");
+      const btns = [...cols].map((c) => c.querySelector(".quiz-compare-menu > button"));
+      const labels = btns.map((b) => b.getAttribute("aria-label"));
+      btns[1].click();
+      const menu = cols[1].querySelector(".dropdown-menu");
+      const items = [...menu.querySelectorAll(".dropdown-item:not(.hidden)")].map((b) => b.textContent.trim());
+      const ids = document.querySelectorAll("#quiz-picked-note [id]").length;
+      menu.querySelector(".dropdown-item.danger").click();
+      document.getElementById("btn-confirm-delete").click();
+      await new Promise((r) => setTimeout(r, 0));
+      return { labels, items, ids, deleted, gone: cols[1].classList.contains("is-deleted"), menuLeft: !!cols[1].querySelector(".quiz-compare-menu"),
+        quiz: state.quizCards.map((c) => c.id), pool: state.quizPool.map((c) => c.id), stillAsked: state.quizCards[state.quizIndex].id };
+    });
+    assert.deepEqual(out.labels, ["Card actions: Relevant broad focus", "Card actions: Broad and narrow focus"]);
+    assert.deepEqual(out.items, ["Edit card", "Delete card"], "Report needs a KnowledgeApp card on the server");
+    assert.equal(out.ids, 0, "copied items carry no duplicate ids");
+    assert.deepEqual(out.deleted, ["b"]);
+    assert.equal(out.gone, true);
+    assert.equal(out.menuLeft, false);
+    assert.deepEqual(out.quiz, ["a"]);
+    assert.deepEqual(out.pool, [], "no longer offered as a wrong answer");
+    assert.equal(out.stillAsked, "a", "the question on screen stays");
+    assert.equal(await page.evaluate(() => { showQuizPickedNote({ term: "x", compare: { own: { term: "x", def: "1" }, other: { term: "y", def: "2" }, n: 1 } });
+      return document.querySelectorAll(".quiz-compare-menu").length; }), 0, "the leech sheet's panel has no cards, so no menu");
+  } finally { await browser.close(); l.close(); }
+});
