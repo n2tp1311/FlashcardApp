@@ -1178,6 +1178,29 @@ N cards" instead of "Learn N new cards". The run carries `first` and `mode`, so 
 the second session do not have to re-read the menu, whose choice may have changed since. The
 cost: Back to Home after the new cards skips the reviews, the ones that cannot wait.
 
+**Which cards: a kind of card or a style can be left out.** KnowledgeApp labels each card
+with what it asks (Definition, Use case, Proof...) and how it is written (Intuitive or
+Formal), in `cards.labels` (`POST /api/integrations/knowledge/labels`). The gear menu has a
+third group, *Which cards*, of two lines that say what is set ("Kinds of card: skip Proof,
+Formula ›", "Written as: Intuitive ›"); each opens its list, with ticks and the cards each
+label holds, in the same menu, with ‹ Options to go back. The user picked this from three
+previews (a long tick list in the menu, four groups of kinds, the two lines), so the menu
+does not grow with the number of kinds and a kind KnowledgeApp adds later shows up by
+itself: the names come from `POST /api/cards/label-counts`, never from a list here. It is
+saved as `studyNowFilter` (`{skip: [kinds], style: name or null}`) beside `studyNowMode`.
+The line under the button stays short whatever is picked: the style, then one or two kinds
+by name, more as "skip N kinds" (a first version listed every skipped kind and ran to three
+lines).
+
+A card is studied unless every one of its kinds is skipped or its style is not the one kept;
+a card with no labels (one of the learner's own, or a book not labelled yet) is always
+studied. Left-out cards keep their schedule and wait: a due one stays due until the filter
+is lifted. The counts follow: `label-counts` also returns how many due and new cards the
+filter leaves out, Home takes them off the plan and names them ("5 hidden"), and when they
+are all that is left the done state offers "Show all kinds of card". Ticking keeps the menu
+open; Home fetches the counts again once it closes. `lib/labels.js` builds the condition for
+`POST /cards/study-now`. Study setup does not filter yet.
+
 **Both choices sit behind a gear on the button.** As two full-width switches they made the
 Today tile three rows of controls for one action, and the user asked for a menu instead.
 The gear opens a small menu with the two groups (the order group only when there are both
@@ -1719,7 +1742,7 @@ when no removed card is shown.
 | `GET /classes/:id/cards` | every card with its position, for reconciling, the learner's verdict on its passage (`source_feedback`), and which layout the class shows (`lesson_layout`) |
 | `POST /convert-cards` | rewrite mcq / true-false cards as term-def in place |
 | `POST /needs` | set which cards each linked card builds on (`cards.needs`, external ids); an empty list clears it |
-| `POST /labels` | set each linked card's labels, `{external_id, kinds: [1-5 names], style}`, stored as JSON in `cards.labels`; KnowledgeApp owns the names and can add or retire them, so the server checks only their shape (at most 40 characters each). Nothing reads them yet: they are there for studying only some kinds of card |
+| `POST /labels` | set each linked card's labels, `{external_id, kinds: [1-5 names], style}`, stored as JSON in `cards.labels`; KnowledgeApp owns the names and can add or retire them, so the server checks only their shape (at most 40 characters each). Study now's *Which cards* menu filters on them (see Study now) |
 | `POST /sources` | set the book passage shown under a card, with the text before and after it for Read more and the same concept's passages in other books (`related`): by `external_id` on linked cards, or by `card_id` on a card with no `external_id` |
 | `POST /remove-cards` | delete cards KnowledgeApp made, for a kind of card the learner asked to take back |
 | `POST /move-cards` | move the learner's own cards (never KnowledgeApp's) to another lesson, keeping their reviews; same rules as the Select bar's Move to… |
