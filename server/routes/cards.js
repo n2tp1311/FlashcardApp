@@ -566,6 +566,41 @@ router.get("/cards/:id/related", requireAuth, (req, res) => {
   res.json({ builds_on: buildsOn, used_in: usedIn, used_in_total: usedInTotal });
 });
 
+// GET /api/cards/:id/scenario-pair?picked=<option> — for a scenario (an mcq card) answered
+// wrong: the concept card it asks about and the one the picked option names, for the quiz's
+// Tell them apart panel. Options are concept names, fronts without their facet
+// ("Dropout — why it works" -> "Dropout", as KnowledgeApp's scenarios.py writes them), so a
+// name is matched on that head; the concept asked about is cards.sibling_of when it is set.
+function conceptHead(term) {
+  return String(term || "").split(/\s+/).join(" ").split(/\s+[—–]\s+|\s+--\s+|:\s/)[0].trim().toLowerCase();
+}
+router.get("/cards/:id/scenario-pair", requireAuth, (req, res) => {
+  const userId = req.session.userId;
+  if (!ownCard(req.params.id, userId)) return res.status(404).json({ error: "Not found" });
+  const picked = typeof req.query.picked === "string" ? req.query.picked.slice(0, 500) : "";
+  const card = db.prepare("SELECT cards.format, cards.data, cards.sibling_of, l.class_id FROM cards JOIN lessons l ON l.id = cards.lesson_id WHERE cards.id = ?").get(req.params.id);
+  const data = JSON.parse(card.data);
+  if (card.format !== "mcq" || !picked || picked === data.correct) return res.json({ own: null, other: null });
+  const named = (name) => {
+    const head = conceptHead(name);
+    if (!head) return null;
+    // Narrowed in SQL by the name's start, then matched exactly on the head.
+    const like = head.replace(/[\\%_]/g, (c) => "\\" + c) + "%";
+    const rows = db.prepare(
+      "SELECT cards.* FROM cards JOIN lessons l ON l.id = cards.lesson_id WHERE l.class_id = ? AND cards.format = 'term-def' " +
+      "AND lower(json_extract(cards.data, '$.term')) LIKE ? ESCAPE '\\' ORDER BY l.sort_order, cards.sort_order, cards.created_at"
+    ).all(card.class_id, like).filter((r) => conceptHead(JSON.parse(r.data).term) === head);
+    // The plain card before its facets ("Dropout" before "Dropout — why it works").
+    return rows.find((r) => JSON.parse(r.data).term.trim().toLowerCase() === head) || rows[0] || null;
+  };
+  const own = (card.sibling_of && db.prepare(
+    "SELECT cards.* FROM cards JOIN lessons l ON l.id = cards.lesson_id WHERE l.class_id = ? AND cards.external_id = ? AND cards.format = 'term-def'"
+  ).get(card.class_id, card.sibling_of)) || named(data.correct);
+  const other = named(picked);
+  const out = (r) => r && { ...r, data: JSON.parse(r.data) };
+  res.json(own && other && own.id !== other.id ? { own: out(own), other: out(other) } : { own: null, other: null });
+});
+
 // POST /api/cards/:id/source-feedback { verdict: "good" | "bad" | null, note?: string }
 // "Did this passage help?" under a book passage. 'bad' takes the passage off the card at once
 // -- a wrong passage misleads, none does not -- and keeps it in source_rejected, which undo

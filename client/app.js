@@ -12246,6 +12246,20 @@ function quizPickedCardId(card, value, field) {
   return null;
 }
 
+// A scenario's options are concept names, and the concept cards are rarely in the session
+// (Study now keeps a scenario and its concept on different days), so the server finds the two
+// for Tell them apart. Shown only if the learner is still on that answer.
+function quizScenarioPair(card, picked, resultEntry) {
+  if (card.format !== "mcq" || !IS_SERVER || typeof store.scenarioPair !== "function") return;
+  store.scenarioPair(card.id, picked).then(function(pair) {
+    if (!pair || !pair.own || !pair.other) return;
+    resultEntry.picked = { term: picked, def: pair.other.data.def, marked: false,
+      compare: { own: pair.own.data, other: pair.other.data, n: 1, cards: [pair.own, pair.other] } };
+    if (state.quizCards[state.quizIndex] === card && state.quizResults.indexOf(resultEntry) !== -1)
+      showQuizPickedNote(resultEntry.picked);
+  }).catch(function() {});
+}
+
 function quizPoolCard(id) {
   return state.quizCards.concat(state.quizPool || [], state.currentLessonCards || [])
     .find(function(c) { return c.id === id; }) || null;
@@ -13178,6 +13192,7 @@ function answerQuiz(selectedIdx) {
   if (answerSource && !isCorrect) answerSource.open = true;
   if (answerSource) (document.getElementById("quiz-explanation") || document.getElementById("quiz-options")).after(answerSource);
   if (resultEntry.picked) showQuizPickedNote(resultEntry.picked);
+  if (!isCorrect && !dontKnow) quizScenarioPair(card, selectedVal, resultEntry);
 
   showQuizSheet(cheer);
 
@@ -16835,6 +16850,7 @@ var SQLiteAdapter = (function() {
     cardNeeds: function(id) { return req("GET", "/cards/" + id + "/needs"); },
     leechCause: function(id) { return req("GET", "/cards/" + id + "/leech-cause"); },
     cardRelated: function(id) { return req("GET", "/cards/" + id + "/related"); },
+    scenarioPair: function(id, picked) { return req("GET", "/cards/" + id + "/scenario-pair?picked=" + encodeURIComponent(picked)); },
     // The server caps each request at 1000 ids, so larger selections go in sequential batches.
     acknowledgeCardUpdates: function(ids) {
       var p = Promise.resolve();
