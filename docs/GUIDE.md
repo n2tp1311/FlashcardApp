@@ -1719,6 +1719,7 @@ when no removed card is shown.
 | `GET /classes/:id/cards` | every card with its position, for reconciling, the learner's verdict on its passage (`source_feedback`), and which layout the class shows (`lesson_layout`) |
 | `POST /convert-cards` | rewrite mcq / true-false cards as term-def in place |
 | `POST /needs` | set which cards each linked card builds on (`cards.needs`, external ids); an empty list clears it |
+| `POST /labels` | set each linked card's labels, `{external_id, kinds: [1-5 names], style}`, stored as JSON in `cards.labels`; KnowledgeApp owns the names and can add or retire them, so the server checks only their shape (at most 40 characters each). Nothing reads them yet: they are there for studying only some kinds of card |
 | `POST /sources` | set the book passage shown under a card, with the text before and after it for Read more and the same concept's passages in other books (`related`): by `external_id` on linked cards, or by `card_id` on a card with no `external_id` |
 | `POST /remove-cards` | delete cards KnowledgeApp made, for a kind of card the learner asked to take back |
 | `POST /move-cards` | move the learner's own cards (never KnowledgeApp's) to another lesson, keeping their reviews; same rules as the Select bar's Move to… |
