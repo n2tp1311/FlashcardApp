@@ -2469,7 +2469,10 @@ line "Suspended {date} by {who}: {why}", and get **Restore** and **Delete…** i
 plan buttons. A filter shows All, Not suspended or Suspended, with counts. The stats leave
 suspended users out (registered, active, the chart, users by plan), and a line under them
 says how many are suspended. Below the table, the **Account log** lists the last 50
-actions, with "(deleted)" beside accounts that no longer exist.
+actions, with "(deleted)" beside accounts that no longer exist. On a phone both tables
+scroll sideways inside their own cards. Each panel is a one-column grid set to
+`minmax(0, 1fr)`: with the default auto column, the log's table, which sits inside
+`#admin-log` rather than directly in the panel, widened the column and ran past the card.
 
 ---
 
