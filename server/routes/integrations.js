@@ -460,6 +460,35 @@ router.post("/needs", (req, res) => {
   res.json({ updated, not_found: notFound });
 });
 
+// POST /api/integrations/knowledge/labels  { labels: [{external_id, kinds: [name], style: name}] }
+// Sets each linked card's labels (cards.labels). The names are not checked against a list:
+// KnowledgeApp's list of labels changes, and the study filter offers whatever the cards carry.
+const MAX_LABEL_CHARS = 40, MAX_KINDS = 5;
+router.post("/labels", (req, res) => {
+  const labels = req.body && req.body.labels;
+  if (!Array.isArray(labels) || labels.length < 1 || labels.length > MAX_SOURCES)
+    return res.status(400).json({ error: "labels must be an array of 1-" + MAX_SOURCES });
+  const name = (v) => typeof v === "string" && v.trim().length > 0 && v.length <= MAX_LABEL_CHARS;
+  for (let i = 0; i < labels.length; i++) {
+    const l = labels[i];
+    if (!l || !isId(l.external_id) || !Array.isArray(l.kinds) || l.kinds.length < 1 || l.kinds.length > MAX_KINDS ||
+        !l.kinds.every(name) || !name(l.style))
+      return res.status(400).json({ error: "labels " + i + ": external_id, kinds (1-" + MAX_KINDS + " names) and style required" });
+  }
+  let updated = 0, notFound = 0;
+  db.transaction(() => {
+    const set = db.prepare(
+      "UPDATE cards SET labels = ? WHERE external_id = ? AND lesson_id IN (" +
+      "SELECT lessons.id FROM lessons JOIN classes ON lessons.class_id = classes.id WHERE classes.user_id = ?)"
+    );
+    labels.forEach(l => {
+      const c = set.run(JSON.stringify({ kinds: l.kinds, style: l.style }), l.external_id, req.userId).changes;
+      if (c) updated += c; else notFound++;
+    });
+  })();
+  res.json({ updated, not_found: notFound });
+});
+
 // POST /api/integrations/knowledge/known  { known: [{external_id, from: {book, term, def} | null}] }
 // Sets what each linked card's learner already knows (cards.known_from). null clears it.
 router.post("/known", (req, res) => {
