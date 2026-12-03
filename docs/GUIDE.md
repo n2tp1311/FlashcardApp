@@ -409,8 +409,8 @@ prompt's own request sends no issues and is stored as `leech`; it never overwrit
 already waiting, while a second flag replaces the first's issue and note.
 
 While a request is pending, the card sits out: Study now, Study Setup (every filter) and
-every due count leave it out (`notHeldSql()` in `lib/mastery.js`, and the same check on the
-client's `rewrite_pending`). Reviewing text the learner has just said is wrong only drills
+every due count leave it out (`notHeldSql()` in `lib/mastery.js`, part of `inStudySql()`,
+and `inStudy()` on the client's `rewrite_pending`). Reviewing text the learner has just said is wrong only drills
 the mistake. Its schedule is untouched, so once KnowledgeApp answers it comes back exactly
 as due as it was. The cost: a card KnowledgeApp leaves pending for days is not reviewed
 for days. A session already running keeps a card flagged in it.
@@ -1195,11 +1195,25 @@ lines).
 A card is studied unless every one of its kinds is skipped or its style is not the one kept;
 a card with no labels (one of the learner's own, or a book not labelled yet) is always
 studied. Left-out cards keep their schedule and wait: a due one stays due until the filter
-is lifted. The counts follow: `label-counts` also returns how many due and new cards the
-filter leaves out, Home takes them off the plan and names them ("5 hidden"), and when they
-are all that is left the done state offers "Show all kinds of card". Ticking keeps the menu
-open; Home fetches the counts again once it closes. `lib/labels.js` builds the condition for
-`POST /cards/study-now`. Study setup does not filter yet.
+is lifted.
+
+**A left-out card is "Not studying", and counts nowhere.** The user asked that these cards
+be treated like deleted ones everywhere, but kept: nothing is stored per card, the state is
+worked out from the card's labels and the saved choice. `studiedSql()` in `lib/labels.js`
+reads the owner's `studyNowFilter` from `users.preferences` inside the query, and
+`inStudySql()` in `lib/mastery.js` (not held for a rewrite, and studied) replaced
+`notHeldSql()` in every count: Study now, the class and lesson due counts, the Dashboard,
+the new-card estimate and the done date, mastery, the 14-day forecast, "due zero" and the
+reminder's due count. Study setup and the lesson's Review due button drop them on the
+client (`inStudy()` mirrors it). A changed choice or a relabelled card is right at once,
+with no migration; the cost is a lookup per labelled card, about 10 ms over 3,800 cards.
+In the lesson's card list they stay, faded, with "Not studying · Proof" in place of the
+difficulty pill and "You are skipping Proof in Study now ⚙" under the text, and the header
+reads "12 cards · 3 not studying"; the user picked this from three previews (that, a small
+label beside the term, or moved to the end of the lesson). `label-counts` still returns how
+many due and new cards wait, for "5 hidden" on Home and, when they are all that is left,
+the done state's "Show all kinds of card". Ticking keeps the menu open; once it closes,
+Home fetches the counts again after the choice is saved, since the server reads it there.
 
 **Both choices sit behind a gear on the button.** As two full-width switches they made the
 Today tile three rows of controls for one action, and the user asked for a menu instead.
