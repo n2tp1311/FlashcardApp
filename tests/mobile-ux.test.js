@@ -686,7 +686,8 @@ test("Study now's chip names the top class with new cards and opens the order sh
     assert.equal(r.checkboxes, 0, "the sheet orders classes; it does not pick them");
     assert.ok(r.tap >= 44, "rows are a thumb's height: " + r.tap);
     assert.equal(r.closed, true);
-    assert.deepEqual(r.sent, [null, 10], "every due card, and the day's new-card goal");
+    assert.deepEqual(r.sent, [null, 10, null, { skip: [], style: null }],
+      "every due card, the day's new-card goal, every class, and every kind of card");
     assert.equal(r.allDoneChip, "Study order▾");
   });
 });

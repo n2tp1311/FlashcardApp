@@ -195,6 +195,9 @@ var STUDY_NOW_EXTRA = 10;
 var STUDY_NOW_MODES = ["flashcard", "quiz"];
 var STUDY_NOW_FIRSTS = ["review", "new"];
 var ICON_SETTINGS = "<svg></svg>";
+var homeRenders = 0;
+function renderHomeCharts() { homeRenders++; }
+${fn("studyNowFilter")}${fn("hasCardLabels")}${fn("studyNowFilterText")}${fn("studyNowFilterRowsHtml")}${fn("studyNowFilterListHtml")}${fn("studyNowMenuHtml")}${fn("showStudyNowMenuView")}${fn("setStudyNowFilter")}
 ${fn("studyNowFirst")}${fn("studyNowFirstHtml")}${fn("setStudyNowFirst")}${fn("studyNowOptsText")}${fn("refreshStudyNowOpts")}${fn("studyNowMenu")}${fn("studyNowMode")}${fn("studyNowModeHtml")}${fn("setStudyNowMode")}${fn("saveStudyNowPref")}${fn("studyNowPlan")}${fn("studyNowHtml")}
 // app.js's delegate, as the wiring test pins it.
 document.addEventListener("click", function(e) {
@@ -204,6 +207,31 @@ document.addEventListener("click", function(e) {
   if (modeBtn) { setStudyNowMode(modeBtn.dataset.studyNowMode); studyNowMenu(null); return; }
   var firstBtn = e.target.closest("[data-study-now-first]");
   if (firstBtn) { setStudyNowFirst(firstBtn.dataset.studyNowFirst); studyNowMenu(null); return; }
+  var menu = e.target.closest(".study-now-menu");
+  var view = e.target.closest("[data-sn-view]");
+  if (view) { showStudyNowMenuView(menu, view.dataset.snView); return; }
+  if (e.target.closest("[data-sn-back]")) { showStudyNowMenuView(menu, null); return; }
+  var kind = e.target.closest("[data-sn-kind]");
+  if (kind) {
+    var f = studyNowFilter(), name = kind.dataset.snKind;
+    var skip = f.skip.indexOf(name) < 0 ? f.skip.concat(name) : f.skip.filter(function(k) { return k !== name; });
+    setStudyNowFilter({ skip: skip, style: f.style });
+    kind.setAttribute("aria-checked", String(skip.indexOf(name) < 0));
+    refreshStudyNowOpts();
+    return;
+  }
+  var style = e.target.closest("[data-sn-style]");
+  if (style) {
+    setStudyNowFilter({ skip: studyNowFilter().skip, style: style.dataset.snStyle || null });
+    menu.querySelectorAll("[data-sn-style]").forEach(function(b) { b.setAttribute("aria-checked", String(b === style)); });
+    refreshStudyNowOpts();
+    return;
+  }
+  if (e.target.closest("[data-sn-clear]")) {
+    setStudyNowFilter({ skip: [], style: null });
+    studyNowMenu(null);
+    return;
+  }
   if (!e.target.closest(".study-now-menu")) studyNowMenu(null);
 });
 function tile(today, est, due, cap) {
@@ -367,7 +395,8 @@ test("wiring: Home and the Dashboard feed it the due total, it skips Study Setup
   assert.match(fn("applyPrefs"), /if \(prefs\.studyNowMode === "quiz" \|\| prefs\.studyNowMode === "flashcard"\) state\.studyNowMode = prefs\.studyNowMode;/);
   assert.match(app, /var modeBtn = e\.target\.closest\("\[data-study-now-mode\]"\);\n  if \(modeBtn\) \{ setStudyNowMode\(modeBtn\.dataset\.studyNowMode\); studyNowMenu\(null\); return; \}/);
   assert.match(fn("startStudy"), /launchStudy\(filtered, mode, order\);/);
-  assert.match(app, /getStudyNowCards: function\(reviews, newCards, classIds\) \{ return req\("POST", "\/cards\/study-now"/);
+  assert.match(app, /getStudyNowCards: function\(reviews, newCards, classIds, filter\) \{ return req\("POST", "\/cards\/study-now"/);
+  assert.match(app, /getStudyNowCards\([^;]*null, studyNowFilter\(\)\)/, "the session asks with the learner's Which cards choice");
 });
 
 test("a card shown but never graded, or marked Know It, is still new: Study now offers it and the class is not done", async () => {
@@ -487,3 +516,86 @@ test("a scenario waits for a firm concept, and the two are not met on the same d
   assert.ok((await ids(null)).includes("later"));
 });
 
+
+test("Which cards: kinds and a style leave cards out of Study now, and the counts say how many", async () => {
+  const set = db.prepare("UPDATE cards SET labels = ? WHERE id = ?");
+  set.run('{"kinds":["Proof"],"style":"Formal"}', "due-old");
+  set.run('{"kinds":["Definition","Proof"],"style":"Intuitive"}', "due-new");
+  set.run('{"kinds":["Use case"],"style":"Intuitive"}', "later");
+  set.run('{"kinds":["Proof"],"style":"Intuitive"}', "n2");
+  set.run('{"kinds":["Proof"],"style":"Formal"}', "theirs");
+  try {
+    const ids = async (filter) => (await studyNow({ reviews: null, newCards: 10, filter })).body.cards.map((c) => c.id);
+    assert.deepEqual(await ids(undefined), ["due-old", "due-new", "later", "n2", "n3"], "no filter: everything (earlier tests made later due and n1 learnt)");
+    assert.deepEqual(await ids({ skip: ["Proof"] }), ["due-new", "later", "n3"],
+      "a card with another kind still on stays; one with no labels always stays");
+    assert.deepEqual(await ids({ skip: [], style: "Intuitive" }), ["due-new", "later", "n2", "n3"]);
+    assert.deepEqual(await ids({ skip: ["Proof", "Use case"], style: "Intuitive" }), ["due-new", "n3"]);
+    assert.equal((await studyNow({ reviews: 0, newCards: 1, filter: { skip: "Proof" } })).status, 400);
+    assert.equal((await studyNow({ reviews: 0, newCards: 1, filter: { skip: ["x".repeat(41)] } })).status, 400);
+
+    const counts = async (filter, user = "u1") => {
+      const r = await fetch(base + "/api/cards/label-counts", { method: "POST",
+        headers: { "content-type": "application/json", "x-user": user }, body: JSON.stringify({ filter }) });
+      return r.json();
+    };
+    const c = await counts({ skip: ["Proof"], style: null });
+    assert.deepEqual(c.kinds, [{ name: "Proof", n: 3 }, { name: "Definition", n: 1 }, { name: "Use case", n: 1 }],
+      "this learner's active classes only, most cards first");
+    assert.deepEqual(c.styles, [{ name: "Intuitive", n: 3 }, { name: "Formal", n: 1 }]);
+    assert.deepEqual(c.hidden, { due: 1, unseen: 1 }, "due-old and n2 wait");
+    assert.deepEqual((await counts({ skip: [], style: null })).hidden, { due: 0, unseen: 0 });
+  } finally {
+    db.exec("UPDATE cards SET labels = NULL");
+  }
+});
+
+test("Which cards in the gear menu: two lines open their lists, ticks change the line under the button", async () => {
+  const p = await browser.newPage();
+  await p.route("http://sn.test/", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><body></body>" }));
+  await p.goto("http://sn.test/");
+  await p.addStyleTag({ path: path.join(root, "client", "style.css") });
+  await p.addScriptTag({ content: harness });
+  await p.addScriptTag({ content: `Object.assign(STRINGS, ${JSON.stringify({
+    "studyNow.whichCards": "Which cards", "studyNow.kinds": "Kinds of card", "studyNow.style": "Written as",
+    "studyNow.allKinds": "All", "studyNow.bothStyles": "Both", "studyNow.skipKinds": "skip {names}",
+    "studyNow.skipCount": "skip {n} kinds", "studyNow.back": "Options", "studyNow.hidden": "{n} hidden",
+    "studyNow.clearFilter": "Show all kinds of card" })});` });
+  const today = { activity: { reviews: 0, newCards: 0 }, medianMs: { flashcard: 20000, quiz: 30000 } };
+  const est = { estimatedNewCards: 10, availableNewCards: 40 };
+  const kinds = ["Definition", "Mechanism", "Condition", "Consequence", "Use case", "Practice", "Result", "Proof", "Formula", "Fact", "Other"];
+  await p.evaluate(([a, b, k]) => {
+    state.cardLabels = { kinds: k.map((name, i) => ({ name, n: 100 - i })), styles: [{ name: "Intuitive", n: 60 }, { name: "Formal", n: 30 }], hidden: { due: 5, unseen: 0 } };
+    tile(a, b, 20, null);
+  }, [today, est, kinds]);
+  const text = (sel) => p.evaluate((s) => document.querySelector(s).textContent, sel);
+  assert.equal(await text(".study-now-sub"), "15 to review · 10 new · 5 hidden · ~8 min", "hidden cards are not counted, and are named");
+
+  await p.click("[data-study-now-gear]");
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("[data-sn-view]")].map((b) => [...b.children].map((c) => c.textContent).join(" "))),
+    ["Kinds of card All ›", "Written as Both ›"], "two lines say what is set; the kinds are not listed in the menu");
+  await p.click("[data-sn-view=kinds]");
+  assert.equal(await p.evaluate(() => document.querySelectorAll("[data-sn-kind]").length), 11);
+  for (const k of ["Proof", "Formula", "Fact"]) await p.click(`[data-sn-kind="${k}"]`);
+  assert.equal(await p.evaluate(() => document.querySelector(".study-now-menu").hidden), false, "ticking keeps the list open");
+  assert.equal(await text(".study-now-opts"), "Flashcards · Review first · skip 3 kinds", "more than two kinds: a count, so the line stays short");
+  await p.click(`[data-sn-kind="Fact"]`);
+  assert.equal(await text(".study-now-opts"), "Flashcards · Review first · skip Proof, Formula");
+  await p.click("[data-sn-back]");
+  await p.click("[data-sn-view=style]");
+  await p.click(`[data-sn-style="Intuitive"]`);
+  assert.equal(await text(".study-now-opts"), "Flashcards · Review first · Intuitive · skip Proof, Formula");
+  const r = await p.evaluate(() => ({ puts: puts.map((x) => x[2]), renders: homeRenders }));
+  assert.equal(r.puts.at(-1), '{"studyNowFilter":{"skip":["Proof","Formula"],"style":"Intuitive"}}', "remembered in the account");
+  assert.equal(r.renders, 0, "Home's counts wait until the menu closes");
+  await p.mouse.click(5, 400);
+  assert.equal(await p.evaluate(() => homeRenders), 1, "closing fetches the counts again");
+  assert.equal(await p.evaluate(() => document.querySelectorAll("[data-sn-view]").length), 2, "it opens on the first page next time");
+
+  // Everything hidden: the done state offers the way back.
+  await p.evaluate(([a]) => { state.cardLabels.hidden = { due: 20, unseen: 0 }; tile(a, null, 20, null); }, [today]);
+  assert.match(await text(".study-now-done"), /Show all kinds of card \(20 hidden\)/);
+  await p.click("[data-sn-clear]");
+  assert.deepEqual(await p.evaluate(() => state.studyNowFilter), { skip: [], style: null });
+  await p.close();
+});

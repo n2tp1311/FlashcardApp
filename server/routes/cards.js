@@ -12,6 +12,7 @@ const { forEachBatch } = require("../lib/batch");
 const { isLeech, lapsesSinceEdit, resetLeech } = require("../lib/leech");
 const { userScheduler } = require("../lib/memory");
 const { UNSCHEDULED_SQL, notHeldSql } = require("../lib/mastery");
+const { parseLabelFilter, labelFilterSql } = require("../lib/labels");
 const { mixedWith } = require("../lib/mixups");
 const router  = express.Router();
 
@@ -178,7 +179,8 @@ router.post("/cards/by-lessons", requireAuth, (req, res) => {
 // archived: cards due now, most overdue first, then never-answered cards in course order
 // (class, lesson, card). The client sends how many of each fit today -- it already holds the
 // review cap, the reviews done and the new-card estimate -- and reviews: null means no cap.
-// classIds, when given, keeps it to the classes picked on Study now's checklist.
+// classIds, when given, keeps it to the classes picked on Study now's checklist. filter
+// ({skip, style}) leaves out the kinds of card the learner chose not to study (lib/labels.js).
 const STUDY_NOW_MAX = 2000;
 const STUDY_NOW_MAX_CLASSES = 500;
 // A prerequisite forgotten this often, and not yet back in review, holds the new cards that
@@ -203,8 +205,11 @@ router.post("/cards/study-now", requireAuth, (req, res) => {
       (!Array.isArray(classIds) || !classIds.length || classIds.length > STUDY_NOW_MAX_CLASSES ||
        !classIds.every(id => typeof id === "string" && id.length <= 64)))
     return res.status(400).json({ error: "classIds must be a non-empty list of class ids" });
-  const inClasses = classIds ? " AND c.id IN (" + classIds.map(() => "?").join(",") + ")" : "";
-  const classArgs = classIds || [];
+  const filter = parseLabelFilter(req.body.filter);
+  if (!filter) return res.status(400).json({ error: "filter must be {skip: [names], style: name or null}" });
+  const label = labelFilterSql("cards", filter);
+  const inClasses = (classIds ? " AND c.id IN (" + classIds.map(() => "?").join(",") + ")" : "") + label.sql;
+  const classArgs = (classIds || []).concat(label.args);
 
   const userId = req.session.userId;
   const now = Math.floor(Date.now() / 1000);
@@ -264,6 +269,34 @@ router.post("/cards/study-now", requireAuth, (req, res) => {
     cards: cards.map(r => attachFsrsPreview({ ...r, data: JSON.parse(r.data), last_studied_at: lastStudiedMap[r.id] ?? null }, sched)),
     lessons
   });
+});
+
+// POST /api/cards/label-counts — what Study now's "Which cards" menu lists: every kind and
+// style on the learner's cards in active classes, with how many cards carry it, and how many
+// due and new cards the given filter leaves out, so Home's counts match the session.
+router.post("/cards/label-counts", requireAuth, (req, res) => {
+  const filter = parseLabelFilter(req.body.filter);
+  if (!filter) return res.status(400).json({ error: "filter must be {skip: [names], style: name or null}" });
+  const userId = req.session.userId;
+  const mine = "FROM cards JOIN lessons l ON cards.lesson_id = l.id JOIN classes c ON l.class_id = c.id " +
+    "WHERE c.user_id = ? AND c.archived = 0 AND cards.labels IS NOT NULL";
+  const kinds = db.prepare("SELECT k.value AS name, COUNT(*) AS n " + mine.replace("WHERE", ", json_each(cards.labels, '$.kinds') k WHERE") +
+    " GROUP BY k.value ORDER BY n DESC, name").all(userId);
+  const styles = db.prepare("SELECT json_extract(cards.labels, '$.style') AS name, COUNT(*) AS n " + mine +
+    " GROUP BY name HAVING name IS NOT NULL ORDER BY n DESC, name").all(userId);
+  const label = labelFilterSql("cards", filter);
+  const hidden = { due: 0, unseen: 0 };
+  if (label.sql) {
+    const now = Math.floor(Date.now() / 1000);
+    const count = (when, args) => {
+      const from = "SELECT COUNT(*) AS n " + mine.replace("WHERE", "LEFT JOIN card_states cs ON cs.card_id = cards.id AND cs.user_id = ? WHERE") +
+        " AND " + when + " AND " + notHeldSql("cards");
+      return db.prepare(from).get(userId, userId, ...args).n - db.prepare(from + label.sql).get(userId, userId, ...args, ...label.args).n;
+    };
+    hidden.due = count("cs.srs_due_at IS NOT NULL AND cs.srs_due_at <= ?", [now]);
+    hidden.unseen = count(UNSCHEDULED_SQL, []);
+  }
+  res.json({ kinds, styles, hidden });
 });
 
 // POST /api/lessons/:lessonId/cards
