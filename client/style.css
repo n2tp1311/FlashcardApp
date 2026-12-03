@@ -6121,6 +6121,9 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .plan-page, .admin-page { width: 100%; max-width: 900px; margin: 0 auto; display: grid; gap: 14px; }
 .plan-body { display: grid; gap: 14px; }
 .plan-usage, .plan-history, .admin-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; min-width: 0; }
+/* One column no wider than the panel: an auto column grows to a wide table's width, so the
+   Account log's table (inside #admin-log, not a direct child) ran past its card on a phone. */
+.plan-usage, .plan-history, .admin-panel { grid-template-columns: minmax(0, 1fr); }
 .plan-usage h3, .plan-history h3, .admin-panel h3 { margin: 0; font-size: 1rem; }
 .plan-usage-head, .admin-panel-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .plan-left { margin: 0; }

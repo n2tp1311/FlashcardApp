@@ -99,6 +99,28 @@ for (const lang of ["en", "vi"]) {
   });
 }
 
+// On a phone each panel keeps its content inside its card; wide tables scroll in their own box.
+test("on a phone the account log and the users table stay inside their cards", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto(base + "/");
+    await page.waitForFunction(() => typeof window.renderAdminUsers === "function");
+    const out = await page.evaluate(() => {
+      showScreen("admin");
+      const now = Math.floor(Date.now() / 1000);
+      renderAdminLog(Array.from({ length: 3 }, (_, i) => ({ user_id: "u" + i, email: "hang.phamthithu212@gmail.com", action: "delete",
+        by_user_id: "boss", by_name: "Boss", note: "a long reason for this", pages: 5, created_at: now - i * 86400, deleted: 1 })));
+      return [...document.querySelectorAll("#screen-admin .admin-panel")].map((p) => {
+        const box = p.getBoundingClientRect();
+        const over = [...p.querySelectorAll("h3, .plan-note, .admin-table-wrap")].filter((e) => e.getBoundingClientRect().right > box.right + 0.5);
+        return { id: p.getAttribute("aria-labelledby"), over: over.map((e) => e.className || e.tagName), inView: box.right <= innerWidth };
+      });
+    });
+    for (const p of out) assert.deepEqual(p, { id: p.id, over: [], inView: true }, p.id);
+    assert.ok(out.some((p) => p.id === "admin-log-title"));
+  } finally { await page.close(); }
+});
+
 test("every new string exists in both languages, and a suspended sign-in is explained", () => {
   const app = fs.readFileSync(path.join(root, "client", "app.js"), "utf8");
   for (const k of ["error.accountSuspended", "error.linkUnavailable", "error.email_mismatch", "error.is_admin", "error.not_suspended", "error.already_suspended"])
