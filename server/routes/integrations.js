@@ -14,6 +14,7 @@ const { cardFromState } = require("../fsrs");
 const { userScheduler } = require("../lib/memory");
 const { requireApiToken } = require("../middleware/apiToken");
 const { resetLeech } = require("../lib/leech");
+const { studiedSql } = require("../lib/labels");
 const { validClozeText, validGapfill } = require("../lib/cloze");
 const { rateLimit, byApiUser } = require("../middleware/rateLimit");
 const router  = express.Router();
@@ -640,7 +641,8 @@ router.get("/classes/:id/cards", (req, res) => {
 
   const rows = db.prepare(
     "SELECT ca.id, ca.lesson_id, ca.format, ca.data, ca.external_id, ca.upstream_change, ca.source, ca.source_verdict, ca.source_rejected, ca.source_note, cs.known, cs.srs_due_at, cs.fsrs_reps, " +
-    "cs.fsrs_state, cs.fsrs_stability, cs.fsrs_difficulty, cs.fsrs_lapses, cs.fsrs_last_review_at " +
+    "cs.fsrs_state, cs.fsrs_stability, cs.fsrs_difficulty, cs.fsrs_lapses, cs.fsrs_last_review_at, " +
+    "CASE WHEN " + studiedSql("ca") + " THEN 0 ELSE 1 END AS not_studying " +
     "FROM cards ca JOIN lessons l ON ca.lesson_id = l.id " +
     "LEFT JOIN card_states cs ON cs.card_id = ca.id AND cs.user_id = ? " +
     "WHERE l.class_id = ? ORDER BY l.sort_order, l.created_at, ca.sort_order, ca.created_at, ca.rowid"
@@ -663,6 +665,9 @@ router.get("/classes/:id/cards", (req, res) => {
       source_feedback: r.source_verdict === "bad" && r.source_rejected ? { verdict: "bad", text: r.source_rejected, note: r.source_note || "" }
         : r.source_verdict === "good" && r.source ? { verdict: "good", text: r.source } : null,
       studied: r.srs_due_at != null || (r.fsrs_reps || 0) > 0,
+      // Left out by the learner's Which cards choice (lib/labels.js): counted nowhere here, so
+      // KnowledgeApp leaves it out of a book's coverage too.
+      not_studying: r.not_studying === 1,
       known: r.known == null ? null : r.known === 1,
       // Learning progress, read by KnowledgeApp's Fetch to measure how much of a book the
       // learner has actually taken in. Raw FSRS values; the interpretation lives there.

@@ -220,3 +220,17 @@ test("remove-cards deletes the listed cards of that class outright, with their r
   assert.equal(db.prepare("SELECT count(*) AS n FROM cards WHERE id IN ('g9', 'c1')").get().n, 2);
   assert.equal(db.prepare("SELECT count(*) AS n FROM external_card_deletions").get().n, tombs);
 });
+
+test("the class listing marks a card the Which cards choice leaves out as not studying, for KnowledgeApp's coverage", async function() {
+  db.exec(`
+    INSERT INTO users (id, email, name, preferences) VALUES ('uN', 'n@x', 'N', '{"studyNowFilter":{"skip":["Proof"],"style":null}}');
+    INSERT INTO classes (id, user_id, name) VALUES ('kN', 'uN', 'Skip');
+    INSERT INTO lessons (id, class_id, title, format) VALUES ('lN', 'kN', 'Only', 'term-def');
+    INSERT INTO cards (id, lesson_id, format, data, sort_order, labels) VALUES
+      ('n1', 'lN', 'term-def', '{"term":"a","def":"b"}', 0, '{"kinds":["Proof"],"style":"Formal"}'),
+      ('n2', 'lN', 'term-def', '{"term":"c","def":"d"}', 1, '{"kinds":["Definition"],"style":"Formal"}'),
+      ('n3', 'lN', 'term-def', '{"term":"e","def":"f"}', 2, NULL);
+  `);
+  const list = await call("GET", "/api/integrations/knowledge/classes/kN/cards", undefined, "uN");
+  assert.deepEqual(list.body.cards.map(c => [c.id, c.not_studying]), [["n1", true], ["n2", false], ["n3", false]]);
+});
