@@ -822,7 +822,17 @@ usually the other one (`quizCompareMenu`; its items are copies of that menu's). 
 other card strikes its column through and drops it from the session and the pools wrong
 options are drawn from (`quizForgetCard`), and the question stays; deleting the asked card
 moves on as the card menu does. Like any deletion it reaches KnowledgeApp on its next Fetch
-progress. The leech dialog's comparison has no menu. Study Setup's Mixed up filter starts a quiz of the
+progress. The leech dialog's comparison has no menu.
+A scenario (an `mcq` card from KnowledgeApp's `ka scenarios`) answered wrong gets the same
+panel: its options are concept names, so the two to compare are the concept it asks about
+(`cards.sibling_of`, or the card the right answer names) and the one the picked option
+names, both in the same class. Their cards are rarely in the session, since Study now keeps a
+scenario and its concept on different days, so the quiz asks the server for them after the
+answer (`GET /api/cards/:id/scenario-pair?picked=`, `quizScenarioPair`) and shows the panel
+only if the learner is still on that answer. A name is matched on the front without its
+facet ("Dropout — why it works" -> "Dropout", as `scenarios.py` writes options), the plain
+card before its facets. A scenario pick is not counted as a mix-up: the heading says "Tell
+them apart", and neither concept card is marked forgotten. Study Setup's Mixed up filter starts a quiz of the
 paired cards in which each card offers only two options, its own answer and its partner's
 (the session's partner with the most picks, `quizMixPartner`), under the subtitle "Tell
 them apart · mixed up N times". The quiz direction still applies: backwards, the options
