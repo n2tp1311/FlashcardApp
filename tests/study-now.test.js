@@ -592,6 +592,9 @@ test("Which cards: kinds and a style leave cards out of Study now, and the count
     assert.deepEqual(c.styles, [{ name: "Intuitive", n: 3 }, { name: "Formal", n: 1 }]);
     assert.deepEqual(c.hidden, { due: 1, unseen: 1 }, "due-old and n2 wait");
     assert.deepEqual((await counts({ skip: [], style: null })).hidden, { due: 0, unseen: 0 });
+    set.run('{"kinds":["Proof"],"style":"Formal"}', "n2");
+    assert.deepEqual((await counts({ skip: [], style: null })).styles, [{ name: "Formal", n: 2 }, { name: "Intuitive", n: 2 }],
+      "one row per style, not per class: both classes now hold both styles");
   } finally {
     db.exec("UPDATE cards SET labels = NULL");
   }

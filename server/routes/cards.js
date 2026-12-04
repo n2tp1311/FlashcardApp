@@ -282,8 +282,11 @@ router.post("/cards/label-counts", requireAuth, (req, res) => {
     "WHERE c.user_id = ? AND c.archived = 0 AND cards.labels IS NOT NULL";
   const kinds = db.prepare("SELECT k.value AS name, COUNT(*) AS n " + mine.replace("WHERE", ", json_each(cards.labels, '$.kinds') k WHERE") +
     " GROUP BY k.value ORDER BY n DESC, name").all(userId);
+  // GROUP BY the expression, not the alias: SQLite binds a bare `name` to classes.name first,
+  // which gave one "Intuitive" row per class.
   const styles = db.prepare("SELECT json_extract(cards.labels, '$.style') AS name, COUNT(*) AS n " + mine +
-    " GROUP BY name HAVING name IS NOT NULL ORDER BY n DESC, name").all(userId);
+    " AND json_extract(cards.labels, '$.style') IS NOT NULL GROUP BY json_extract(cards.labels, '$.style')" +
+    " ORDER BY n DESC, name").all(userId);
   const label = labelFilterSql("cards", filter);
   const hidden = { due: 0, unseen: 0 };
   if (label.sql) {
