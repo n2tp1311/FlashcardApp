@@ -2819,6 +2819,74 @@ Object.assign(TRANSLATIONS.vi, {
   "keymap.reviewPrevNext": "Xem lại câu trước / câu sau đã trả lời"
 });
 
+// My books (server mode): books uploaded to become cards.
+Object.assign(TRANSLATIONS.en, {
+  "books.nav": "My books",
+  "books.menu": "Book to cards",
+  "books.dropTitle": "Drop a book here, or choose a file",
+  "books.dropTypes": "PDF, EPUB, DOCX, TXT, MD · up to 100 MB",
+  "books.choose": "Choose a book",
+  "books.uploading": "Uploading {name}…",
+  "books.pagesNote": "Pages are taken only once a book's cards are made. A book that fails gives its pages back.",
+  "books.empty": "No books yet. Each book you add becomes a class of cards.",
+  "books.loadFailed": "Couldn't load your books: {message}",
+  "books.tooBig": "This book is larger than 100 MB.",
+  "books.badType": "Only PDF, EPUB, DOCX, TXT and MD books can be made into cards.",
+  "books.tooMany": "Five books are already waiting. Add this one when one finishes.",
+  "books.status.queued": "Waiting",
+  "books.status.running": "Making cards",
+  "books.status.done": "Done",
+  "books.status.failed": "Failed",
+  "books.status.cancelled": "Cancelled",
+  "books.stage.read": "reading the book",
+  "books.stage.write": "writing definitions",
+  "books.stage.clean": "cleaning up",
+  "books.stage.lessons": "making lessons",
+  "books.stage.map": "ordering cards",
+  "books.stage.send": "sending cards",
+  "books.stage.start": "starting",
+  "books.step": "Step {n}/5 · {stage}",
+  "books.units": "{done}/{total}",
+  "books.pages": "{n} pages",
+  "books.refunded": "{n} pages returned",
+  "books.cancel": "Cancel",
+  "books.stop": "Stop",
+  "books.openClass": "Open class",
+});
+Object.assign(TRANSLATIONS.vi, {
+  "books.nav": "Sách của tôi",
+  "books.menu": "Sách thành thẻ",
+  "books.dropTitle": "Thả sách vào đây, hoặc chọn file",
+  "books.dropTypes": "PDF, EPUB, DOCX, TXT, MD · tối đa 100 MB",
+  "books.choose": "Chọn sách",
+  "books.uploading": "Đang tải lên {name}…",
+  "books.pagesNote": "Trang chỉ bị trừ khi thẻ đã tạo xong. Sách lỗi được hoàn trang.",
+  "books.empty": "Chưa có sách nào. Mỗi sách bạn thêm sẽ thành một lớp thẻ.",
+  "books.loadFailed": "Không tải được danh sách sách: {message}",
+  "books.tooBig": "Sách này lớn hơn 100 MB.",
+  "books.badType": "Chỉ sách PDF, EPUB, DOCX, TXT và MD mới tạo thẻ được.",
+  "books.tooMany": "Đã có 5 sách đang chờ. Thêm sách này khi một sách xong.",
+  "books.status.queued": "Đang chờ",
+  "books.status.running": "Đang tạo thẻ",
+  "books.status.done": "Xong",
+  "books.status.failed": "Lỗi",
+  "books.status.cancelled": "Đã huỷ",
+  "books.stage.read": "đọc sách",
+  "books.stage.write": "viết định nghĩa",
+  "books.stage.clean": "làm sạch",
+  "books.stage.lessons": "chia bài",
+  "books.stage.map": "sắp xếp",
+  "books.stage.send": "gửi thẻ",
+  "books.stage.start": "bắt đầu",
+  "books.step": "Bước {n}/5 · {stage}",
+  "books.units": "{done}/{total}",
+  "books.pages": "{n} trang",
+  "books.refunded": "Đã hoàn {n} trang",
+  "books.cancel": "Huỷ",
+  "books.stop": "Dừng",
+  "books.openClass": "Mở lớp",
+});
+
 // My plan and Admin (server mode). Plan names stay in English in both languages.
 Object.assign(TRANSLATIONS.en, {
   "plan.nav": "My plan",
@@ -4252,10 +4320,10 @@ function showScreen(id) {
 // Which screens show the sidebar: "home" docks it from 768px as before, "page" from 1024px,
 // where there is room beside a list. Study screens never: they are full-attention.
 var NAV_SCREENS = { home: "home", "class": "page", lesson: "page", dashboard: "page",
-  vocabulary: "page", achievements: "page", upstream: "page", cram: "page", plan: "page", admin: "page" };
+  vocabulary: "page", achievements: "page", upstream: "page", cram: "page", plan: "page", books: "page", admin: "page" };
 var NAV_CURRENT = { home: "sidebar-home-link", dashboard: "sidebar-dashboard-link",
   achievements: "sidebar-achievements-link", upstream: "sidebar-upstream-link",
-  vocabulary: "sidebar-vocabulary-link", plan: "sidebar-plan-link", admin: "sidebar-admin-link" };
+  vocabulary: "sidebar-vocabulary-link", books: "sidebar-books-link", plan: "sidebar-plan-link", admin: "sidebar-admin-link" };
 
 function syncSidebar(id) {
   var nav = NAV_SCREENS[id];
@@ -16948,6 +17016,25 @@ var SQLiteAdapter = (function() {
     saveVocabulary: function(payload) { return req("POST", "/vocabulary", payload); },
     getVocabularyRequests: function() { return req("GET", "/vocabulary"); },
     getPlan: function() { return req("GET", "/plan"); },
+    getBookJobs: function() { return req("GET", "/knowledge/jobs"); },
+    cancelBookJob: function(id) { return req("POST", "/knowledge/jobs/" + encodeURIComponent(id) + "/cancel"); },
+    // Multipart, so not through req(), which sends JSON.
+    uploadBook: function(file) {
+      var form = new FormData();
+      form.append("book", file);
+      return fetch(BASE + "/knowledge/jobs", { method: "POST", credentials: "same-origin", body: form })
+        .catch(function() { throw new Error(t("common.networkError")); })
+        .then(function(r) {
+          return r.json().catch(function() { return {}; }).then(function(data) {
+            if (r.ok) return data;
+            var key = r.status === 413 ? "books.tooBig" : data.code === "bad_type" ? "books.badType"
+              : data.code === "too_many_jobs" ? "books.tooMany" : null;
+            var err = new Error(key ? t(key) : serverError(data, t("error.requestFailed", { status: r.status })));
+            err.status = r.status;
+            throw err;
+          });
+        });
+    },
     adminOverview: function() { return req("GET", "/admin/overview"); },
     adminUsers: function(q, status) { return req("GET", "/admin/users?q=" + encodeURIComponent(q || "") + "&status=" + encodeURIComponent(status || "all")); },
     adminSuspend: function(id, note) { return req("POST", "/admin/users/" + encodeURIComponent(id) + "/suspend", { note: note }); },
@@ -17473,6 +17560,12 @@ function initUserNav() {
   document.getElementById("sidebar-upstream-link").classList.remove("hidden");
   document.getElementById("sidebar-vocabulary-link").classList.remove("hidden");
   document.getElementById("sidebar-plan-link").classList.remove("hidden");
+  // Books to cards is off on a server without a worker token: the list answers 404.
+  if (IS_SERVER) store.getBookJobs().then(function(jobs) {
+    document.getElementById("sidebar-books-link").classList.remove("hidden");
+    document.getElementById("btn-book-to-cards").classList.remove("hidden");
+    setBooksBadge(booksActive(jobs));
+  }).catch(function() {});
   document.getElementById("sidebar-admin-link").classList.toggle("hidden", !currentUser.isAdmin);
   document.getElementById("sidebar-classes-label").classList.remove("hidden");
   document.getElementById("sidebar-btn-new-class").classList.remove("hidden");
@@ -18589,6 +18682,105 @@ function renderPlan(p) {
     }).join("") + '</tbody></table></div>';
 }
 
+// KnowledgeApp prefixes each step with its stage ("2/5 P2 · writing"), from workflow.py's
+// STAGES; the sync after the five stages says "sending cards". The user sees it in plain words.
+var BOOK_STAGES = { P1: "read", P2: "write", clean: "clean", lessons: "lessons", map: "map" };
+
+function bookStage(step) {
+  var m = (step || "").match(/^(\d)\/5 (\w+)/);
+  if (m) return { n: +m[1], key: BOOK_STAGES[m[2]] || "start" };
+  if (/^sending/.test(step || "")) return { n: 5, key: "send" };
+  return { n: 1, key: "start" };
+}
+
+var booksPoll = null;
+
+function booksActive(jobs) {
+  return jobs.filter(function(j) { return j.status === "queued" || j.status === "running"; }).length;
+}
+
+function setBooksBadge(n) {
+  var b = document.getElementById("sidebar-books-badge");
+  b.textContent = n;
+  b.classList.toggle("hidden", !n);
+}
+
+function openBooksScreen() {
+  showScreen("books");
+  document.getElementById("books-error").classList.add("hidden");
+  store.getPlan().then(renderBooksPages).catch(function() {});
+  loadBooks();
+}
+
+function loadBooks() {
+  clearTimeout(booksPoll);
+  return store.getBookJobs().then(function(jobs) {
+    renderBooks(jobs);
+    // Only while the screen is open and something can still change.
+    if (booksActive(jobs) && document.getElementById("screen-books").classList.contains("active"))
+      booksPoll = setTimeout(loadBooks, 5000);
+  }).catch(function(err) {
+    var box = document.getElementById("books-error");
+    box.querySelector("p").textContent = t("books.loadFailed", { message: err.message });
+    box.classList.remove("hidden");
+  });
+}
+
+function renderBooksPages(p) {
+  document.getElementById("books-left-num").textContent = planNum(p.remaining);
+  document.getElementById("books-left-of").textContent =
+    t(p.resetsAt ? "plan.leftMonth" : "plan.leftOnce", { limit: planNum(p.limit) });
+  var fill = document.getElementById("books-bar-fill");
+  fill.style.width = (p.limit ? Math.min(100, Math.round(p.used / p.limit * 100)) : 100) + "%";
+  fill.parentNode.classList.toggle("is-empty", p.remaining === 0);
+}
+
+function renderBooks(jobs) {
+  setBooksBadge(booksActive(jobs));
+  document.getElementById("books-empty").classList.toggle("hidden", jobs.length > 0);
+  document.getElementById("books-list").innerHTML = jobs.map(function(j) {
+    var meta = [], extra = "", action = "";
+    if (j.status === "running") {
+      var st = bookStage(j.step);
+      meta.push(t("books.step", { n: st.n, stage: t("books.stage." + st.key) }));
+      if (j.total_units) meta.push(t("books.units", { done: planNum(j.done_units || 0), total: planNum(j.total_units) }));
+      if (j.pages) meta.push(t("books.pages", { n: planNum(j.pages) }));
+      var pct = j.total_units ? Math.min(100, Math.round((j.done_units || 0) / j.total_units * 100)) : 0;
+      extra = '<div class="plan-bar book-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>';
+      action = '<button class="btn btn-ghost btn-sm" data-book-cancel="' + escHtml(j.id) + '">' + escHtml(t("books.stop")) + '</button>';
+    } else if (j.status === "queued") {
+      action = '<button class="btn btn-ghost btn-sm" data-book-cancel="' + escHtml(j.id) + '">' + escHtml(t("books.cancel")) + '</button>';
+    } else if (j.status === "done") {
+      if (j.pages) meta.push(t("books.pages", { n: planNum(j.pages) }));
+      meta.push(planDate(j.finished_at));
+      if (j.class_id) action = '<button class="btn btn-outline btn-sm" data-book-class="' + escHtml(j.class_id) + '">' + escHtml(t("books.openClass")) + '</button>';
+    } else if (j.status === "failed") {
+      if (j.pages && j.pages_status === "refunded") meta.push(t("books.refunded", { n: planNum(j.pages) }));
+      meta.push(planDate(j.finished_at));
+      if (j.error) extra = '<p class="book-error">' + escHtml(j.error) + '</p>';
+    } else {
+      meta.push(planDate(j.finished_at || j.created_at));
+    }
+    return '<div class="book-row book-' + escHtml(j.status) + '"><div class="book-main">' +
+      '<div class="book-head"><b class="book-name">' + escHtml(j.filename) + '</b>' +
+      '<span class="book-pill">' + escHtml(t("books.status." + j.status)) + '</span></div>' +
+      (meta.length ? '<div class="book-meta">' + escHtml(meta.join(" · ")) + '</div>' : '') + extra +
+      '</div>' + action + '</div>';
+  }).join("");
+}
+
+function uploadBookFile(file) {
+  if (!file) return;
+  var title = document.getElementById("books-drop-title");
+  var box = document.getElementById("books-error");
+  box.classList.add("hidden");
+  title.textContent = t("books.uploading", { name: file.name });
+  store.uploadBook(file).then(loadBooks).catch(function(err) {
+    box.querySelector("p").textContent = err.message;
+    box.classList.remove("hidden");
+  }).then(function() { title.textContent = t("books.dropTitle"); });
+}
+
 var adminState = { users: [], tiers: [], search: "", status: "all", searchTimer: null, editing: null };
 
 function openAdminScreen() {
@@ -18894,7 +19086,28 @@ function saveAdminPages() {
 if (IS_SERVER) {
   document.getElementById("sidebar-plan-link").addEventListener("click", function() { closeSidebar(); openPlanScreen(); });
   document.getElementById("sidebar-admin-link").addEventListener("click", function() { closeSidebar(); openAdminScreen(); });
-  ["btn-plan-back", "btn-admin-back"].forEach(function(id) {
+  document.getElementById("sidebar-books-link").addEventListener("click", function() { closeSidebar(); openBooksScreen(); });
+  document.getElementById("btn-book-to-cards").addEventListener("click", function() { closeAllDropdowns(); openBooksScreen(); });
+  document.getElementById("books-input").addEventListener("change", function(e) {
+    var file = e.target.files[0];
+    e.target.value = "";
+    uploadBookFile(file);
+  });
+  var drop = document.getElementById("books-drop");
+  drop.addEventListener("dragover", function(e) { e.preventDefault(); drop.classList.add("is-over"); });
+  drop.addEventListener("dragleave", function() { drop.classList.remove("is-over"); });
+  drop.addEventListener("drop", function(e) {
+    e.preventDefault();
+    drop.classList.remove("is-over");
+    uploadBookFile(e.dataTransfer.files[0]);
+  });
+  document.getElementById("books-list").addEventListener("click", function(e) {
+    var c = e.target.closest("[data-book-cancel]");
+    if (c) { c.disabled = true; store.cancelBookJob(c.getAttribute("data-book-cancel")).then(loadBooks, loadBooks); return; }
+    var o = e.target.closest("[data-book-class]");
+    if (o) openClass(o.getAttribute("data-book-class"));
+  });
+  ["btn-plan-back", "btn-admin-back", "btn-books-back"].forEach(function(id) {
     document.getElementById(id).addEventListener("click", function() { renderHome(); showScreen("home"); });
   });
   document.getElementById("admin-search").addEventListener("input", function(e) {
@@ -19810,6 +20023,7 @@ var SCREEN_BACK_BTN = {
   vocabulary: "btn-vocabulary-back",
   achievements: "btn-achievements-back",
   plan:      "btn-plan-back",
+  books:     "btn-books-back",
   admin:     "btn-admin-back",
   "flashcard-summary": "btn-summary-back",
   cram:      "btn-cram-back"

@@ -18,7 +18,8 @@ db.exec(`
   CREATE TABLE api_tokens (id TEXT PRIMARY KEY, user_id TEXT, token_hash TEXT, last_used_at INTEGER);
 `);
 const schema = fs.readFileSync(path.join(root, "server/db.js"), "utf8");
-db.exec(schema.match(/CREATE TABLE IF NOT EXISTS knowledge_jobs \([\s\S]*?\n  \)/)[0]);
+for (const t of ["knowledge_jobs", "page_ledger"])
+  db.exec(schema.match(new RegExp("CREATE TABLE IF NOT EXISTS " + t + " \\([\\s\\S]*?\\n  \\)"))[0]);
 
 const jobs = require(path.join(root, "server/lib/knowledgeJobs"));
 let n = 0;
@@ -178,8 +179,11 @@ test("a book goes from upload to claim, file, progress, the user's cards and don
     { token: "worker-secret", lease: job.lease, body: { ok: true, costUsd: 0.9, classId: "c9" } })).status, 200);
   assert.equal(fs.readdirSync(dir).length, 0, "the book is deleted when its job ends");
   assert.equal((await call("GET", "/api/integrations/knowledge/ping", { token: "worker-secret", lease: job.lease })).status, 409);
+  db.prepare("INSERT INTO page_ledger (user_id, kind, plan, pages, status, job_id, created_at) VALUES (?, 'job', 'free', 42, 'committed', ?, 1)")
+    .run(u, job.id);
   const list = (await call("GET", "/api/knowledge/jobs", { user: u })).body;
   assert.equal(list[0].status, "done");
+  assert.deepEqual([list[0].pages, list[0].pages_status], [42, "committed"], "the list says what the book cost");
   assert.equal(list[0].class_id, "c9");
 });
 

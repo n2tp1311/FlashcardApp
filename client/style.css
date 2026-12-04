@@ -6204,11 +6204,32 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .admin-pages { display: grid; gap: 4px; min-width: 110px; }
 .admin-table .admin-pages .num { text-align: left; }
 .admin-pages .plan-bar { height: 6px; }
+.books-page { width: 100%; display: grid; gap: 14px; }
+.books-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; }
+.books-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 28px 16px;
+  border: 2px dashed var(--border); border-radius: var(--radius); background: var(--surface); text-align: center; cursor: pointer; }
+.books-drop:hover, .books-drop.is-over, .books-drop:focus-within { border-color: var(--primary); background: var(--primary-light); }
+.books-drop-types { color: var(--text3); font-size: 0.875rem; }
+.books-pages { display: grid; gap: 10px; align-content: start; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.books-list { display: grid; gap: 8px; }
+.book-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.book-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.book-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.book-name { overflow-wrap: anywhere; }
+.book-meta { color: var(--text2); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.book-pill { padding: 2px 8px; border-radius: var(--radius-pill); font-size: 0.75rem; font-weight: 600; background: var(--surface2); color: var(--text2); }
+.book-running .book-pill { background: var(--primary-light); color: var(--primary); }
+.book-done .book-pill { background: var(--success-light); color: var(--success); }
+.book-failed .book-pill { background: var(--danger-light); color: var(--danger); }
+.book-bar { height: 6px; }
+.book-error { margin: 0; padding: 8px 10px; border-radius: var(--radius); font-size: 0.875rem; color: var(--danger);
+  background: var(--danger-light); overflow-wrap: anywhere; }
+@media (max-width: 720px) { .books-top { grid-template-columns: 1fr; } }
 .admin-acts { display: flex; flex-direction: column; align-items: stretch; gap: 4px; white-space: nowrap; }
 .admin-warn { margin: 0; background: var(--danger-light); color: var(--danger); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 0.875rem; }
 #modal-admin-plan .form-input + .form-label, #modal-admin-pages .form-input + .form-label { margin-top: 10px; }
 @media (min-width: 1100px) {
-  #screen-plan, #screen-admin { padding-left: 28px; padding-right: 28px; }
+  #screen-plan, #screen-admin, #screen-books { padding-left: 28px; padding-right: 28px; }
   .plan-page, .admin-page { max-width: none; }
   .admin-grid { grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); }
 }

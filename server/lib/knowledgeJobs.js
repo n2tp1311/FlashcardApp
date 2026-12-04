@@ -33,8 +33,12 @@ function get(db, userId, id) {
   return db.prepare(`SELECT ${PUBLIC} FROM knowledge_jobs WHERE id = ? AND user_id = ?`).get(id, userId) || null;
 }
 
+// pages and pages_status come from the page ledger, where the worker reserves them under the
+// job's id once it has counted the book.
 function list(db, userId, limit = 50) {
-  return db.prepare(`SELECT ${PUBLIC} FROM knowledge_jobs WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?`)
+  const cols = PUBLIC.split(", ").map((c) => "j." + c).join(", ");
+  return db.prepare(`SELECT ${cols}, l.pages, l.status AS pages_status FROM knowledge_jobs j ` +
+    "LEFT JOIN page_ledger l ON l.job_id = j.id WHERE j.user_id = ? ORDER BY j.created_at DESC, j.id DESC LIMIT ?")
     .all(userId, limit);
 }
 
