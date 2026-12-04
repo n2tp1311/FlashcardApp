@@ -155,6 +155,7 @@ Other tables, by owner:
 | `study_events`, `user_achievements` | the few facts achievements need that nothing else stores (§11) |
 | `push_subscriptions`, `reminder_log`, `app_secrets` | reminders (§17) |
 | `user_plans`, `plan_changes`, `page_ledger` | plans and pages: each user's plan, every change to it, every use of pages (§18b) |
+| `knowledge_jobs` | books uploaded to become cards, waiting for or held by KnowledgeApp's worker (§13) |
 | `users.suspended_at`, `suspended_by`, `suspended_note`; `account_actions` | a suspended account, and every suspend, restore and delete; no foreign key, so a deleted account's line stays (§18c) |
 | `class_share_links`, `class_invites` | sharing (§18) |
 | `quiz_sessions` | finished quiz sessions; read only for the dashboard summary's `quizSessions`, which nothing shows since the hero card's Sessions count went (2026-11-23) |
@@ -1684,6 +1685,33 @@ router is mounted **before** the session middleware and sets `req.userId`, never
 token-authenticated call would create a session row per request. It is rate-limited to
 120 requests a minute per token.
 
+### Books from users — `knowledge_jobs`
+
+A user uploads a book (`POST /api/knowledge/jobs`, field `book`: PDF, EPUB, DOCX, TXT or
+MD) and KnowledgeApp's worker turns it into cards in that user's account. The worker runs
+on the owner's Mac too, so it also only calls out: it **claims** the next job
+(`POST /api/knowledge/worker/claim`), fetches its file, reports progress, and finishes it.
+The rules are in `server/lib/knowledgeJobs.js`; `tests/knowledge-jobs.test.js`.
+
+- **A claim is a lease of 10 minutes**, a random secret sent back as `X-Knowledge-Lease`.
+  Every progress report extends it. A lease that runs out (the Mac slept) puts the job
+  back in the queue, and the next claim resumes it, since KnowledgeApp keeps each chunk's
+  state; a job whose worker stopped **three times** fails instead of looping. The old
+  holder's lease no longer works, so two workers never write one book.
+- **One running job per user**, the oldest queued job first, and at most **five** waiting
+  per user; a suspended account's books wait. One user's ten books do not hold up everyone
+  else's.
+- **Cancel** (`POST /api/knowledge/jobs/:id/cancel`) ends the job at once; the worker
+  finds out at its next call, which is refused with `409 not_held`.
+- **Writing cards**: the integration routes below accept the worker token plus a held
+  lease in place of a personal token, and act as the job's user. The user comes from the
+  job, never from the request, so the worker token alone writes to no account.
+- **Pages** are not counted here: the worker counts them and reserves, commits or refunds
+  them with the job's id through `/api/pages` (§18b).
+- The user sees each job's status, step, units done of total, cost in dollars, error and
+  the class it made (`GET /api/knowledge/jobs`); the lease and the stored file name never
+  leave the server. There is no screen for it yet.
+
 ### Links
 
 A KnowledgeApp unit and the FlashcardApp cards made from it share an id:
@@ -2040,7 +2068,12 @@ fail by stopping quietly. Uploaded images are not included, and restoring is by 
   an admin's email first; and no bug that writes to the database can make an admin.
   Everyone else gets a 404 from `/api/admin`, so the routes do not show they exist.
 - **The book worker has its own token**, `PAGES_WORKER_TOKEN`, so no user's API token can
-  spend another user's pages. Without the variable `/api/pages` is a 404.
+  spend another user's pages or take another user's book. Without the variable
+  `/api/pages`, `/api/knowledge/jobs` and `/api/knowledge/worker` are a 404. With it plus
+  a job's lease the worker writes cards as that job's user only (§13).
+- **An uploaded book is checked by its first bytes** (`%PDF-`, a zip for EPUB and DOCX, no
+  NUL byte for text), is at most 100 MB, is stored under a random name in
+  `data/knowledge/`, is never served to a browser, and is deleted when its job ends.
 - **Parameterized SQL only** (`?` placeholders), a rule in `CLAUDE.md`. `IN (…)` lists go
   through `lib/batch.js` in chunks, since SQLite caps bound variables per statement.
 - **Production will not start without `SESSION_SECRET`** (`sessionSecret()` in
@@ -2413,7 +2446,8 @@ iPhone, push works only for a Home Screen web app, and the setting says so.
 
 A plan is a monthly allowance of **pages**: pages of a book turned into cards. Nothing
 else is limited; studying, adding cards and syncing from KnowledgeApp cost nothing. The
-book-to-cards worker is not built yet, so for now pages move only when an admin moves them.
+book-to-cards worker takes books from the queue in §13 and spends pages through the calls
+below; until it runs, pages move only when an admin moves them.
 There is no payment either: an admin sets each plan by hand. The prices are the ones
 fixed in KnowledgeApp's `docs/launch-roadmap.md`.
 
