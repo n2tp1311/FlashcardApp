@@ -842,7 +842,11 @@ text, asks as usual. The drill is set only by that filter (`state.pendingMixedUp
 
 **Every other quiz offers the partner too.** Study now and any quiz outside the drill keep four
 options, and one of them is always the definition (backwards, the term) of the card this one
-was mixed up with most, under the same subtitle (`quizMixRival`). A wrong pick rates both cards
+was mixed up with most (`quizMixRival`). The question says nothing about it: a subtitle would
+tell the learner one option is a trap, and only the drill, which is about the pair, keeps one.
+Once answered, that option gets a small amber tag naming its card, "Mixed up before · Adam: bias
+correction" (backwards, where the option is the term, just "Mixed up before"); in the grid it
+takes the number's place (`markQuizRival`, agreed 2026-12-04 from a preview of two designs). A wrong pick rates both cards
 Again (§5, step 8), so a pair comes back soon anyway; what was missing was that it came back
 with random options, and the two right answers that end a pair could come from easy options
 without the learner telling the two apart. Four options and not the drill's two, which a guess
