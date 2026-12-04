@@ -1458,6 +1458,8 @@ Object.assign(TRANSLATIONS.en, {
   "quiz.mixTitleN": "Mixed up {n} times",
   "quiz.mixDrill": "Tell them apart · mixed up {n} times",
   "quiz.mixDrillOnce": "Tell them apart · mixed up once",
+  "quiz.rivalTag": "Mixed up before · {term}",
+  "quiz.rivalTagShort": "Mixed up before",
   "study.notDueHint": "This card isn't due yet, so your answer didn't change its schedule.",
   "study.explanation": "Explanation",
   "study.source": "From the book",
@@ -2784,6 +2786,8 @@ Object.assign(TRANSLATIONS.vi, {
   "quiz.mixTitleN": "Đã nhầm {n} lần",
   "quiz.mixDrill": "Phân biệt hai thẻ · đã nhầm {n} lần",
   "quiz.mixDrillOnce": "Phân biệt hai thẻ · đã nhầm một lần",
+  "quiz.rivalTag": "Từng nhầm · {term}",
+  "quiz.rivalTagShort": "Từng nhầm",
   "study.notDueHint": "Thẻ này chưa đến hạn ôn, nên câu trả lời không ảnh hưởng đến lịch ôn.",
   "study.explanation": "Giải thích",
   "study.source": "Trích từ sách",
@@ -12482,6 +12486,24 @@ function quizMixRival(card) {
   return best;
 }
 
+// Once answered, the option that is the card this one was mixed up with gets a tag naming it
+// (agreed 2026-12-04, option A): never while asking, where it would point at the trap.
+function markQuizRival(card, optsEl) {
+  var rival = quizMixPartner(card) ? null : quizMixRival(card);
+  if (!rival) return;
+  var reversed = quizIsReversed(card);
+  var idx = (state.quizOptions || []).indexOf(rival.card.data[reversed ? "term" : "def"]);
+  var opt = idx >= 0 && optsEl.querySelectorAll(".quiz-opt")[idx];
+  var text = opt && opt.querySelector(".opt-text");
+  if (!text) return;
+  var tag = document.createElement("span");
+  tag.className = "quiz-rival-tag";
+  // Backwards the option already is the term.
+  tag.textContent = reversed ? t("quiz.rivalTagShort") : t("quiz.rivalTag", { term: rival.card.data.term });
+  opt.classList.add("rival");
+  text.prepend(tag);
+}
+
 function buildQuizOptions(card) {
   if (card.format === "true-false") {
     return [t("common.true"), t("common.false")];
@@ -13025,7 +13047,9 @@ function renderQuizCard() {
   } else {
     renderLatex(card.data.term, qEl);
   }
-  var drillMix = quizMixPartner(card) || quizMixRival(card);
+  // Only the drill says so while asking: elsewhere it would tell the learner one option is a
+  // trap. The partner is named once answered (markQuizRival).
+  var drillMix = quizMixPartner(card);
   if (drillMix) {
     var mixSub = document.createElement("div");
     mixSub.className = "quiz-mix-sub";
@@ -13062,6 +13086,7 @@ function renderQuizCard() {
     optsEl.appendChild(btn);
   });
   if (!priorResult) showQuizIdkButton();
+  else markQuizRival(card, optsEl);
 
   if (priorResult && (card.format === "mcq" || card.format === "true-false") && card.data.explanation) {
     var expEl  = document.createElement("details");
@@ -13237,6 +13262,7 @@ function answerQuiz(selectedIdx) {
     while (btn.firstChild) block.appendChild(btn.firstChild);
     btn.replaceWith(block);
   });
+  markQuizRival(card, optsEl);
 
   var reverseDefEl = reversed && document.querySelector("#quiz-question .quiz-reverse-def");
   if (reverseDefEl) renderQuizReverseDef(card, reverseDefEl, true);

@@ -95,6 +95,18 @@ test("Setup's Mixed up pill, the two-option drill and the compare panel, in the 
       out.rival = buildQuizOptions(cards[0]).includes(cards[1].data.def);
       out.rivalSub = quizMixRival(cards[0]) && quizMixRival(cards[0]).n;
       out.rivalOff = quizMixRival(cards[2]);
+      state.quizOptions = buildQuizOptions(cards[0]);
+      const box = document.createElement("div");
+      state.quizOptions.forEach((o) => {
+        const el = document.createElement("div");
+        el.className = "quiz-opt";
+        el.innerHTML = '<span class="opt-num">1</span><span class="opt-text"></span>';
+        el.querySelector(".opt-text").textContent = o;
+        box.appendChild(el);
+      });
+      markQuizRival(cards[0], box);
+      const tagged = box.querySelectorAll(".quiz-opt.rival");
+      out.tag = [tagged.length, tagged[0].querySelector(".quiz-rival-tag").textContent, tagged[0].textContent.includes(cards[1].data.def)];
       state.quizMixedUp = true;
       out.drill = buildQuizOptions(cards[0]).sort();
       out.loner = buildQuizOptions(cards[2]).length;
@@ -118,6 +130,7 @@ test("Setup's Mixed up pill, the two-option drill and the compare panel, in the 
     assert.equal(r.rival, true, "one of them is always the card it was mixed up with");
     assert.equal(r.rivalSub, 2);
     assert.equal(r.rivalOff, null, "a card with no partner asks as usual");
+    assert.deepEqual(r.tag, [1, "Mixed up before · Precision", true], "once answered, the partner's option names it");
     assert.deepEqual(r.drill, ["share of predicted positives that are real", "share of real positives the model finds"]);
     assert.equal(r.loner, 4, "a card with no partner in the session asks as usual");
     assert.equal(r.head, "Mixed up 2 times");

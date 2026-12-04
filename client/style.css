@@ -2940,6 +2940,17 @@ code {
 .quiz-opt.wrong { background: var(--danger-light); border-color: var(--danger); }
 .quiz-opt.wrong .opt-num { background: var(--danger-fill); color: #fff; }
 
+/* After the answer, the option that is the card this one was mixed up with (markQuizRival).
+   In the grid the tag takes the number's place; in the list it sits above the text. */
+.quiz-rival-tag {
+  display: block; width: fit-content; max-width: 100%; margin-bottom: 6px;
+  font-size: 0.75rem; font-weight: 600; line-height: 1.4; padding: 2px 10px;
+  border-radius: var(--radius-pill); color: var(--warning-soft-text); background: var(--warning-soft);
+  border: 1px solid color-mix(in srgb, var(--warning-hue) 45%, transparent);
+}
+.quiz-options.grid-mode:not(.tf-mode) .quiz-opt.rival .opt-num { display: none; }
+.quiz-options.grid-mode:not(.tf-mode) .quiz-rival-tag { margin-inline: auto; text-align: center; }
+
 /* Not opacity .4: that left the distractors at ~3:1 in dark mode, and they are worth reading. */
 .quiz-opt.dimmed { opacity: 0.72; }
 
