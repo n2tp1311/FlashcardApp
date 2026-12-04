@@ -838,7 +838,18 @@ paired cards in which each card offers only two options, its own answer and its 
 them apart · mixed up N times". The quiz direction still applies: backwards, the options
 are the two terms. A card whose partner is not in the session, or would show the same
 text, asks as usual. The drill is set only by that filter (`state.pendingMixedUp`, read by
-`launchStudy`); Study now and every other quiz ask with the normal distractors.
+`launchStudy`).
+
+**Every other quiz offers the partner too.** Study now and any quiz outside the drill keep four
+options, and one of them is always the definition (backwards, the term) of the card this one
+was mixed up with most, under the same subtitle (`quizMixRival`). A wrong pick rates both cards
+Again (§5, step 8), so a pair comes back soon anyway; what was missing was that it came back
+with random options, and the two right answers that end a pair could come from easy options
+without the learner telling the two apart. Four options and not the drill's two, which a guess
+gets right half the time (agreed 2026-12-04). Study now's cards carry `mixed_with` with each
+partner's `lesson_id`, and the client loads those lessons into the pool too, because a partner
+often sits in a lesson outside the session; `quizBookPool` keeps a partner even then, so a pick
+of its definition is still recorded as that card (`quizPickedCardId`).
 
 **"I don't know" (key 0).** A dashed row under the options, in every quiz format. With
 four options a guess is right one time in four and counts as remembered; this lets the
