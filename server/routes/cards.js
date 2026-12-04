@@ -257,6 +257,15 @@ router.post("/cards/study-now", requireAuth, (req, res) => {
 
   const cards = due.concat(unseen);
   const lastStudiedMap = batchLastStudiedAt(cards.map(c => c.id), userId);
+  // Each card's mix-up partners with their lesson, which the client loads so the quiz can
+  // offer the partner's definition (quizMixRival). A deleted partner is dropped.
+  const mixed = mixedWith(db, userId, cards.map(c => c.id));
+  const lessonOf = {};
+  forEachBatch([...new Set(Object.values(mixed).flat().map(m => m.id))], chunk => {
+    db.prepare(`SELECT id, lesson_id FROM cards WHERE id IN (${chunk.map(() => "?").join(",")})`)
+      .all(...chunk).forEach(r => { lessonOf[r.id] = r.lesson_id; });
+  });
+  const partners = (id) => (mixed[id] || []).filter(m => lessonOf[m.id]).map(m => ({ ...m, lesson_id: lessonOf[m.id] }));
   const sched = userScheduler(db, userId);
   const lessonIds = [...new Set(cards.map(c => c.lesson_id))];
   const lessons = [];
@@ -266,7 +275,7 @@ router.post("/cards/study-now", requireAuth, (req, res) => {
     ).all(...chunk));
   });
   res.json({
-    cards: cards.map(r => attachFsrsPreview({ ...r, data: JSON.parse(r.data), last_studied_at: lastStudiedMap[r.id] ?? null }, sched)),
+    cards: cards.map(r => attachFsrsPreview({ ...r, data: JSON.parse(r.data), last_studied_at: lastStudiedMap[r.id] ?? null, mixed_with: partners(r.id) }, sched)),
     lessons
   });
 });

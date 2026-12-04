@@ -92,6 +92,9 @@ test("Setup's Mixed up pill, the two-option drill and the compare panel, in the 
       state.quizCards = cards; state.quizPool = null; state.quizReverse = {};
       state.quizMixedUp = false;
       out.normal = buildQuizOptions(cards[0]).length;
+      out.rival = buildQuizOptions(cards[0]).includes(cards[1].data.def);
+      out.rivalSub = quizMixRival(cards[0]) && quizMixRival(cards[0]).n;
+      out.rivalOff = quizMixRival(cards[2]);
       state.quizMixedUp = true;
       out.drill = buildQuizOptions(cards[0]).sort();
       out.loner = buildQuizOptions(cards[2]).length;
@@ -111,7 +114,10 @@ test("Setup's Mixed up pill, the two-option drill and the compare panel, in the 
     assert.deepEqual(r.filtered, ["a", "b"], "only cards whose partner is in the chosen lessons");
     assert.deepEqual(r.pill, { hidden: false, count: "Mixed up 1" }, "one pair, counted once");
     assert.equal(r.hiddenWithout, true, "no pair, no pill");
-    assert.ok(r.normal > 2, "an ordinary quiz still has its distractors");
+    assert.equal(r.normal, 4, "an ordinary quiz still has four options");
+    assert.equal(r.rival, true, "one of them is always the card it was mixed up with");
+    assert.equal(r.rivalSub, 2);
+    assert.equal(r.rivalOff, null, "a card with no partner asks as usual");
     assert.deepEqual(r.drill, ["share of predicted positives that are real", "share of real positives the model finds"]);
     assert.equal(r.loner, 4, "a card with no partner in the session asks as usual");
     assert.equal(r.head, "Mixed up 2 times");

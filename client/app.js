@@ -12245,8 +12245,12 @@ function quizBookPool(card) {
   var bookOf = {};
   ((state.studyScope && state.studyScope.lessons) || []).forEach(function(l) { bookOf[l.id] = l.class_id; });
   var book = bookOf[card.lesson_id];
+  // A partner from a lesson outside the session is still in it: its definition is offered
+  // (quizMixRival), so picking it must find it (quizPickedCardId).
+  var partner = {};
+  (card.mixed_with || []).forEach(function(m) { partner[m.id] = true; });
   return state.quizCards.concat(state.quizPool || [], state.currentLessonCards || [])
-    .filter(function(c) { return c.lesson_id === card.lesson_id || (book && bookOf[c.lesson_id] === book); });
+    .filter(function(c) { return c.lesson_id === card.lesson_id || (book && bookOf[c.lesson_id] === book) || partner[c.id]; });
 }
 
 // Distractors come from the card's book (quizBookPool); with too few, the question
@@ -12462,6 +12466,22 @@ function quizMixPartner(card) {
   return best;
 }
 
+// Outside the Mixed up drill: the loaded card this one was most often mixed up with. With it
+// always among the options, the two right answers that end a pair (lib/mixups.js) show the
+// learner can tell the two apart, not only that random options were easy. Agreed 2026-12-04:
+// four options, not the drill's two, which a guess gets right half the time.
+function quizMixRival(card) {
+  if (card.format !== "term-def" || !(card.mixed_with || []).length) return null;
+  var side = quizIsReversed(card) ? "term" : "def";
+  var loaded = state.quizCards.concat(state.quizPool || [], state.currentLessonCards || []);
+  var best = null;
+  card.mixed_with.forEach(function(m) {
+    var other = loaded.find(function(c) { return c.id === m.id && c.format === card.format; });
+    if (other && other.data && other.data[side] && other.data[side] !== card.data[side] && (!best || m.n > best.n)) best = { card: other, n: m.n };
+  });
+  return best;
+}
+
 function buildQuizOptions(card) {
   if (card.format === "true-false") {
     return [t("common.true"), t("common.false")];
@@ -12487,9 +12507,14 @@ function buildQuizOptions(card) {
   }
   // Mixed up: only the card it was confused with, so the question is telling the two apart.
   var mix = quizMixPartner(card);
-  if (mix) {
-    var side = quizIsReversed(card) ? "term" : "def";
-    return shuffle([card.data[side], mix.card.data[side]]);
+  var side = quizIsReversed(card) ? "term" : "def";
+  if (mix) return shuffle([card.data[side], mix.card.data[side]]);
+  // Any other quiz: still four options, one of them always the card it was mixed up with.
+  var rival = quizMixRival(card);
+  if (rival) {
+    var theirs = rival.card.data[side];
+    return shuffle([card.data[side], theirs].concat(quizDistractors(card, side)
+      .filter(function(v) { return v !== theirs; }).slice(0, 2)));
   }
   // Reversed: the other cards' terms are the wrong answers.
   if (quizIsReversed(card)) return shuffle([card.data.term].concat(quizDistractors(card, "term")));
@@ -13000,7 +13025,7 @@ function renderQuizCard() {
   } else {
     renderLatex(card.data.term, qEl);
   }
-  var drillMix = quizMixPartner(card);
+  var drillMix = quizMixPartner(card) || quizMixRival(card);
   if (drillMix) {
     var mixSub = document.createElement("div");
     mixSub.className = "quiz-mix-sub";
@@ -14543,7 +14568,9 @@ function startStudyNow(btn) {
   btn.classList.add("is-loading");
   store.getStudyNowCards(parts[0] === "all" ? null : Number(parts[0]), Number(parts[1]), null, studyNowFilter()).then(function(res) {
     if (!res.cards.length) { showToast(t("studyNow.nothingLeft")); return; }
-    var lessonIds = Array.from(new Set(res.cards.map(function(c) { return c.lesson_id; })));
+    // The lessons of the cards each one was mixed up with too, so quizMixRival can offer them.
+    var lessonIds = Array.from(new Set(res.cards.map(function(c) { return c.lesson_id; }).concat(
+      [].concat.apply([], res.cards.map(function(c) { return (c.mixed_with || []).map(function(m) { return m.lesson_id; }); })))));
     // Without it a quiz still runs, with fewer choices.
     var pool = store.getBulkCards(lessonIds).catch(function() { return []; });
     return Promise.all([store.getDifficultyMap(res.cards.map(function(c) { return c.id; })), pool]).then(function(loaded) {

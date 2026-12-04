@@ -650,3 +650,13 @@ test("Which cards in the gear menu: two lines open their lists, ticks change the
   assert.deepEqual(await p.evaluate(() => state.studyNowFilter), { skip: [], style: null });
   await p.close();
 });
+
+test("a card's mix-up partners come with it, with their lesson, so the quiz can offer them", async () => {
+  db.prepare("INSERT INTO attempts (id, card_id, user_id, correct, source, picked_card_id) VALUES ('mx1', 'due-old', 'u1', 0, 'quiz', 'n1')").run();
+  try {
+    const card = (await studyNow({ reviews: null, newCards: 0 })).body.cards.find((c) => c.id === "due-old");
+    assert.deepEqual(card.mixed_with, [{ id: "n1", n: 1, lesson_id: "l1a" }], "a partner from another lesson, with that lesson");
+  } finally {
+    db.prepare("DELETE FROM attempts WHERE id = 'mx1'").run();
+  }
+});
