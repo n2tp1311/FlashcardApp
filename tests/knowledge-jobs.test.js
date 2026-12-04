@@ -1,0 +1,196 @@
+"use strict";
+// Books into cards on the server: lib/knowledgeJobs.js on an in-memory database with the table
+// exactly as server/db.js makes it, then the upload, worker and integration routes run for real.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("path");
+const fs = require("fs");
+const os = require("os");
+const express = require("express");
+const { Database } = require("node-sqlite3-wasm");
+
+const root = path.join(__dirname, "..");
+const db = new Database();
+require(path.join(root, "server/lib/statements")).shimPrepare(db);
+db.transaction = (fn) => (...a) => { db.exec("BEGIN"); try { const r = fn(...a); db.exec("COMMIT"); return r; } catch (e) { db.exec("ROLLBACK"); throw e; } };
+db.exec(`
+  CREATE TABLE users (id TEXT PRIMARY KEY, suspended_at INTEGER);
+  CREATE TABLE api_tokens (id TEXT PRIMARY KEY, user_id TEXT, token_hash TEXT, last_used_at INTEGER);
+`);
+const schema = fs.readFileSync(path.join(root, "server/db.js"), "utf8");
+db.exec(schema.match(/CREATE TABLE IF NOT EXISTS knowledge_jobs \([\s\S]*?\n  \)/)[0]);
+
+const jobs = require(path.join(root, "server/lib/knowledgeJobs"));
+let n = 0;
+function user(suspended) {
+  const id = "u" + (++n);
+  db.prepare("INSERT INTO users (id, suspended_at) VALUES (?, ?)").run(id, suspended ? 1 : null);
+  return id;
+}
+// Each test starts with no book waiting, so one test's leftovers are not claimed by the next.
+const clear = () => db.exec("UPDATE knowledge_jobs SET status = 'cancelled' WHERE status IN ('queued','running')");
+const book = (name = "b.pdf") => ({ filename: name, file: "f" + (++n) + ".pdf", size: 10 });
+
+test("one running job per user; the oldest queued job of another user goes next", () => {
+  const a = user(), b = user();
+  const a1 = jobs.create(db, a, book(), 100).job, a2 = jobs.create(db, a, book(), 101).job;
+  const b1 = jobs.create(db, b, book(), 102).job;
+  const c1 = jobs.claim(db, 200).job;
+  assert.equal(c1.id, a1.id);
+  assert.equal(c1.userId, a);
+  assert.equal(jobs.claim(db, 201).job.id, b1.id, "a's second book waits while its first runs");
+  assert.equal(jobs.claim(db, 202).job, null);
+  assert.ok(jobs.finish(db, c1.id, c1.lease, { ok: true, costUsd: 0.8, classId: "cls1" }, 300).ok);
+  assert.equal(jobs.claim(db, 301).job.id, a2.id);
+  const done = jobs.get(db, a, a1.id);
+  assert.equal(done.status, "done");
+  assert.equal(done.cost_usd, 0.8);
+  assert.equal(done.class_id, "cls1");
+  assert.equal(done.lease, undefined, "the lease never leaves the server through the user's routes");
+});
+
+test("a lapsed lease goes back to the queue and keeps its progress; the third lapse fails it", () => {
+  clear();
+  const u = user();
+  const j = jobs.create(db, u, book(), 1000).job;
+  const first = jobs.claim(db, 1001).job;
+  assert.ok(jobs.progress(db, j.id, first.lease, { step: "p1", done: 4, total: 10, costUsd: 0.1 }, 1100).ok);
+  const t = 1100 + jobs.LEASE;
+  assert.equal(jobs.progress(db, j.id, first.lease, { done: 5 }, t).ok, false, "a lapsed lease reports nothing");
+  const second = jobs.claim(db, t).job;
+  assert.equal(second.id, j.id);
+  assert.equal(second.attempt, 2);
+  assert.notEqual(second.lease, first.lease);
+  assert.equal(jobs.get(db, u, j.id).done_units, 4);
+  assert.equal(jobs.finish(db, j.id, first.lease, { ok: true }, t + 1).ok, false, "the old holder cannot finish it");
+  const third = jobs.claim(db, t + 2 * jobs.LEASE).job;
+  assert.equal(third.attempt, 3);
+  const r = jobs.claim(db, t + 4 * jobs.LEASE);
+  assert.equal(r.job, null);
+  assert.equal(r.failedFiles.length, 1);
+  const failed = jobs.get(db, u, j.id);
+  assert.equal(failed.status, "failed");
+  assert.match(failed.error, /3 times/);
+});
+
+test("cancel stops a running job's reports; at most five books wait; a suspended user's books wait", () => {
+  clear();
+  const u = user();
+  const j = jobs.create(db, u, book(), 5000).job;
+  const c = jobs.claim(db, 5001).job;
+  assert.ok(jobs.cancel(db, u, j.id, 5002).ok);
+  assert.equal(jobs.progress(db, j.id, c.lease, { done: 1 }, 5003).ok, false);
+  assert.equal(jobs.heldByLease(db, c.lease, 5003), null);
+  assert.equal(jobs.cancel(db, u, j.id).code, "already_cancelled");
+  assert.equal(jobs.cancel(db, user(), j.id).code, "not_found", "another user's job is not found");
+  const v = user();
+  for (let i = 0; i < jobs.MAX_WAITING; i++) assert.ok(jobs.create(db, v, book(), 6000 + i).ok);
+  assert.equal(jobs.create(db, v, book(), 6100).code, "too_many_jobs");
+  const s = user(true);
+  jobs.create(db, s, book(), 1);
+  db.exec("UPDATE knowledge_jobs SET status = 'cancelled' WHERE user_id = '" + v + "'");
+  assert.equal(jobs.claim(db, 7000).job, null, "the suspended user's book is older but not claimed");
+});
+
+// ── Routes ────────────────────────────────────────────────────────────────────
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kjobs-"));
+process.env.KNOWLEDGE_DIR = dir;
+function stub(rel, exports) {
+  const file = require.resolve(path.join(root, rel));
+  require.cache[file] = { id: file, filename: file, loaded: true, exports };
+}
+stub("server/db.js", db);
+stub("server/middleware/auth.js", {
+  requireAuth(req, res, next) { if (!req.session.userId) return res.status(401).json({ error: "Not authenticated" }); next(); }
+});
+const knowledge = require(path.join(root, "server/routes/knowledge"));
+const app = express();
+app.use(express.json());
+app.use("/api/knowledge/worker", knowledge.worker);
+app.get("/api/integrations/knowledge/ping", require(path.join(root, "server/middleware/apiToken")).requireApiToken,
+  (req, res) => res.json({ userId: req.userId }));
+app.use((req, _res, next) => { req.session = { userId: req.get("x-user") || undefined }; next(); });
+app.use("/api/knowledge/jobs", knowledge.user);
+
+let base, server;
+test.before(() => new Promise((ok) => { server = app.listen(0, "127.0.0.1", () => { base = "http://127.0.0.1:" + server.address().port; ok(); }); }));
+test.after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+async function call(method, url, { user: u, body, token, lease, form } = {}) {
+  const headers = {};
+  if (!form) headers["content-type"] = "application/json";
+  if (u) headers["x-user"] = u;
+  if (token) headers.authorization = "Bearer " + token;
+  if (lease) headers["x-knowledge-lease"] = lease;
+  const r = await fetch(base + url, { method, headers, body: form || (body === undefined ? undefined : JSON.stringify(body)) });
+  const text = await r.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (_) {}
+  return { status: r.status, body: json, text };
+}
+function bookForm(name, bytes) {
+  const f = new FormData();
+  f.append("book", new Blob([bytes]), name);
+  return f;
+}
+
+test("without PAGES_WORKER_TOKEN every route is a 404", async () => {
+  delete process.env.PAGES_WORKER_TOKEN;
+  assert.equal((await call("GET", "/api/knowledge/jobs", { user: user() })).status, 404);
+  assert.equal((await call("POST", "/api/knowledge/worker/claim", { token: "x" })).status, 404);
+});
+
+test("a book goes from upload to claim, file, progress, the user's cards and done", async () => {
+  process.env.PAGES_WORKER_TOKEN = "worker-secret";
+  clear();
+  const u = user();
+  assert.equal((await call("POST", "/api/knowledge/jobs", { form: bookForm("x.pdf", "hello") })).status, 401);
+  const fake = await call("POST", "/api/knowledge/jobs", { user: u, form: bookForm("x.pdf", "<html>") });
+  assert.equal(fake.status, 400, "a PDF is checked by its first bytes");
+  assert.equal((await call("POST", "/api/knowledge/jobs", { user: u, form: bookForm("x.exe", "MZ") })).status, 400);
+  assert.equal(fs.readdirSync(dir).length, 0, "a refused file is not kept");
+
+  const up = await call("POST", "/api/knowledge/jobs", { user: u, form: bookForm("Sách hay.pdf", "%PDF-1.7 body") });
+  assert.equal(up.status, 201);
+  assert.equal(up.body.filename, "Sách hay.pdf");
+  assert.equal(up.body.status, "queued");
+
+  assert.equal((await call("POST", "/api/knowledge/worker/claim", { token: "wrong" })).status, 401);
+  const { job } = (await call("POST", "/api/knowledge/worker/claim", { token: "worker-secret" })).body;
+  assert.equal(job.id, up.body.id);
+  assert.equal((await call("GET", "/api/knowledge/worker/jobs/" + job.id + "/file", { token: "worker-secret", lease: "nope" })).status, 409);
+  const file = await call("GET", "/api/knowledge/worker/jobs/" + job.id + "/file", { token: "worker-secret", lease: job.lease });
+  assert.equal(file.text, "%PDF-1.7 body");
+
+  // The worker writes cards as the job's user, and only while it holds the job.
+  const ping = await call("GET", "/api/integrations/knowledge/ping", { token: "worker-secret", lease: job.lease });
+  assert.equal(ping.body.userId, u);
+  assert.equal((await call("GET", "/api/integrations/knowledge/ping", { token: "user-token", lease: job.lease })).status, 401);
+
+  assert.equal((await call("POST", "/api/knowledge/worker/jobs/" + job.id + "/progress",
+    { token: "worker-secret", lease: job.lease, body: { done: -1 } })).status, 400);
+  assert.equal((await call("POST", "/api/knowledge/worker/jobs/" + job.id + "/progress",
+    { token: "worker-secret", lease: job.lease, body: { step: "p2", done: 3, total: 9, costUsd: 0.2 } })).status, 200);
+  const mine = await call("GET", "/api/knowledge/jobs/" + job.id, { user: u });
+  assert.deepEqual([mine.body.step, mine.body.done_units, mine.body.total_units], ["p2", 3, 9]);
+  assert.equal((await call("GET", "/api/knowledge/jobs/" + job.id, { user: user() })).status, 404);
+
+  assert.equal((await call("POST", "/api/knowledge/worker/jobs/" + job.id + "/done",
+    { token: "worker-secret", lease: job.lease, body: { ok: true, costUsd: 0.9, classId: "c9" } })).status, 200);
+  assert.equal(fs.readdirSync(dir).length, 0, "the book is deleted when its job ends");
+  assert.equal((await call("GET", "/api/integrations/knowledge/ping", { token: "worker-secret", lease: job.lease })).status, 409);
+  const list = (await call("GET", "/api/knowledge/jobs", { user: u })).body;
+  assert.equal(list[0].status, "done");
+  assert.equal(list[0].class_id, "c9");
+});
+
+test("the user cancels a queued book and its file goes", async () => {
+  process.env.PAGES_WORKER_TOKEN = "worker-secret";
+  const u = user();
+  const up = await call("POST", "/api/knowledge/jobs", { user: u, form: bookForm("notes.md", "# Notes") });
+  assert.equal(up.status, 201);
+  assert.equal(fs.readdirSync(dir).length, 1);
+  const c = await call("POST", "/api/knowledge/jobs/" + up.body.id + "/cancel", { user: u });
+  assert.equal(c.body.status, "cancelled");
+  assert.equal(fs.readdirSync(dir).length, 0);
+  assert.equal((await call("POST", "/api/knowledge/jobs/" + up.body.id + "/cancel", { user: u })).status, 409);
+});

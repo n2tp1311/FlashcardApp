@@ -3,21 +3,12 @@
 // The book-to-cards worker's calls: reserve pages when it accepts a book, commit when the
 // deck is made, refund when it fails. It signs with PAGES_WORKER_TOKEN, a token of its own,
 // so no user token can spend another user's pages. Without the variable the routes 404.
-const crypto = require("crypto");
 const express = require("express");
 const db = require("../db");
 const plans = require("../lib/plans");
+const { requireWorker } = require("../middleware/worker");
 
 const router = express.Router();
-const sha = (s) => crypto.createHash("sha256").update(s).digest();
-
-function requireWorker(req, res, next) {
-  const want = process.env.PAGES_WORKER_TOKEN;
-  if (!want) return res.status(404).json({ error: "Not found" });
-  const m = /^Bearer (\S+)$/.exec(req.get("authorization") || "");
-  if (!m || !crypto.timingSafeEqual(sha(m[1]), sha(want))) return res.status(401).json({ error: "Worker token required" });
-  next();
-}
 
 const jobId = (v) => typeof v === "string" && v.length > 0 && v.length <= 100;
 

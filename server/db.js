@@ -772,4 +772,32 @@ try {
 } catch (_) {}
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_account_actions_created ON account_actions(created_at)"); } catch (_) {}
 
+// Books waiting to become cards (lib/knowledgeJobs.js). file is a name inside
+// data/knowledge/, deleted when the job ends; lease is the secret the worker holding the job
+// signs its reports with.
+try {
+  db.exec(`CREATE TABLE IF NOT EXISTS knowledge_jobs (
+    id          TEXT PRIMARY KEY,
+    user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    filename    TEXT NOT NULL,
+    file        TEXT NOT NULL,
+    size        INTEGER NOT NULL,
+    status      TEXT NOT NULL CHECK (status IN ('queued','running','done','failed','cancelled')),
+    step        TEXT,
+    done_units  INTEGER,
+    total_units INTEGER,
+    cost_usd    REAL,
+    error       TEXT,
+    class_id    TEXT,
+    lease       TEXT,
+    lease_until INTEGER,
+    attempts    INTEGER NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    started_at  INTEGER,
+    finished_at INTEGER
+  )`);
+} catch (_) {}
+try { db.exec("CREATE INDEX IF NOT EXISTS idx_knowledge_jobs_user ON knowledge_jobs(user_id, created_at)"); } catch (_) {}
+try { db.exec("CREATE INDEX IF NOT EXISTS idx_knowledge_jobs_status ON knowledge_jobs(status, created_at)"); } catch (_) {}
+
 module.exports = db;

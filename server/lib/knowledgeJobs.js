@@ -1,0 +1,121 @@
+"use strict";
+
+// Books waiting to become cards. A user uploads a book; KnowledgeApp's worker, wherever it
+// runs, asks for the next job, works on it and reports back. The worker only ever calls
+// out, so it can sit behind a home router. A claim comes with a lease: progress extends it,
+// and a lease that runs out (the worker's machine slept or crashed) puts the job back in the
+// queue, where the next claim resumes it. Every function takes the database so the rules
+// can be tested on an in-memory one.
+
+const crypto = require("crypto");
+
+const LEASE = 10 * 60;
+// A book that stops its worker three times is failed rather than retried forever.
+const MAX_ATTEMPTS = 3;
+const MAX_WAITING = 5;
+const STATUSES = ["queued", "running", "done", "failed", "cancelled"];
+
+const now = () => Math.floor(Date.now() / 1000);
+const PUBLIC = "id, filename, size, status, step, done_units, total_units, cost_usd, error, class_id, " +
+  "attempts, created_at, started_at, finished_at";
+
+function create(db, userId, { filename, file, size }, at = now()) {
+  const waiting = db.prepare("SELECT COUNT(*) AS n FROM knowledge_jobs WHERE user_id = ? AND status IN ('queued','running')")
+    .get(userId).n;
+  if (waiting >= MAX_WAITING) return { ok: false, code: "too_many_jobs", limit: MAX_WAITING };
+  const id = "kj_" + crypto.randomBytes(9).toString("base64url");
+  db.prepare("INSERT INTO knowledge_jobs (id, user_id, filename, file, size, status, created_at) VALUES (?, ?, ?, ?, ?, 'queued', ?)")
+    .run(id, userId, filename, file, size, at);
+  return { ok: true, job: get(db, userId, id) };
+}
+
+function get(db, userId, id) {
+  return db.prepare(`SELECT ${PUBLIC} FROM knowledge_jobs WHERE id = ? AND user_id = ?`).get(id, userId) || null;
+}
+
+function list(db, userId, limit = 50) {
+  return db.prepare(`SELECT ${PUBLIC} FROM knowledge_jobs WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?`)
+    .all(userId, limit);
+}
+
+// A running job is cancelled here and the worker learns it at its next report, which is
+// refused. Returns the stored file so the route can delete it.
+function cancel(db, userId, id, at = now()) {
+  const row = db.prepare("SELECT status, file FROM knowledge_jobs WHERE id = ? AND user_id = ?").get(id, userId);
+  if (!row) return { ok: false, code: "not_found" };
+  if (row.status !== "queued" && row.status !== "running") return { ok: false, code: "already_" + row.status };
+  db.prepare("UPDATE knowledge_jobs SET status = 'cancelled', lease = NULL, lease_until = NULL, finished_at = ? WHERE id = ?")
+    .run(at, id);
+  return { ok: true, file: row.file };
+}
+
+// Jobs whose lease ran out go back to the queue, or fail after MAX_ATTEMPTS claims. Returns
+// the files of the failed ones.
+function expire(db, at) {
+  const stale = db.prepare("SELECT id, attempts, file FROM knowledge_jobs WHERE status = 'running' AND lease_until <= ?").all(at);
+  const failed = [];
+  for (const j of stale) {
+    if (j.attempts >= MAX_ATTEMPTS) {
+      db.prepare("UPDATE knowledge_jobs SET status = 'failed', error = 'The worker stopped responding ' || ? || ' times', " +
+        "lease = NULL, lease_until = NULL, finished_at = ? WHERE id = ?").run(String(j.attempts), at, j.id);
+      failed.push(j.file);
+    } else {
+      db.prepare("UPDATE knowledge_jobs SET status = 'queued', lease = NULL, lease_until = NULL WHERE id = ?").run(j.id);
+    }
+  }
+  return failed;
+}
+
+// The oldest queued job of a user with nothing running and an account not suspended. One
+// job per user at a time keeps one user's ten books from holding everyone else's.
+function claim(db, at = now()) {
+  return db.transaction(() => {
+    const failedFiles = expire(db, at);
+    const row = db.prepare(
+      "SELECT j.id, j.user_id, j.filename, j.size, j.attempts FROM knowledge_jobs j JOIN users u ON u.id = j.user_id " +
+      "WHERE j.status = 'queued' AND u.suspended_at IS NULL AND NOT EXISTS (" +
+      "  SELECT 1 FROM knowledge_jobs r WHERE r.user_id = j.user_id AND r.status = 'running') " +
+      "ORDER BY j.created_at, j.id LIMIT 1").get();
+    if (!row) return { job: null, failedFiles };
+    const lease = crypto.randomBytes(24).toString("base64url");
+    db.prepare("UPDATE knowledge_jobs SET status = 'running', lease = ?, lease_until = ?, attempts = attempts + 1, " +
+      "started_at = COALESCE(started_at, ?) WHERE id = ?").run(lease, at + LEASE, at, row.id);
+    return {
+      job: { id: row.id, userId: row.user_id, filename: row.filename, size: row.size, attempt: row.attempts + 1,
+        lease, leaseUntil: at + LEASE },
+      failedFiles,
+    };
+  })();
+}
+
+// The running job this lease holds, or null: cancelled, finished, expired or never existed.
+function held(db, id, lease, at = now()) {
+  if (typeof lease !== "string" || !lease) return null;
+  return db.prepare("SELECT id, user_id, file FROM knowledge_jobs WHERE id = ? AND lease = ? AND status = 'running' AND lease_until > ?")
+    .get(id, lease, at) || null;
+}
+
+function heldByLease(db, lease, at = now()) {
+  if (typeof lease !== "string" || !lease) return null;
+  return db.prepare("SELECT id, user_id FROM knowledge_jobs WHERE lease = ? AND status = 'running' AND lease_until > ?")
+    .get(lease, at) || null;
+}
+
+function progress(db, id, lease, { step, done, total, costUsd }, at = now()) {
+  if (!held(db, id, lease, at)) return { ok: false, code: "not_held" };
+  db.prepare("UPDATE knowledge_jobs SET step = COALESCE(?, step), done_units = COALESCE(?, done_units), " +
+    "total_units = COALESCE(?, total_units), cost_usd = COALESCE(?, cost_usd), lease_until = ? WHERE id = ?")
+    .run(step ?? null, done ?? null, total ?? null, costUsd ?? null, at + LEASE, id);
+  return { ok: true, leaseUntil: at + LEASE };
+}
+
+function finish(db, id, lease, { ok, error, costUsd, classId }, at = now()) {
+  const job = held(db, id, lease, at);
+  if (!job) return { ok: false, code: "not_held" };
+  db.prepare("UPDATE knowledge_jobs SET status = ?, error = ?, cost_usd = COALESCE(?, cost_usd), class_id = COALESCE(?, class_id), " +
+    "lease = NULL, lease_until = NULL, finished_at = ? WHERE id = ?")
+    .run(ok ? "done" : "failed", ok ? null : (error || "Failed"), costUsd ?? null, classId ?? null, at, id);
+  return { ok: true, file: job.file };
+}
+
+module.exports = { LEASE, MAX_ATTEMPTS, MAX_WAITING, STATUSES, create, get, list, cancel, claim, held, heldByLease, progress, finish };

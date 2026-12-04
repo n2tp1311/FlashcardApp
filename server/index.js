@@ -72,6 +72,7 @@ app.get("/health", healthLimiter, (req, res) => {
 // Mounted before the session middleware: token-authenticated, so it must never create a session.
 app.use("/api/integrations/knowledge", require("./routes/integrations"));
 app.use("/api/pages", require("./routes/pages"));
+app.use("/api/knowledge/worker", require("./routes/knowledge").worker);
 const BACKUPS = path.join(DATA, "backups");
 app.use("/api/backup", require("./routes/backup")(BACKUPS));
 
@@ -115,6 +116,7 @@ app.use("/api/achievements", require("./routes/achievements"));
 app.use("/api/crams",   require("./routes/crams"));
 app.use("/api/plan",    require("./routes/plan"));
 app.use("/api/admin",   require("./routes/admin"));
+app.use("/api/knowledge/jobs", require("./routes/knowledge").user);
 app.use("/uploads",     require("./routes/upload").serveUploads(UPLOADS));
 
 // ── Helper: inject APP_CONFIG and serve index.html ───────
