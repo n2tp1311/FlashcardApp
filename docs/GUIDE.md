@@ -1708,9 +1708,10 @@ The rules are in `server/lib/knowledgeJobs.js`; `tests/knowledge-jobs.test.js`.
   job, never from the request, so the worker token alone writes to no account.
 - **Pages** are not counted here: the worker counts them and reserves, commits or refunds
   them with the job's id through `/api/pages` (§18b).
-- The user sees each job's status, step, units done of total, cost in dollars, error and
-  the class it made (`GET /api/knowledge/jobs`); the lease and the stored file name never
-  leave the server. There is no screen for it yet.
+- The user sees each job's status, step, units done of total, cost in dollars, error, the
+  class it made, and the pages it reserved with that reservation's state, joined from
+  `page_ledger` (`GET /api/knowledge/jobs`); the lease and the stored file name never leave
+  the server. The screen is **My books** (§18b).
 
 ### Links
 
@@ -2491,6 +2492,22 @@ The rules live in `server/lib/plans.js`, which takes the database as an argument
 **My plan** (sidebar, server mode) shows the pages left with the reset day or "once" for
 Free, the four plans with the current one outlined, and the ledger as "Pages used". A
 reservation older than a day shows as returned, matching the count.
+
+**My books** (sidebar, and Book to cards in Home's New menu) is where a user turns a book
+into cards (§13, `knowledge_jobs`). Both entries appear only when `GET /api/knowledge/jobs`
+answers, so a server without `PAGES_WORKER_TOKEN` shows neither; the sidebar badge counts
+books waiting or running. The page has a drop box (or Choose a book), the pages left as
+on My plan, and one row per book:
+- **Waiting**, with Cancel;
+- **Making cards**: "Step n/5" and the stage in plain words, read from the `n/5 <stage>`
+  prefix KnowledgeApp's workflow puts on each step (P1 reading, P2 definitions, clean,
+  lessons, map; "sending cards" after them), units done of total with a bar, and Stop;
+- **Done**: pages and date, with Open class;
+- **Failed**: pages returned and the error.
+
+It reloads every 5 seconds while a book is waiting or running and the page is open. Upload
+errors (over 100 MB, not a real PDF/EPUB/DOCX/TXT/MD, five already waiting) are said in the
+user's language. `tests/books-ui.test.js`.
 
 **Admin** (sidebar, only for `ADMIN_USER_IDS`, §15) shows:
 - counts of registered users and of users **active** today (since 00:00 UTC), in 7 and in
