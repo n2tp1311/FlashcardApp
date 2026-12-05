@@ -2840,6 +2840,7 @@ Object.assign(TRANSLATIONS.en, {
   "books.status.cancelled": "Cancelled",
   "books.stage.read": "reading the book",
   "books.stage.write": "writing definitions",
+  "books.stage.merge": "merging duplicates",
   "books.stage.clean": "cleaning up",
   "books.stage.lessons": "making lessons",
   "books.stage.map": "ordering cards",
@@ -2875,6 +2876,7 @@ Object.assign(TRANSLATIONS.vi, {
   "books.status.cancelled": "Đã huỷ",
   "books.stage.read": "đọc sách",
   "books.stage.write": "viết định nghĩa",
+  "books.stage.merge": "gộp thẻ trùng",
   "books.stage.clean": "làm sạch",
   "books.stage.lessons": "chia bài",
   "books.stage.map": "sắp xếp",
@@ -18694,7 +18696,8 @@ var BOOK_STAGES = { P1: "read", P2: "write", clean: "clean", lessons: "lessons",
 
 function bookStage(step) {
   var m = (step || "").match(/^(\d)\/5 (\w+)/);
-  if (m) return { n: +m[1], key: BOOK_STAGES[m[2]] || "start" };
+  // Merge is P2's longest stretch and a different job from writing, so it gets its own words.
+  if (m) return { n: +m[1], key: m[2] === "P2" && /· merge/.test(step) ? "merge" : BOOK_STAGES[m[2]] || "start" };
   if (/^sending/.test(step || "")) return { n: 5, key: "send" };
   return { n: 1, key: "start" };
 }

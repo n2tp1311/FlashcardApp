@@ -66,7 +66,7 @@ for (const lang of ["en", "vi"]) {
           overflow: document.documentElement.scrollWidth > window.innerWidth,
           link: document.getElementById("sidebar-books-link").classList.contains("hidden"),
           menu: document.getElementById("btn-book-to-cards").classList.contains("hidden"),
-          stages: ["1/5 P1 · inventory", "sending cards to FlashcardApp", "", "4/5 lessons · lessons"].map((s) => bookStage(s)),
+          stages: ["1/5 P1 · inventory", "sending cards to FlashcardApp", "", "4/5 lessons · lessons", "2/5 P2 · merge"].map((s) => bookStage(s)),
         };
       }, { lang, jobs });
       const en = lang === "en";
@@ -85,7 +85,7 @@ for (const lang of ["en", "vi"]) {
       assert.equal(out.left, "180");
       assert.equal(out.bar, "64%");
       assert.equal(out.overflow, false);
-      assert.deepEqual(out.stages.map((s) => [s.n, s.key]), [[1, "read"], [5, "send"], [1, "start"], [4, "lessons"]]);
+      assert.deepEqual(out.stages.map((s) => [s.n, s.key]), [[1, "read"], [5, "send"], [1, "start"], [4, "lessons"], [2, "merge"]]);
       assert.ok(out.link && out.menu, "server-only entries stay hidden in local mode");
       assert.deepEqual(errors, []);
     } finally {
