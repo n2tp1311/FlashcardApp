@@ -1708,6 +1708,16 @@ The rules are in `server/lib/knowledgeJobs.js`; `tests/knowledge-jobs.test.js`.
   starting over. A failed job therefore keeps its file; a finished one and a cancelled one
   do not. A job that failed before files were kept answers `409 file_gone`, and the list
   marks each job `retryable`. A retry counts against the five waiting.
+- **Name, language and notes** come with the upload as form fields (sent before the file,
+  since multer reads only the fields ahead of it). The name becomes the class name; an empty
+  one is taken from the file name without its extension, underscores or download-site tags
+  ("Data_Book (z-lib.org).pdf" is "Data Book"). A name one of the user's classes or waiting
+  books already has gets " (2)", " (3)": KnowledgeApp refuses to write into a class of the
+  same name it never made, so a second upload of one book used to fail. The language is ""
+  (the book's own) or one of eight names (`LANGUAGES`), and anything else is a `400
+  bad_language`, because KnowledgeApp writes it into its prompts. Notes are cut to 500
+  characters; they reach only the prompts that pick concepts and write cards (KnowledgeApp
+  guide §6). The claim hands all three to the worker.
 - **Delete** (`DELETE /api/knowledge/jobs/:id`) removes a finished, failed or cancelled job
   and its file; a waiting or running one is cancelled first. The class it made and its
   page history stay. A failed book's file stays until then: nothing prunes them yet.
@@ -2512,7 +2522,11 @@ reservation older than a day shows as returned, matching the count.
 into cards (§13, `knowledge_jobs`). Both entries appear only when `GET /api/knowledge/jobs`
 answers, so a server without `PAGES_WORKER_TOKEN` shows neither; the sidebar badge counts
 books waiting or running. The page has a drop box (or Choose a book), the pages left as
-on My plan, and one row per book:
+on My plan, and one row per book. A chosen book is not sent yet: the drop box becomes a
+short form with the book's name (from the file), the card language and notes, and Make
+cards sends it. The language and notes start as the last book's, since a reader usually
+wants the same again. Each row shows the name, with a chip for a chosen language and one
+for notes (the notes in its tooltip):
 - **Waiting**, with Cancel;
 - **Making cards**: the five steps in a row (read, write, clean, lessons, sort and send),
   read from the `n/5 <stage>` prefix KnowledgeApp's workflow puts on each step ("sending
