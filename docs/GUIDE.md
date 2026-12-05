@@ -1717,6 +1717,10 @@ The rules are in `server/lib/knowledgeJobs.js`; `tests/knowledge-jobs.test.js`.
 - **Pages** are not counted here: the worker counts them and reserves, commits or refunds
   them with the job's id through `/api/pages` (§18b). A job reserved again after a refund
   (a retry, or a lease that lapsed) is charged again on the same ledger row.
+- **`step_started`** is a JSON array of five times: when a progress report first named each
+  of the workflow's five steps (`n/5 …`; "sending…" counts as step 5). A report never
+  overwrites a time already set, so a resumed job keeps its first times; a retry clears
+  them. It lets the screen say how long each finished step took.
 - The user sees each job's status, step, units done of total, cost in dollars, error, the
   class it made, and the pages it reserved with that reservation's state, joined from
   `page_ledger` (`GET /api/knowledge/jobs`); the lease and the stored file name never leave
@@ -2510,10 +2514,22 @@ answers, so a server without `PAGES_WORKER_TOKEN` shows neither; the sidebar bad
 books waiting or running. The page has a drop box (or Choose a book), the pages left as
 on My plan, and one row per book:
 - **Waiting**, with Cancel;
-- **Making cards**: "Step n/5" and the stage in plain words, read from the `n/5 <stage>`
-  prefix KnowledgeApp's workflow puts on each step (P1 reading, P2 definitions and then
-  merging duplicates, clean,
-  lessons, map; "sending cards" after them), units done of total with a bar, and Stop;
+- **Making cards**: the five steps in a row (read, write, clean, lessons, sort and send),
+  read from the `n/5 <stage>` prefix KnowledgeApp's workflow puts on each step ("sending
+  cards" is step 5's last part). Under each step its time: how long a finished one took
+  (from `step_started`, §13), "running · 40 min" for the current one, and "~36 min" for one
+  still to come. Below, the current step's parts as chips (Write definitions ✓, Merge
+  duplicates 1,000/1,449); a part that runs only sometimes (translate, split) shows only
+  while it runs. Then one bar for the whole book, "43% overall", the time left, the time
+  so far and the pages, and Stop.
+
+  The overall % weights each part by its share of a measured run (a 520-page book, about
+  1 h 55 min): read 7, define 8, merge 41, trim 1, ground 32, lessons 9, order 1, send 1.
+  Inside a part the units done of total move it. The time left is the time so far scaled
+  by the % still to do, shown only after 3% and a minute, since a guess from the first
+  seconds is noise; the % never goes back for a job while the page is open, and stops at 99
+  until the book is done. These weights are one book's: a book with many more cards to
+  merge will run behind its estimate;
 - **Done**: pages and date, with Open class;
 - **Failed**: pages returned and the error, with Try again while the book is still stored;
 - Delete on every finished, failed or cancelled row.
