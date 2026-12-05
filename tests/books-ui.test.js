@@ -22,8 +22,10 @@ test.after(async () => { if (browser) await browser.close(); listener.close(); }
 const now = Math.floor(Date.now() / 1000);
 const jobs = [
   { id: "kj_q", filename: "AWS.pdf", status: "queued", created_at: now },
-  { id: "kj_r", filename: "PMP Prep.epub", status: "running", step: "2/5 P2 · writing", done_units: 30, total_units: 120,
-    pages: 240, pages_status: "reserved", created_at: now - 60 },
+  // 47 minutes in, step 2 began after 7, merge 1,000 of 1,449: 7 + 8 + 41 x 0.69 = 43% of the run.
+  { id: "kj_r", filename: "PMP Prep.epub", status: "running", step: "2/5 P2 · merge", done_units: 1000, total_units: 1449,
+    pages: 240, pages_status: "reserved", created_at: now - 2900, started_at: now - 47 * 60,
+    step_started: JSON.stringify([now - 47 * 60, now - 40 * 60]) },
   { id: "kj_d", filename: "Notes.md", status: "done", class_id: "cls9", pages: 12, pages_status: "committed",
     created_at: now - 3600, finished_at: now - 1800 },
   { id: "kj_f", filename: "<b>Bad</b>.pdf", status: "failed", error: "The gateway is down", pages: 80,
@@ -35,7 +37,7 @@ test("every books string exists in both languages", () => {
   const app = require("fs").readFileSync(path.join(root, "client", "app.js"), "utf8");
   const keys = new Set(app.match(/"books\.[A-Za-z0-9.]*[A-Za-z0-9]"/g));
   assert.ok(keys.size > 20);
-  for (const k of keys) if (!/stage\.$|status\.$/.test(k)) assert.equal(app.split(k + ":").length - 1, 2, k);
+  for (const k of keys) if (!/\.$/.test(k)) assert.equal(app.split(k + ":").length - 1, 2, k);
 });
 
 for (const lang of ["en", "vi"]) {
@@ -56,6 +58,10 @@ for (const lang of ["en", "vi"]) {
           rows: rows.map((r) => ({
             name: r.querySelector(".book-name").textContent, pill: r.querySelector(".book-pill").textContent,
             meta: (r.querySelector(".book-meta") || {}).textContent || "",
+            steps: [...r.querySelectorAll(".book-step")].map((s) => [s.className.replace("book-step", "").trim(),
+              s.querySelector(".book-step-state").textContent]),
+            subs: [...r.querySelectorAll(".book-sub")].map((s) => s.textContent),
+            totals: (r.querySelector(".book-totals") || {}).textContent || "",
             buttons: [...r.querySelectorAll("button")].map((b) => b.textContent),
             error: (r.querySelector(".book-error") || {}).textContent || "",
           })),
@@ -66,13 +72,22 @@ for (const lang of ["en", "vi"]) {
           overflow: document.documentElement.scrollWidth > window.innerWidth,
           link: document.getElementById("sidebar-books-link").classList.contains("hidden"),
           menu: document.getElementById("btn-book-to-cards").classList.contains("hidden"),
-          stages: ["1/5 P1 · inventory", "sending cards to FlashcardApp", "", "4/5 lessons · lessons", "2/5 P2 · merge"].map((s) => bookStage(s)),
+          progress: ["1/5 P1 · inventory", "sending cards to FlashcardApp", "starting", "4/5 lessons · grouping chapters",
+            "3/5 clean · translating", "3/5 clean · grounding check"].map((s) => {
+            const p = bookProgress({ step: s, done_units: 0, total_units: 10 });
+            return [p.step, p.subs.map((x) => x.join(":")).join(","), Math.round(p.pct)];
+          }),
         };
       }, { lang, jobs });
       const en = lang === "en";
       assert.deepEqual(out.rows.map((r) => r.pill), en ? ["Waiting", "Making cards", "Done", "Failed", "Failed"] : ["Đang chờ", "Đang tạo thẻ", "Xong", "Lỗi", "Lỗi"]);
       assert.deepEqual(out.rows[0].buttons, [en ? "Cancel" : "Huỷ"]);
-      assert.match(out.rows[1].meta, en ? /^Step 2\/5 · writing definitions · 30\/120 · 240 pages$/ : /^Bước 2\/5 · viết định nghĩa · 30\/120 · 240 trang$/);
+      assert.deepEqual(out.rows[1].steps, en
+        ? [["is-done", "7 min"], ["is-current", "running · 40 min"], ["", "~36 min"], ["", "~10 min"], ["", "~2 min"]]
+        : [["is-done", "7 phút"], ["is-current", "đang chạy · 40 phút"], ["", "~36 phút"], ["", "~10 phút"], ["", "~2 phút"]]);
+      assert.deepEqual(out.rows[1].subs, en ? ["Write definitions ✓", "Merge duplicates 1,000/1,449"] : ["Viết định nghĩa ✓", "Gộp thẻ trùng 1.000/1.449"]);
+      assert.equal(out.rows[1].totals, en ? "43% overallabout 1 h 2 min left · running 47 min · 240 pages"
+        : "43% toàn bộcòn khoảng 1 giờ 2 phút · đã chạy 47 phút · 240 trang");
       assert.deepEqual(out.rows[1].buttons, [en ? "Stop" : "Dừng"]);
       assert.deepEqual(out.rows[2].buttons, en ? ["Open class", "Delete"] : ["Mở lớp", "Xoá"]);
       assert.deepEqual(out.rows[3].buttons, en ? ["Try again", "Delete"] : ["Thử lại", "Xoá"]);
@@ -85,7 +100,13 @@ for (const lang of ["en", "vi"]) {
       assert.equal(out.left, "180");
       assert.equal(out.bar, "64%");
       assert.equal(out.overflow, false);
-      assert.deepEqual(out.stages.map((s) => [s.n, s.key]), [[1, "read"], [5, "send"], [1, "start"], [4, "lessons"], [2, "merge"]]);
+      assert.deepEqual(out.progress, [
+        [0, "concepts:cur", 0],
+        [4, "order:done,send:cur", 99],
+        [0, "concepts:", 0],
+        [3, "group:cur", 89],
+        [2, "trim:done,translate:cur,ground:", 57],
+        [2, "trim:done,ground:cur", 57]], "an optional part shows only while it runs; the sync is step 5's last part");
       assert.ok(out.link && out.menu, "server-only entries stay hidden in local mode");
       assert.deepEqual(errors, []);
     } finally {

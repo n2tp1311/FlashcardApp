@@ -17,7 +17,7 @@ const STATUSES = ["queued", "running", "done", "failed", "cancelled"];
 
 const now = () => Math.floor(Date.now() / 1000);
 const PUBLIC = "id, filename, size, status, step, done_units, total_units, cost_usd, error, class_id, " +
-  "attempts, created_at, started_at, finished_at";
+  "attempts, created_at, started_at, finished_at, step_started";
 
 function create(db, userId, { filename, file, size }, at = now()) {
   const waiting = db.prepare("SELECT COUNT(*) AS n FROM knowledge_jobs WHERE user_id = ? AND status IN ('queued','running')")
@@ -78,7 +78,7 @@ function retry(db, userId, id) {
     .get(userId).n;
   if (waiting >= MAX_WAITING) return { ok: false, code: "too_many_jobs", limit: MAX_WAITING };
   db.prepare("UPDATE knowledge_jobs SET status = 'queued', error = NULL, step = NULL, done_units = NULL, total_units = NULL, " +
-    "attempts = 0, finished_at = NULL WHERE id = ?").run(id);
+    "attempts = 0, finished_at = NULL, step_started = NULL WHERE id = ?").run(id);
   return { ok: true };
 }
 
@@ -125,11 +125,31 @@ function heldByLease(db, lease, at = now()) {
     .get(lease, at) || null;
 }
 
+// Which of the five steps a step text names: "3/5 clean · …" is the third; the sync after the
+// five ("sending cards …") belongs to the fifth.
+function stepIndex(step) {
+  if (typeof step !== "string") return -1;
+  const m = step.match(/^([1-5])\/5 /);
+  if (m) return +m[1] - 1;
+  return /^sending/.test(step) ? 4 : -1;
+}
+
 function progress(db, id, lease, { step, done, total, costUsd }, at = now()) {
   if (!held(db, id, lease, at)) return { ok: false, code: "not_held" };
+  // The first report naming a step is when it began; a resumed job keeps the times it had.
+  const i = stepIndex(step);
+  let started = null;
+  if (i >= 0) {
+    const row = db.prepare("SELECT step_started FROM knowledge_jobs WHERE id = ?").get(id);
+    let times = [];
+    try { times = JSON.parse(row.step_started || "[]"); } catch (_) {}
+    if (!Array.isArray(times)) times = [];
+    if (!times[i]) { times[i] = at; started = JSON.stringify(times); }
+  }
   db.prepare("UPDATE knowledge_jobs SET step = COALESCE(?, step), done_units = COALESCE(?, done_units), " +
-    "total_units = COALESCE(?, total_units), cost_usd = COALESCE(?, cost_usd), lease_until = ? WHERE id = ?")
-    .run(step ?? null, done ?? null, total ?? null, costUsd ?? null, at + LEASE, id);
+    "total_units = COALESCE(?, total_units), cost_usd = COALESCE(?, cost_usd), step_started = COALESCE(?, step_started), " +
+    "lease_until = ? WHERE id = ?")
+    .run(step ?? null, done ?? null, total ?? null, costUsd ?? null, started, at + LEASE, id);
   return { ok: true, leaseUntil: at + LEASE };
 }
 

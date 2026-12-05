@@ -794,9 +794,12 @@ try {
     attempts    INTEGER NOT NULL DEFAULT 0,
     created_at  INTEGER NOT NULL,
     started_at  INTEGER,
-    finished_at INTEGER
+    finished_at INTEGER,
+    step_started TEXT
   )`);
 } catch (_) {}
+// When each of KnowledgeApp's five steps began, as a JSON array, so My books can say how long each took.
+try { db.exec("ALTER TABLE knowledge_jobs ADD COLUMN step_started TEXT"); } catch (_) {}
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_knowledge_jobs_user ON knowledge_jobs(user_id, created_at)"); } catch (_) {}
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_knowledge_jobs_status ON knowledge_jobs(status, created_at)"); } catch (_) {}
 

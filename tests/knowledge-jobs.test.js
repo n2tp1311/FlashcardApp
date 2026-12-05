@@ -63,6 +63,11 @@ test("a lapsed lease goes back to the queue and keeps its progress; the third la
   assert.equal(second.attempt, 2);
   assert.notEqual(second.lease, first.lease);
   assert.equal(jobs.get(db, u, j.id).done_units, 4);
+  assert.ok(jobs.progress(db, j.id, second.lease, { step: "2/5 P2 · merge" }, t + 5).ok);
+  assert.ok(jobs.progress(db, j.id, second.lease, { step: "2/5 P2 · merge", done: 9 }, t + 50).ok);
+  assert.ok(jobs.progress(db, j.id, second.lease, { step: "sending cards to FlashcardApp" }, t + 60).ok);
+  assert.deepEqual(JSON.parse(jobs.get(db, u, j.id).step_started), [null, t + 5, null, null, t + 60],
+    "each step's start is its first report, and the sync counts as the fifth");
   assert.equal(jobs.finish(db, j.id, first.lease, { ok: true }, t + 1).ok, false, "the old holder cannot finish it");
   const third = jobs.claim(db, t + 2 * jobs.LEASE).job;
   assert.equal(third.attempt, 3);

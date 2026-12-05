@@ -2838,16 +2838,36 @@ Object.assign(TRANSLATIONS.en, {
   "books.status.done": "Done",
   "books.status.failed": "Failed",
   "books.status.cancelled": "Cancelled",
-  "books.stage.read": "reading the book",
-  "books.stage.write": "writing definitions",
-  "books.stage.merge": "merging duplicates",
-  "books.stage.clean": "cleaning up",
-  "books.stage.lessons": "making lessons",
-  "books.stage.map": "ordering cards",
-  "books.stage.send": "sending cards",
-  "books.stage.start": "starting",
-  "books.step": "Step {n}/5 · {stage}",
+  "books.step.read": "Read the book",
+  "books.step.write": "Write cards",
+  "books.step.clean": "Clean up",
+  "books.step.lessons": "Make lessons",
+  "books.step.finish": "Order and send",
+  "books.sub.concepts": "Find concepts",
+  "books.sub.define": "Write definitions",
+  "books.sub.merge": "Merge duplicates",
+  "books.sub.trim": "Drop repeated terms",
+  "books.sub.translate": "Translate cards",
+  "books.sub.ground": "Check against the book",
+  "books.sub.split": "Split long cards",
+  "books.sub.tighten": "Shorten cards",
+  "books.sub.refile": "Refile chapter edges",
+  "books.sub.group": "Group into lessons",
+  "books.sub.order": "Order cards",
+  "books.sub.send": "Send cards",
+  "books.stepDone": "done",
+  "books.stepNow": "running",
+  "books.stepNowFor": "running · {time}",
+  "books.stepGuess": "~{time}",
+  "books.stepsLabel": "Step {n} of 5: {name}",
   "books.units": "{done}/{total}",
+  "books.pct": "{n}% overall",
+  "books.eta": "about {time} left",
+  "books.etaSoon": "almost done",
+  "books.etaWait": "working out the time left",
+  "books.elapsed": "running {time}",
+  "books.min": "{n} min",
+  "books.hourMin": "{h} h {m} min",
   "books.pages": "{n} pages",
   "books.refunded": "{n} pages returned",
   "books.cancel": "Cancel",
@@ -2874,16 +2894,36 @@ Object.assign(TRANSLATIONS.vi, {
   "books.status.done": "Xong",
   "books.status.failed": "Lỗi",
   "books.status.cancelled": "Đã huỷ",
-  "books.stage.read": "đọc sách",
-  "books.stage.write": "viết định nghĩa",
-  "books.stage.merge": "gộp thẻ trùng",
-  "books.stage.clean": "làm sạch",
-  "books.stage.lessons": "chia bài",
-  "books.stage.map": "sắp xếp",
-  "books.stage.send": "gửi thẻ",
-  "books.stage.start": "bắt đầu",
-  "books.step": "Bước {n}/5 · {stage}",
+  "books.step.read": "Đọc sách",
+  "books.step.write": "Viết thẻ",
+  "books.step.clean": "Làm sạch",
+  "books.step.lessons": "Chia bài",
+  "books.step.finish": "Sắp xếp và gửi",
+  "books.sub.concepts": "Tìm khái niệm",
+  "books.sub.define": "Viết định nghĩa",
+  "books.sub.merge": "Gộp thẻ trùng",
+  "books.sub.trim": "Bỏ thuật ngữ lặp",
+  "books.sub.translate": "Dịch thẻ",
+  "books.sub.ground": "Đối chiếu với sách",
+  "books.sub.split": "Tách thẻ dài",
+  "books.sub.tighten": "Viết gọn thẻ",
+  "books.sub.refile": "Xếp lại phần giáp chương",
+  "books.sub.group": "Chia thành bài",
+  "books.sub.order": "Sắp xếp thẻ",
+  "books.sub.send": "Gửi thẻ",
+  "books.stepDone": "xong",
+  "books.stepNow": "đang chạy",
+  "books.stepNowFor": "đang chạy · {time}",
+  "books.stepGuess": "~{time}",
+  "books.stepsLabel": "Bước {n}/5: {name}",
   "books.units": "{done}/{total}",
+  "books.pct": "{n}% toàn bộ",
+  "books.eta": "còn khoảng {time}",
+  "books.etaSoon": "sắp xong",
+  "books.etaWait": "đang ước tính thời gian còn lại",
+  "books.elapsed": "đã chạy {time}",
+  "books.min": "{n} phút",
+  "books.hourMin": "{h} giờ {m} phút",
   "books.pages": "{n} trang",
   "books.refunded": "Đã hoàn {n} trang",
   "books.cancel": "Huỷ",
@@ -18690,16 +18730,104 @@ function renderPlan(p) {
     }).join("") + '</tbody></table></div>';
 }
 
-// KnowledgeApp prefixes each step with its stage ("2/5 P2 · writing"), from workflow.py's
-// STAGES; the sync after the five stages says "sending cards". The user sees it in plain words.
-var BOOK_STAGES = { P1: "read", P2: "write", clean: "clean", lessons: "lessons", map: "map" };
+// KnowledgeApp labels each step "n/5 <stage> · <what>" (workflow.py's STAGES), and the sync
+// after them "sending cards". Each step lists the parts it always runs, weighted by the share of
+// the whole run each took on a 520-page book (Dec 2026): merge and the check against the book
+// are most of it. Parts a book may skip (translate, split, shorten) weigh nothing and show only
+// while they run.
+var BOOK_STEPS = [
+  { key: "read", stage: "P1", subs: [["concepts", /inventor/, 7]] },
+  { key: "write", stage: "P2", subs: [["define", /^P2$/, 8], ["merge", /merge/, 41]] },
+  { key: "clean", stage: "clean", subs: [["trim", /trimming/, 1], ["translate", /translat/, 0], ["ground", /grounding/, 32],
+    ["split", /split/, 0], ["tighten", /rewriting|tighten/, 0]] },
+  { key: "lessons", stage: "lessons", subs: [["refile", /refiling/, 0], ["group", /./, 9]] },
+  { key: "finish", stage: "map", subs: [["order", /./, 1], ["send", /^$/, 1]] }
+];
 
-function bookStage(step) {
-  var m = (step || "").match(/^(\d)\/5 (\w+)/);
-  // Merge is P2's longest stretch and a different job from writing, so it gets its own words.
-  if (m) return { n: +m[1], key: m[2] === "P2" && /· merge/.test(step) ? "merge" : BOOK_STAGES[m[2]] || "start" };
-  if (/^sending/.test(step || "")) return { n: 5, key: "send" };
-  return { n: 1, key: "start" };
+// { step, sub, subs: [[key, state]], pct } for a running job's step text and counts.
+function bookProgress(j) {
+  var text = j.step || "", m = text.match(/^(\d)\/5 (\w+)(?: · (.*))?$/);
+  var step = 0, what = "";
+  if (m) { step = Math.max(0, Math.min(4, m[1] - 1)); what = m[3] || ""; }
+  else if (/^sending/.test(text)) { step = 4; what = "\u0000send"; }
+  var subs = BOOK_STEPS[step].subs, sub = -1;
+  if (what === "\u0000send") sub = subs.length - 1;
+  else if (m) for (var k = 0; k < subs.length; k++) if (subs[k][1].test(what)) { sub = k; break; }
+  var frac = j.total_units ? Math.min(1, (j.done_units || 0) / j.total_units) : 0;
+  var pct = 0;
+  BOOK_STEPS.forEach(function(st, i) {
+    st.subs.forEach(function(x, k) {
+      if (i < step || (i === step && k < sub)) pct += x[2];
+      else if (i === step && k === sub) pct += x[2] * frac;
+    });
+  });
+  var shown = [];
+  subs.forEach(function(x, k) {
+    var state = k < sub ? "done" : k === sub ? "cur" : "";
+    if (x[2] || state === "cur") shown.push([x[0], state]);
+  });
+  return { step: step, sub: sub, subs: shown, pct: Math.min(99, pct) };
+}
+
+function bookMinutes(sec) {
+  var n = Math.max(1, Math.round(sec / 60));
+  return n < 60 ? t("books.min", { n: n }) : t("books.hourMin", { h: Math.floor(n / 60), m: n % 60 });
+}
+
+// Time left from the pace so far: the run's share done against the time it took. Too early to
+// mean anything below 3%.
+function bookEta(pct, elapsed) {
+  if (pct < 3 || elapsed < 60) return t("books.etaWait");
+  var left = elapsed / (pct / 100) - elapsed;
+  return left < 90 ? t("books.etaSoon") : t("books.eta", { time: bookMinutes(left) });
+}
+
+// A step with no count yet (a new stretch) must not pull the bar back; per job, it only grows.
+var bookPctSeen = {};
+
+function renderBookRunning(j) {
+  var p = bookProgress(j);
+  var pct = Math.max(p.pct, bookPctSeen[j.id] || 0);
+  bookPctSeen[j.id] = pct;
+  var now = Date.now() / 1000;
+  var elapsed = j.started_at ? now - j.started_at : 0;
+  var times = [];
+  try { times = JSON.parse(j.step_started || "[]") || []; } catch (_) {}
+  // A finished step took until the next step began; a later step is its share of the whole run
+  // at the pace so far, once there is a pace to go by.
+  var total = pct >= 3 && elapsed >= 60 ? elapsed / (pct / 100) : 0;
+  function stepTime(i) {
+    if (i < p.step) {
+      var end = null;
+      for (var k = i + 1; k <= p.step && end === null; k++) if (times[k]) end = times[k];
+      return times[i] && end ? bookMinutes(end - times[i]) : t("books.stepDone");
+    }
+    if (i === p.step) return times[i] ? t("books.stepNowFor", { time: bookMinutes(now - times[i]) }) : t("books.stepNow");
+    var w = 0;
+    BOOK_STEPS[i].subs.forEach(function(x) { w += x[2]; });
+    return total ? t("books.stepGuess", { time: bookMinutes(total * w / 100) }) : "";
+  }
+  var steps = BOOK_STEPS.map(function(st, i) {
+    var cls = i < p.step ? "is-done" : i === p.step ? "is-current" : "";
+    var name = t("books.step." + st.key);
+    return '<li class="book-step ' + cls + '"' + (i === p.step ? ' aria-current="step"' : '') + '>' +
+      '<span class="book-step-dot" aria-hidden="true">' + (i < p.step ? '✓' : i + 1) + '</span>' +
+      '<span class="book-step-name">' + escHtml(name) + '</span>' +
+      '<span class="book-step-state">' + escHtml(stepTime(i)) + '</span></li>';
+  }).join("");
+  var chips = p.subs.map(function(x) {
+    var label = t("books.sub." + x[0]);
+    if (x[1] === "cur" && j.total_units) label += " " + t("books.units", { done: planNum(j.done_units || 0), total: planNum(j.total_units) });
+    if (x[1] === "done") label += " ✓";
+    return '<span class="book-sub' + (x[1] ? " is-" + x[1] : "") + '">' + escHtml(label) + '</span>';
+  }).join("");
+  var tail = [bookEta(pct, elapsed)];
+  if (elapsed >= 60) tail.push(t("books.elapsed", { time: bookMinutes(elapsed) }));
+  if (j.pages) tail.push(t("books.pages", { n: planNum(j.pages) }));
+  return '<ol class="book-steps" aria-label="' + escHtml(t("books.stepsLabel", { n: p.step + 1, name: t("books.step." + BOOK_STEPS[p.step].key) })) + '">' + steps + '</ol>' +
+    '<div class="book-subs">' + chips + '</div>' +
+    '<div class="plan-bar book-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+    '<div class="book-totals"><b>' + escHtml(t("books.pct", { n: Math.round(pct) })) + '</b><span>' + escHtml(tail.join(" · ")) + '</span></div>';
 }
 
 var booksPoll = null;
@@ -18751,12 +18879,7 @@ function renderBooks(jobs) {
     var meta = [], extra = "", action = "";
     var del = '<button class="btn btn-ghost btn-sm" data-book-delete="' + escHtml(j.id) + '">' + escHtml(t("books.delete")) + '</button>';
     if (j.status === "running") {
-      var st = bookStage(j.step);
-      meta.push(t("books.step", { n: st.n, stage: t("books.stage." + st.key) }));
-      if (j.total_units) meta.push(t("books.units", { done: planNum(j.done_units || 0), total: planNum(j.total_units) }));
-      if (j.pages) meta.push(t("books.pages", { n: planNum(j.pages) }));
-      var pct = j.total_units ? Math.min(100, Math.round((j.done_units || 0) / j.total_units * 100)) : 0;
-      extra = '<div class="plan-bar book-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>';
+      extra = renderBookRunning(j);
       action = '<button class="btn btn-ghost btn-sm" data-book-cancel="' + escHtml(j.id) + '">' + escHtml(t("books.stop")) + '</button>';
     } else if (j.status === "queued") {
       action = '<button class="btn btn-ghost btn-sm" data-book-cancel="' + escHtml(j.id) + '">' + escHtml(t("books.cancel")) + '</button>';

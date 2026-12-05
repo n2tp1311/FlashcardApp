@@ -6223,6 +6223,24 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .book-done .book-pill { background: var(--success-light); color: var(--success); }
 .book-failed .book-pill { background: var(--danger-light); color: var(--danger); }
 .book-bar { height: 6px; }
+.book-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.book-step { display: grid; gap: 4px; justify-items: center; text-align: center; position: relative; }
+.book-step::before { content: ""; position: absolute; top: 13px; left: -50%; width: 100%; height: 2px; background: var(--border); }
+.book-step:first-child::before { display: none; }
+.book-step.is-done::before, .book-step.is-current::before { background: var(--success); }
+.book-step-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 0.8125rem; font-weight: 700;
+  background: var(--surface2); color: var(--text3); border: 2px solid var(--border); position: relative; }
+.book-step.is-done .book-step-dot { background: var(--success-light); color: var(--success); border-color: var(--success); }
+.book-step.is-current .book-step-dot { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+.book-step-name { font-size: 0.8125rem; color: var(--text2); }
+.book-step.is-current .book-step-name { color: var(--text); font-weight: 600; }
+.book-step-state { font-size: 0.75rem; color: var(--text3); min-height: 1.2em; }
+.book-subs { display: flex; gap: 6px; flex-wrap: wrap; }
+.book-sub { padding: 2px 8px; border-radius: var(--radius-sm); font-size: 0.8125rem; background: var(--surface2); color: var(--text3); font-variant-numeric: tabular-nums; }
+.book-sub.is-done { background: var(--success-light); color: var(--success); }
+.book-sub.is-cur { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+.book-totals { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 0.875rem; color: var(--text2); font-variant-numeric: tabular-nums; }
+.book-totals b { color: var(--text); }
 .book-error { margin: 0; padding: 8px 10px; border-radius: var(--radius); font-size: 0.875rem; color: var(--danger);
   background: var(--danger-light); overflow-wrap: anywhere; }
 @media (max-width: 720px) { .books-top { grid-template-columns: 1fr; } }
