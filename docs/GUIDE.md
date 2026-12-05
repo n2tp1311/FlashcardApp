@@ -2511,7 +2511,8 @@ books waiting or running. The page has a drop box (or Choose a book), the pages 
 on My plan, and one row per book:
 - **Waiting**, with Cancel;
 - **Making cards**: "Step n/5" and the stage in plain words, read from the `n/5 <stage>`
-  prefix KnowledgeApp's workflow puts on each step (P1 reading, P2 definitions, clean,
+  prefix KnowledgeApp's workflow puts on each step (P1 reading, P2 definitions and then
+  merging duplicates, clean,
   lessons, map; "sending cards" after them), units done of total with a bar, and Stop;
 - **Done**: pages and date, with Open class;
 - **Failed**: pages returned and the error, with Try again while the book is still stored;
