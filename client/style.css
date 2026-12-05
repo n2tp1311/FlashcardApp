@@ -6238,7 +6238,9 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .book-step:first-child::before { display: none; }
 .book-step.is-done::before, .book-step.is-current::before { background: var(--success); }
 .book-step-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 0.8125rem; font-weight: 700;
-  background: var(--surface2); color: var(--text3); border: 2px solid var(--border); position: relative; }
+  background: var(--surface2); color: var(--text3); border: 2px solid var(--border); position: relative;
+  /* The next step's line starts at this dot's centre and comes later in the page, so it painted over the number. */
+  z-index: 1; }
 .book-step.is-done .book-step-dot { background: var(--success-light); color: var(--success); border-color: var(--success); }
 .book-step.is-current .book-step-dot { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
 .book-step-name { font-size: 0.8125rem; color: var(--text2); }

@@ -54,7 +54,13 @@ for (const lang of ["en", "vi"]) {
         renderBooksPages({ limit: 500, used: 320, remaining: 180, resetsAt: 1 });
         renderBooks(jobs);
         const rows = [...document.querySelectorAll(".book-row")];
+        // Every number sits above the line that joins it to the next step.
+        const covered = [...document.querySelectorAll(".book-step-dot")].filter((d) => {
+          const r = d.getBoundingClientRect();
+          return r.width && !d.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }).length;
         return {
+          covered,
           rows: rows.map((r) => ({
             name: r.querySelector(".book-name").textContent, pill: r.querySelector(".book-pill").textContent,
             meta: (r.querySelector(".book-meta") || {}).textContent || "",
@@ -101,6 +107,7 @@ for (const lang of ["en", "vi"]) {
         };
       }, { lang, jobs });
       const en = lang === "en";
+      assert.equal(out.covered, 0, "a step line drawn over a step number");
       assert.deepEqual(out.rows.map((r) => r.pill), en ? ["Waiting", "Making cards", "Done", "Failed", "Failed"] : ["Đang chờ", "Đang tạo thẻ", "Xong", "Lỗi", "Lỗi"]);
       assert.deepEqual(out.rows[0].buttons, [en ? "Cancel" : "Huỷ"]);
       assert.equal(out.rows[0].name, "AWS", "the chosen name, not the file's");
