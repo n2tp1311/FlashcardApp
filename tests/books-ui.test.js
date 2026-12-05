@@ -21,7 +21,7 @@ test.after(async () => { if (browser) await browser.close(); listener.close(); }
 
 const now = Math.floor(Date.now() / 1000);
 const jobs = [
-  { id: "kj_q", filename: "AWS.pdf", status: "queued", created_at: now },
+  { id: "kj_q", filename: "AWS.pdf", name: "AWS", language: "Vietnamese", notes: "Skip code.", status: "queued", created_at: now },
   // 47 minutes in, step 2 began after 7, merge 1,000 of 1,449: 7 + 8 + 41 x 0.69 = 43% of the run.
   { id: "kj_r", filename: "PMP Prep.epub", status: "running", step: "2/5 P2 · merge", done_units: 1000, total_units: 1449,
     pages: 240, pages_status: "reserved", created_at: now - 2900, started_at: now - 47 * 60,
@@ -48,7 +48,7 @@ for (const lang of ["en", "vi"]) {
     try {
       await page.goto(base + "/");
       await page.waitForFunction(() => typeof window.renderBooks === "function");
-      const out = await page.evaluate(({ lang, jobs }) => {
+      const out = await page.evaluate(async ({ lang, jobs }) => {
         applyLanguage(lang);
         showScreen("books");
         renderBooksPages({ limit: 500, used: 320, remaining: 180, resetsAt: 1 });
@@ -63,8 +63,29 @@ for (const lang of ["en", "vi"]) {
             subs: [...r.querySelectorAll(".book-sub")].map((s) => s.textContent),
             totals: (r.querySelector(".book-totals") || {}).textContent || "",
             buttons: [...r.querySelectorAll("button")].map((b) => b.textContent),
+            chips: [...r.querySelectorAll(".book-chip")].map((c) => c.textContent),
             error: (r.querySelector(".book-error") || {}).textContent || "",
           })),
+          confirm: await (async () => {
+            let sent = null;
+            store.uploadBook = (file, choice) => { sent = choice; return Promise.resolve({}); };
+            store.getBookJobs = () => Promise.resolve(jobs);
+            uploadBookFile(new File([new Uint8Array(2.5 * 1048576)], "Designing_Data (z-lib.org).epub"));
+            const form = document.getElementById("books-confirm");
+            const out = { drop: document.getElementById("books-drop").classList.contains("hidden"),
+              form: form.classList.contains("hidden"), name: document.getElementById("books-name").value,
+              language: document.getElementById("books-language").value, notes: document.getElementById("books-notes").value,
+              file: document.getElementById("books-confirm-file").textContent,
+              options: document.getElementById("books-language").options.length };
+            if (sent) throw new Error("sent before Make cards");
+            document.getElementById("books-name").value = "My DDIA";
+            document.getElementById("books-language").value = "English";
+            sendBookFile();
+            await new Promise((r) => setTimeout(r, 50));
+            out.sent = sent;
+            out.after = [document.getElementById("books-drop").classList.contains("hidden"), form.classList.contains("hidden")];
+            return out;
+          })(),
           injected: !!document.querySelector(".book-name b"),
           badge: document.getElementById("sidebar-books-badge").textContent,
           left: document.getElementById("books-left-num").textContent,
@@ -82,6 +103,14 @@ for (const lang of ["en", "vi"]) {
       const en = lang === "en";
       assert.deepEqual(out.rows.map((r) => r.pill), en ? ["Waiting", "Making cards", "Done", "Failed", "Failed"] : ["Đang chờ", "Đang tạo thẻ", "Xong", "Lỗi", "Lỗi"]);
       assert.deepEqual(out.rows[0].buttons, [en ? "Cancel" : "Huỷ"]);
+      assert.equal(out.rows[0].name, "AWS", "the chosen name, not the file's");
+      assert.deepEqual(out.rows[0].chips, en ? ["Vietnamese", "Notes"] : ["Tiếng Việt", "Có ghi chú"]);
+      assert.deepEqual(out.rows[2].chips, [], "no chips for a book with neither");
+      assert.deepEqual(out.confirm, {
+        drop: true, form: false, name: "Designing Data", language: "Vietnamese", notes: "Skip code.",
+        file: en ? "Designing_Data (z-lib.org).epub · 2.5 MB" : "Designing_Data (z-lib.org).epub · 2,5 MB",
+        options: 9, sent: { name: "My DDIA", language: "English", notes: "Skip code." }, after: [false, true],
+      }, "the last book's language and notes come back; nothing is sent until Make cards");
       assert.deepEqual(out.rows[1].steps, en
         ? [["is-done", "7 min"], ["is-current", "running · 40 min"], ["", "~36 min"], ["", "~10 min"], ["", "~2 min"]]
         : [["is-done", "7 phút"], ["is-current", "đang chạy · 40 phút"], ["", "~36 phút"], ["", "~10 phút"], ["", "~2 phút"]]);

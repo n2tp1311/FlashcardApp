@@ -2827,6 +2827,22 @@ Object.assign(TRANSLATIONS.en, {
   "books.dropTypes": "PDF, EPUB, DOCX, TXT, MD · up to 100 MB",
   "books.choose": "Choose a book",
   "books.uploading": "Uploading {name}…",
+  "books.name": "Book name",
+  "books.language": "Card language",
+  "books.notes": "Notes (optional)",
+  "books.notesHint": "e.g. skip the code listings; keep English terms in brackets",
+  "books.make": "Make cards",
+  "books.hasNotes": "Notes",
+  "books.badLanguage": "Choose a language from the list.",
+  "books.lang.same": "Same as the book",
+  "books.lang.Vietnamese": "Vietnamese",
+  "books.lang.English": "English",
+  "books.lang.Japanese": "Japanese",
+  "books.lang.Chinese": "Chinese",
+  "books.lang.Korean": "Korean",
+  "books.lang.French": "French",
+  "books.lang.Spanish": "Spanish",
+  "books.lang.German": "German",
   "books.pagesNote": "Pages are taken only once a book's cards are made. A book that fails gives its pages back.",
   "books.empty": "No books yet. Each book you add becomes a class of cards.",
   "books.loadFailed": "Couldn't load your books: {message}",
@@ -2883,6 +2899,22 @@ Object.assign(TRANSLATIONS.vi, {
   "books.dropTypes": "PDF, EPUB, DOCX, TXT, MD · tối đa 100 MB",
   "books.choose": "Chọn sách",
   "books.uploading": "Đang tải lên {name}…",
+  "books.name": "Tên sách",
+  "books.language": "Ngôn ngữ thẻ",
+  "books.notes": "Ghi chú (tuỳ chọn)",
+  "books.notesHint": "VD: bỏ qua phần code mẫu; giữ thuật ngữ tiếng Anh trong ngoặc",
+  "books.make": "Tạo thẻ",
+  "books.hasNotes": "Có ghi chú",
+  "books.badLanguage": "Hãy chọn một ngôn ngữ trong danh sách.",
+  "books.lang.same": "Giống ngôn ngữ của sách",
+  "books.lang.Vietnamese": "Tiếng Việt",
+  "books.lang.English": "Tiếng Anh",
+  "books.lang.Japanese": "Tiếng Nhật",
+  "books.lang.Chinese": "Tiếng Trung",
+  "books.lang.Korean": "Tiếng Hàn",
+  "books.lang.French": "Tiếng Pháp",
+  "books.lang.Spanish": "Tiếng Tây Ban Nha",
+  "books.lang.German": "Tiếng Đức",
   "books.pagesNote": "Trang chỉ bị trừ khi thẻ đã tạo xong. Sách lỗi được hoàn trang.",
   "books.empty": "Chưa có sách nào. Mỗi sách bạn thêm sẽ thành một lớp thẻ.",
   "books.loadFailed": "Không tải được danh sách sách: {message}",
@@ -17067,8 +17099,10 @@ var SQLiteAdapter = (function() {
     retryBookJob: function(id) { return req("POST", "/knowledge/jobs/" + encodeURIComponent(id) + "/retry"); },
     deleteBookJob: function(id) { return req("DELETE", "/knowledge/jobs/" + encodeURIComponent(id)); },
     // Multipart, so not through req(), which sends JSON.
-    uploadBook: function(file) {
+    uploadBook: function(file, choice) {
       var form = new FormData();
+      // Before the file: multer fills req.body only with the fields sent ahead of it.
+      ["name", "language", "notes"].forEach(function(k) { if (choice && choice[k]) form.append(k, choice[k]); });
       form.append("book", file);
       return fetch(BASE + "/knowledge/jobs", { method: "POST", credentials: "same-origin", body: form })
         .catch(function() { throw new Error(t("common.networkError")); })
@@ -17076,7 +17110,7 @@ var SQLiteAdapter = (function() {
           return r.json().catch(function() { return {}; }).then(function(data) {
             if (r.ok) return data;
             var key = r.status === 413 ? "books.tooBig" : data.code === "bad_type" ? "books.badType"
-              : data.code === "too_many_jobs" ? "books.tooMany" : null;
+              : data.code === "too_many_jobs" ? "books.tooMany" : data.code === "bad_language" ? "books.badLanguage" : null;
             var err = new Error(key ? t(key) : serverError(data, t("error.requestFailed", { status: r.status })));
             err.status = r.status;
             throw err;
@@ -18873,6 +18907,7 @@ function renderBooksPages(p) {
 }
 
 function renderBooks(jobs) {
+  bookLastJob = jobs[0] || null;
   setBooksBadge(booksActive(jobs));
   document.getElementById("books-empty").classList.toggle("hidden", jobs.length > 0);
   document.getElementById("books-list").innerHTML = jobs.map(function(j) {
@@ -18899,8 +18934,10 @@ function renderBooks(jobs) {
       action = del;
     }
     return '<div class="book-row book-' + escHtml(j.status) + '"><div class="book-main">' +
-      '<div class="book-head"><b class="book-name">' + escHtml(j.filename) + '</b>' +
-      '<span class="book-pill">' + escHtml(t("books.status." + j.status)) + '</span></div>' +
+      '<div class="book-head"><b class="book-name">' + escHtml(j.name || j.filename) + '</b>' +
+      '<span class="book-pill">' + escHtml(t("books.status." + j.status)) + '</span>' +
+      (j.language ? '<span class="book-chip">' + escHtml(t("books.lang." + j.language)) + '</span>' : '') +
+      (j.notes ? '<span class="book-chip" title="' + escHtml(j.notes) + '">' + escHtml(t("books.hasNotes")) + '</span>' : '') + '</div>' +
       (meta.length ? '<div class="book-meta">' + escHtml(meta.join(" · ")) + '</div>' : '') + extra +
       '</div><div class="book-actions">' + action + '</div></div>';
   }).join("");
@@ -18913,16 +18950,53 @@ function bookActionFailed(err) {
   loadBooks();
 }
 
+var BOOK_LANGUAGES = ["Vietnamese", "English", "Japanese", "Chinese", "Korean", "French", "Spanish", "German"];
+var bookFile = null, bookLastJob = null;
+
+// Mirrors nameFromFile in server/lib/knowledgeJobs.js: "Data_Book (z-lib.org).pdf" -> "Data Book".
+function bookNameFromFile(name) {
+  return String(name || "").replace(/\.[a-z0-9]{1,5}$/i, "").replace(/\s*\([^)]*lib[^)]*\)/gi, "")
+    .replace(/_+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+}
+
+function showBookConfirm(show) {
+  document.getElementById("books-drop").classList.toggle("hidden", show);
+  document.getElementById("books-confirm").classList.toggle("hidden", !show);
+  if (!show) bookFile = null;
+}
+
+// A chosen book waits here for its name, language and notes; nothing is sent until Make cards.
+// The language and notes start as the last book's, since a reader usually wants the same again.
 function uploadBookFile(file) {
   if (!file) return;
-  var title = document.getElementById("books-drop-title");
-  var box = document.getElementById("books-error");
-  box.classList.add("hidden");
-  title.textContent = t("books.uploading", { name: file.name });
-  store.uploadBook(file).then(loadBooks).catch(function(err) {
+  bookFile = file;
+  document.getElementById("books-error").classList.add("hidden");
+  document.getElementById("books-confirm-file").textContent =
+    file.name + " · " + (file.size / 1048576).toLocaleString(appLocale(), { maximumFractionDigits: 1 }) + " MB";
+  document.getElementById("books-name").value = bookNameFromFile(file.name);
+  var sel = document.getElementById("books-language");
+  sel.innerHTML = [""].concat(BOOK_LANGUAGES).map(function(l) {
+    return '<option value="' + l + '">' + escHtml(t(l ? "books.lang." + l : "books.lang.same")) + '</option>';
+  }).join("");
+  sel.value = (bookLastJob && bookLastJob.language) || "";
+  document.getElementById("books-notes").value = (bookLastJob && bookLastJob.notes) || "";
+  showBookConfirm(true);
+  document.getElementById("books-name").focus();
+}
+
+function sendBookFile() {
+  var box = document.getElementById("books-error"), go = document.getElementById("books-confirm-go");
+  if (!bookFile) return;
+  go.disabled = true;
+  go.textContent = t("books.uploading", { name: "" }).replace(/\s+…$/, "…");
+  store.uploadBook(bookFile, {
+    name: document.getElementById("books-name").value.trim(),
+    language: document.getElementById("books-language").value,
+    notes: document.getElementById("books-notes").value.trim()
+  }).then(function() { showBookConfirm(false); return loadBooks(); }).catch(function(err) {
     box.querySelector("p").textContent = err.message;
     box.classList.remove("hidden");
-  }).then(function() { title.textContent = t("books.dropTitle"); });
+  }).then(function() { go.disabled = false; go.textContent = t("books.make"); });
 }
 
 var adminState = { users: [], tiers: [], search: "", status: "all", searchTimer: null, editing: null };
@@ -19245,6 +19319,8 @@ if (IS_SERVER) {
     drop.classList.remove("is-over");
     uploadBookFile(e.dataTransfer.files[0]);
   });
+  document.getElementById("books-confirm").addEventListener("submit", function(e) { e.preventDefault(); sendBookFile(); });
+  document.getElementById("books-confirm-cancel").addEventListener("click", function() { showBookConfirm(false); });
   document.getElementById("books-list").addEventListener("click", function(e) {
     var c = e.target.closest("[data-book-cancel]");
     if (c) { c.disabled = true; store.cancelBookJob(c.getAttribute("data-book-cancel")).then(loadBooks, loadBooks); return; }

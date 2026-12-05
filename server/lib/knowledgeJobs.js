@@ -17,15 +17,45 @@ const STATUSES = ["queued", "running", "done", "failed", "cancelled"];
 
 const now = () => Math.floor(Date.now() / 1000);
 const PUBLIC = "id, filename, size, status, step, done_units, total_units, cost_usd, error, class_id, " +
-  "attempts, created_at, started_at, finished_at, step_started";
+  "attempts, created_at, started_at, finished_at, step_started, name, language, notes";
 
-function create(db, userId, { filename, file, size }, at = now()) {
+// KnowledgeApp writes "Write cards in {language}" into its prompts, so only these names go through.
+const LANGUAGES = ["Vietnamese", "English", "Japanese", "Chinese", "Korean", "French", "Spanish", "German"];
+const NAME_MAX = 120;
+const NOTES_MAX = 500;
+
+const clean = (s, max, keepLines) => String(s || "").replace(keepLines ? /[\u0000-\u0009\u000b-\u001f\u007f]/g : /[\u0000-\u001f\u007f]/g, " ")
+  .replace(keepLines ? /[ \t]+/g : /\s+/g, " ").trim().slice(0, max);
+
+// "Data_Science (z-lib.org).pdf" -> "Data Science": the extension, underscores and download-site tags go.
+function nameFromFile(filename) {
+  const stem = String(filename || "").replace(/\.[a-z0-9]{1,5}$/i, "");
+  return clean(stem.replace(/\s*\([^)]*lib[^)]*\)/gi, "").replace(/_+/g, " "), NAME_MAX) || "Book";
+}
+
+// KnowledgeApp refuses to send a book into a class of the same name it never made, so a name
+// already used by one of the user's classes or waiting books gets " (2)", " (3)", ...
+function uniqueName(db, userId, name) {
+  const key = (s) => s.trim().toLowerCase();
+  const taken = new Set(db.prepare("SELECT name FROM classes WHERE user_id = ? UNION ALL " +
+    "SELECT name FROM knowledge_jobs WHERE user_id = ? AND status IN ('queued','running') AND name IS NOT NULL")
+    .all(userId, userId).map((r) => key(r.name)));
+  let out = name;
+  for (let n = 2; taken.has(key(out)); n++) out = name.slice(0, NAME_MAX - 6) + " (" + n + ")";
+  return out;
+}
+
+function create(db, userId, { filename, file, size, name, language, notes }, at = now()) {
+  language = String(language || "");
+  if (language && !LANGUAGES.includes(language)) return { ok: false, code: "bad_language" };
   const waiting = db.prepare("SELECT COUNT(*) AS n FROM knowledge_jobs WHERE user_id = ? AND status IN ('queued','running')")
     .get(userId).n;
   if (waiting >= MAX_WAITING) return { ok: false, code: "too_many_jobs", limit: MAX_WAITING };
   const id = "kj_" + crypto.randomBytes(9).toString("base64url");
-  db.prepare("INSERT INTO knowledge_jobs (id, user_id, filename, file, size, status, created_at) VALUES (?, ?, ?, ?, ?, 'queued', ?)")
-    .run(id, userId, filename, file, size, at);
+  const title = uniqueName(db, userId, clean(name, NAME_MAX) || nameFromFile(filename));
+  db.prepare("INSERT INTO knowledge_jobs (id, user_id, filename, file, size, status, created_at, name, language, notes) " +
+    "VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)")
+    .run(id, userId, filename, file, size, at, title, language || null, clean(notes, NOTES_MAX, true) || null);
   return { ok: true, job: get(db, userId, id) };
 }
 
@@ -97,7 +127,7 @@ function claim(db, at = now()) {
   return db.transaction(() => {
     expire(db, at);
     const row = db.prepare(
-      "SELECT j.id, j.user_id, j.filename, j.size, j.attempts FROM knowledge_jobs j JOIN users u ON u.id = j.user_id " +
+      "SELECT j.id, j.user_id, j.filename, j.size, j.attempts, j.name, j.language, j.notes FROM knowledge_jobs j JOIN users u ON u.id = j.user_id " +
       "WHERE j.status = 'queued' AND u.suspended_at IS NULL AND NOT EXISTS (" +
       "  SELECT 1 FROM knowledge_jobs r WHERE r.user_id = j.user_id AND r.status = 'running') " +
       "ORDER BY j.created_at, j.id LIMIT 1").get();
@@ -107,6 +137,7 @@ function claim(db, at = now()) {
       "started_at = COALESCE(started_at, ?) WHERE id = ?").run(lease, at + LEASE, at, row.id);
     return {
       job: { id: row.id, userId: row.user_id, filename: row.filename, size: row.size, attempt: row.attempts + 1,
+        name: row.name || nameFromFile(row.filename), language: row.language || "", notes: row.notes || "",
         lease, leaseUntil: at + LEASE },
     };
   })();
@@ -163,5 +194,5 @@ function finish(db, id, lease, { ok, error, costUsd, classId }, at = now()) {
   return { ok: true, file: ok ? job.file : null };
 }
 
-module.exports = { LEASE, MAX_ATTEMPTS, MAX_WAITING, STATUSES, create, get, list, cancel, retry, remove, claim, held, heldByLease,
+module.exports = { LEASE, MAX_ATTEMPTS, MAX_WAITING, STATUSES, LANGUAGES, nameFromFile, create, get, list, cancel, retry, remove, claim, held, heldByLease,
   progress, finish };

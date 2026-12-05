@@ -90,9 +90,11 @@ user.post("/", enabled, requireAuth, uploadLimiter, (req, res) => {
       return res.status(400).json({ error: "The file is not a real " + ext.slice(1).toUpperCase(), code: "bad_type" });
     }
     const r = jobs.create(db, req.session.userId,
-      { filename: displayName(req.file.originalname), file: req.file.filename, size: req.file.size });
+      { filename: displayName(req.file.originalname), file: req.file.filename, size: req.file.size,
+        name: req.body.name, language: req.body.language, notes: req.body.notes });
     if (!r.ok) {
       remove(req.file.filename);
+      if (r.code === "bad_language") return res.status(400).json({ error: "Choose a language from the list", code: r.code });
       return res.status(409).json({ error: "Wait for your books in the queue to finish", ...r });
     }
     res.status(201).json(r.job);
