@@ -6214,6 +6214,7 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .books-list { display: grid; gap: 8px; }
 .book-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .book-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.book-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .book-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .book-name { overflow-wrap: anywhere; }
 .book-meta { color: var(--text2); font-size: 0.875rem; font-variant-numeric: tabular-nums; }

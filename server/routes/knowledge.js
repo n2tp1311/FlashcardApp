@@ -1,7 +1,7 @@
 "use strict";
 
 // Books into cards on the server (lib/knowledgeJobs.js). `user` is mounted under the session:
-// upload a book, list your jobs, cancel one. `worker` is mounted before it and answers only
+// upload a book, list your jobs, cancel, retry or delete one. `worker` is mounted before it and answers only
 // PAGES_WORKER_TOKEN: claim the next job, fetch its file, report progress, finish. Pages are
 // reserved, committed and refunded through /api/pages as before, by the worker, which counts
 // them. Without PAGES_WORKER_TOKEN nothing would ever run a job, so both are a 404.
@@ -68,8 +68,12 @@ const upload = multer({
 const user = express.Router();
 const uploadLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: "Too many uploads. Try again later.", keyFn: byUser });
 
+const stored = (name) => !!name && fs.existsSync(path.join(DIR, path.basename(name)));
+
+// A failed job can be retried while its file is here; jobs that failed before failed files
+// were kept cannot.
 user.get("/", enabled, requireAuth, (req, res) => {
-  res.json(jobs.list(db, req.session.userId));
+  res.json(jobs.list(db, req.session.userId).map(({ file, ...j }) => ({ ...j, retryable: j.status === "failed" && stored(file) })));
 });
 
 user.post("/", enabled, requireAuth, uploadLimiter, (req, res) => {
@@ -101,6 +105,21 @@ user.get("/:id", enabled, requireAuth, (req, res) => {
   res.json(job);
 });
 
+user.post("/:id/retry", enabled, requireAuth, (req, res) => {
+  const job = db.prepare("SELECT file FROM knowledge_jobs WHERE id = ? AND user_id = ?").get(req.params.id, req.session.userId);
+  if (job && !stored(job.file)) return res.status(409).json({ error: "The book is no longer stored; upload it again", code: "file_gone" });
+  const r = jobs.retry(db, req.session.userId, req.params.id);
+  if (!r.ok) return res.status(r.code === "not_found" ? 404 : 409).json({ error: r.code, ...r });
+  res.json(jobs.get(db, req.session.userId, req.params.id));
+});
+
+user.delete("/:id", enabled, requireAuth, (req, res) => {
+  const r = jobs.remove(db, req.session.userId, req.params.id);
+  if (!r.ok) return res.status(r.code === "not_found" ? 404 : 409).json({ error: r.code, code: r.code });
+  remove(r.file);
+  res.status(204).end();
+});
+
 user.post("/:id/cancel", enabled, requireAuth, (req, res) => {
   const r = jobs.cancel(db, req.session.userId, req.params.id);
   if (!r.ok) return res.status(r.code === "not_found" ? 404 : 409).json({ error: r.code, code: r.code });
@@ -112,9 +131,7 @@ const worker = express.Router();
 worker.use(requireWorker);
 
 worker.post("/claim", (req, res) => {
-  const { job, failedFiles } = jobs.claim(db);
-  failedFiles.forEach(remove);
-  res.json({ job });
+  res.json({ job: jobs.claim(db).job });
 });
 
 const lease = (req) => req.get("x-knowledge-lease");

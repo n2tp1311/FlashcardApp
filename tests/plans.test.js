@@ -120,6 +120,14 @@ test("a job is reserved once, refused when too big, and a forgotten reservation 
   plans.settle(db, "job-d", "refunded", t0 + 60);
   // job-a's 300 still count at this time, job-c's 100 too; job-d's 100 came back.
   assert.equal(plans.status(db, u, t0 + 70).remaining, 100, "a refund gives the pages back");
+
+  // job-d retried: reserved again on its own row, so the retry is not free.
+  assert.deepEqual(plans.reserve(db, u, "job-d", 100, { at: t0 + 80 }), { ok: true, status: "reserved", pages: 100 });
+  assert.equal(plans.status(db, u, t0 + 90).remaining, 0);
+  assert.equal(plans.reserve(db, u, "job-d", 100, { at: t0 + 90 }).again, true);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM page_ledger WHERE job_id = 'job-d'").get().n, 1);
+  plans.settle(db, "job-d", "refunded", t0 + 95);
+  assert.equal(plans.reserve(db, u, "job-d", 300, { at: t0 + 96 }).code, "not_enough_pages");
 });
 
 // ── Routes ────────────────────────────────────────────────────────────────────

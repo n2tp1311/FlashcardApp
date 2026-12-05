@@ -68,10 +68,18 @@ test("a lapsed lease goes back to the queue and keeps its progress; the third la
   assert.equal(third.attempt, 3);
   const r = jobs.claim(db, t + 4 * jobs.LEASE);
   assert.equal(r.job, null);
-  assert.equal(r.failedFiles.length, 1);
   const failed = jobs.get(db, u, j.id);
   assert.equal(failed.status, "failed");
   assert.match(failed.error, /3 times/);
+
+  // Retried, it is queued again under the same id, from a clean slate.
+  assert.equal(jobs.retry(db, user(), j.id).code, "not_found", "another user's job is not found");
+  assert.ok(jobs.retry(db, u, j.id).ok);
+  const again = jobs.get(db, u, j.id);
+  assert.deepEqual([again.status, again.error, again.attempts, again.done_units], ["queued", null, 0, null]);
+  assert.equal(jobs.retry(db, u, j.id).code, "not_failed");
+  assert.equal(jobs.remove(db, u, j.id).code, "still_queued", "a waiting book is cancelled, not deleted");
+  assert.equal(jobs.claim(db, t + 5 * jobs.LEASE).job.attempt, 1);
 });
 
 test("cancel stops a running job's reports; at most five books wait; a suspended user's books wait", () => {
@@ -185,6 +193,42 @@ test("a book goes from upload to claim, file, progress, the user's cards and don
   assert.equal(list[0].status, "done");
   assert.deepEqual([list[0].pages, list[0].pages_status], [42, "committed"], "the list says what the book cost");
   assert.equal(list[0].class_id, "c9");
+  assert.equal(list[0].retryable, false);
+  assert.equal(list[0].file, undefined, "the stored file name never leaves the server");
+});
+
+test("a failed book keeps its file, so it can be retried; deleting it removes the file", async () => {
+  process.env.PAGES_WORKER_TOKEN = "worker-secret";
+  clear();
+  const u = user();
+  const up = await call("POST", "/api/knowledge/jobs", { user: u, form: bookForm("b.md", "# B") });
+  const { job } = (await call("POST", "/api/knowledge/worker/claim", { token: "worker-secret" })).body;
+  assert.equal(job.id, up.body.id);
+  await call("POST", "/api/knowledge/worker/jobs/" + job.id + "/done",
+    { token: "worker-secret", lease: job.lease, body: { ok: false, error: "gateway down" } });
+  assert.equal(fs.readdirSync(dir).length, 1, "a failed book's file is kept");
+  assert.equal((await call("GET", "/api/knowledge/jobs", { user: u })).body[0].retryable, true);
+
+  assert.equal((await call("POST", "/api/knowledge/jobs/" + job.id + "/retry", { user: user() })).status, 404);
+  const r = await call("POST", "/api/knowledge/jobs/" + job.id + "/retry", { user: u });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.status, "queued");
+  assert.equal((await call("DELETE", "/api/knowledge/jobs/" + job.id, { user: u })).status, 409, "a waiting book is not deleted");
+  const second = (await call("POST", "/api/knowledge/worker/claim", { token: "worker-secret" })).body.job;
+  assert.equal(second.id, job.id, "the retry is the same job, so KnowledgeApp continues it");
+  await call("POST", "/api/knowledge/worker/jobs/" + job.id + "/done",
+    { token: "worker-secret", lease: second.lease, body: { ok: false, error: "again" } });
+
+  assert.equal((await call("DELETE", "/api/knowledge/jobs/" + job.id, { user: user() })).status, 404);
+  assert.equal((await call("DELETE", "/api/knowledge/jobs/" + job.id, { user: u })).status, 204);
+  assert.equal(fs.readdirSync(dir).length, 0);
+  assert.deepEqual((await call("GET", "/api/knowledge/jobs", { user: u })).body, []);
+
+  // A failed job whose file is gone (failed before files were kept) cannot be retried.
+  const old = jobs.create(db, u, { filename: "old.pdf", file: "gone.pdf", size: 1 }).job;
+  db.prepare("UPDATE knowledge_jobs SET status = 'failed' WHERE id = ?").run(old.id);
+  assert.equal((await call("GET", "/api/knowledge/jobs", { user: u })).body[0].retryable, false);
+  assert.equal((await call("POST", "/api/knowledge/jobs/" + old.id + "/retry", { user: u })).body.code, "file_gone");
 });
 
 test("the user cancels a queued book and its file goes", async () => {

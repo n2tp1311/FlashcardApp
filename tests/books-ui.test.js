@@ -27,7 +27,8 @@ const jobs = [
   { id: "kj_d", filename: "Notes.md", status: "done", class_id: "cls9", pages: 12, pages_status: "committed",
     created_at: now - 3600, finished_at: now - 1800 },
   { id: "kj_f", filename: "<b>Bad</b>.pdf", status: "failed", error: "The gateway is down", pages: 80,
-    pages_status: "refunded", created_at: now - 7200, finished_at: now - 7000 },
+    pages_status: "refunded", created_at: now - 7200, finished_at: now - 7000, retryable: true },
+  { id: "kj_o", filename: "Old.pdf", status: "failed", error: "x", created_at: now - 9000, finished_at: now - 9000, retryable: false },
 ];
 
 test("every books string exists in both languages", () => {
@@ -69,11 +70,13 @@ for (const lang of ["en", "vi"]) {
         };
       }, { lang, jobs });
       const en = lang === "en";
-      assert.deepEqual(out.rows.map((r) => r.pill), en ? ["Waiting", "Making cards", "Done", "Failed"] : ["Đang chờ", "Đang tạo thẻ", "Xong", "Lỗi"]);
+      assert.deepEqual(out.rows.map((r) => r.pill), en ? ["Waiting", "Making cards", "Done", "Failed", "Failed"] : ["Đang chờ", "Đang tạo thẻ", "Xong", "Lỗi", "Lỗi"]);
       assert.deepEqual(out.rows[0].buttons, [en ? "Cancel" : "Huỷ"]);
       assert.match(out.rows[1].meta, en ? /^Step 2\/5 · writing definitions · 30\/120 · 240 pages$/ : /^Bước 2\/5 · viết định nghĩa · 30\/120 · 240 trang$/);
       assert.deepEqual(out.rows[1].buttons, [en ? "Stop" : "Dừng"]);
-      assert.deepEqual(out.rows[2].buttons, [en ? "Open class" : "Mở lớp"]);
+      assert.deepEqual(out.rows[2].buttons, en ? ["Open class", "Delete"] : ["Mở lớp", "Xoá"]);
+      assert.deepEqual(out.rows[3].buttons, en ? ["Try again", "Delete"] : ["Thử lại", "Xoá"]);
+      assert.deepEqual(out.rows[4].buttons, [en ? "Delete" : "Xoá"], "a book no longer stored cannot be retried");
       assert.match(out.rows[3].meta, en ? /80 pages returned/ : /Đã hoàn 80 trang/);
       assert.equal(out.rows[3].error, "The gateway is down");
       assert.equal(out.rows[3].name, "<b>Bad</b>.pdf");

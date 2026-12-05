@@ -2852,6 +2852,8 @@ Object.assign(TRANSLATIONS.en, {
   "books.cancel": "Cancel",
   "books.stop": "Stop",
   "books.openClass": "Open class",
+  "books.retry": "Try again",
+  "books.delete": "Delete",
 });
 Object.assign(TRANSLATIONS.vi, {
   "books.nav": "Sách của tôi",
@@ -2885,6 +2887,8 @@ Object.assign(TRANSLATIONS.vi, {
   "books.cancel": "Huỷ",
   "books.stop": "Dừng",
   "books.openClass": "Mở lớp",
+  "books.retry": "Thử lại",
+  "books.delete": "Xoá",
 });
 
 // My plan and Admin (server mode). Plan names stay in English in both languages.
@@ -17018,6 +17022,8 @@ var SQLiteAdapter = (function() {
     getPlan: function() { return req("GET", "/plan"); },
     getBookJobs: function() { return req("GET", "/knowledge/jobs"); },
     cancelBookJob: function(id) { return req("POST", "/knowledge/jobs/" + encodeURIComponent(id) + "/cancel"); },
+    retryBookJob: function(id) { return req("POST", "/knowledge/jobs/" + encodeURIComponent(id) + "/retry"); },
+    deleteBookJob: function(id) { return req("DELETE", "/knowledge/jobs/" + encodeURIComponent(id)); },
     // Multipart, so not through req(), which sends JSON.
     uploadBook: function(file) {
       var form = new FormData();
@@ -18740,6 +18746,7 @@ function renderBooks(jobs) {
   document.getElementById("books-empty").classList.toggle("hidden", jobs.length > 0);
   document.getElementById("books-list").innerHTML = jobs.map(function(j) {
     var meta = [], extra = "", action = "";
+    var del = '<button class="btn btn-ghost btn-sm" data-book-delete="' + escHtml(j.id) + '">' + escHtml(t("books.delete")) + '</button>';
     if (j.status === "running") {
       var st = bookStage(j.step);
       meta.push(t("books.step", { n: st.n, stage: t("books.stage." + st.key) }));
@@ -18754,19 +18761,30 @@ function renderBooks(jobs) {
       if (j.pages) meta.push(t("books.pages", { n: planNum(j.pages) }));
       meta.push(planDate(j.finished_at));
       if (j.class_id) action = '<button class="btn btn-outline btn-sm" data-book-class="' + escHtml(j.class_id) + '">' + escHtml(t("books.openClass")) + '</button>';
+      action += del;
     } else if (j.status === "failed") {
       if (j.pages && j.pages_status === "refunded") meta.push(t("books.refunded", { n: planNum(j.pages) }));
       meta.push(planDate(j.finished_at));
       if (j.error) extra = '<p class="book-error">' + escHtml(j.error) + '</p>';
+      if (j.retryable) action = '<button class="btn btn-outline btn-sm" data-book-retry="' + escHtml(j.id) + '">' + escHtml(t("books.retry")) + '</button>';
+      action += del;
     } else {
       meta.push(planDate(j.finished_at || j.created_at));
+      action = del;
     }
     return '<div class="book-row book-' + escHtml(j.status) + '"><div class="book-main">' +
       '<div class="book-head"><b class="book-name">' + escHtml(j.filename) + '</b>' +
       '<span class="book-pill">' + escHtml(t("books.status." + j.status)) + '</span></div>' +
       (meta.length ? '<div class="book-meta">' + escHtml(meta.join(" · ")) + '</div>' : '') + extra +
-      '</div>' + action + '</div>';
+      '</div><div class="book-actions">' + action + '</div></div>';
   }).join("");
+}
+
+function bookActionFailed(err) {
+  var box = document.getElementById("books-error");
+  box.querySelector("p").textContent = err.message;
+  box.classList.remove("hidden");
+  loadBooks();
 }
 
 function uploadBookFile(file) {
@@ -19104,6 +19122,10 @@ if (IS_SERVER) {
   document.getElementById("books-list").addEventListener("click", function(e) {
     var c = e.target.closest("[data-book-cancel]");
     if (c) { c.disabled = true; store.cancelBookJob(c.getAttribute("data-book-cancel")).then(loadBooks, loadBooks); return; }
+    var r = e.target.closest("[data-book-retry]");
+    if (r) { r.disabled = true; store.retryBookJob(r.getAttribute("data-book-retry")).then(loadBooks, bookActionFailed); return; }
+    var d = e.target.closest("[data-book-delete]");
+    if (d) { d.disabled = true; store.deleteBookJob(d.getAttribute("data-book-delete")).then(loadBooks, bookActionFailed); return; }
     var o = e.target.closest("[data-book-class]");
     if (o) openClass(o.getAttribute("data-book-class"));
   });

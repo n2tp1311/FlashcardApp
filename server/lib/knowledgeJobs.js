@@ -35,9 +35,10 @@ function get(db, userId, id) {
 
 // pages and pages_status come from the page ledger, where the worker reserves them under the
 // job's id once it has counted the book.
+// `file` is for the route to check and drop; it never reaches the user.
 function list(db, userId, limit = 50) {
   const cols = PUBLIC.split(", ").map((c) => "j." + c).join(", ");
-  return db.prepare(`SELECT ${cols}, l.pages, l.status AS pages_status FROM knowledge_jobs j ` +
+  return db.prepare(`SELECT ${cols}, j.file, l.pages, l.status AS pages_status FROM knowledge_jobs j ` +
     "LEFT JOIN page_ledger l ON l.job_id = j.id WHERE j.user_id = ? ORDER BY j.created_at DESC, j.id DESC LIMIT ?")
     .all(userId, limit);
 }
@@ -53,41 +54,60 @@ function cancel(db, userId, id, at = now()) {
   return { ok: true, file: row.file };
 }
 
-// Jobs whose lease ran out go back to the queue, or fail after MAX_ATTEMPTS claims. Returns
-// the files of the failed ones.
+// Jobs whose lease ran out go back to the queue, or fail after MAX_ATTEMPTS claims. A failed
+// job keeps its file, so the user can retry it.
 function expire(db, at) {
-  const stale = db.prepare("SELECT id, attempts, file FROM knowledge_jobs WHERE status = 'running' AND lease_until <= ?").all(at);
-  const failed = [];
+  const stale = db.prepare("SELECT id, attempts FROM knowledge_jobs WHERE status = 'running' AND lease_until <= ?").all(at);
   for (const j of stale) {
     if (j.attempts >= MAX_ATTEMPTS) {
       db.prepare("UPDATE knowledge_jobs SET status = 'failed', error = 'The worker stopped responding ' || ? || ' times', " +
         "lease = NULL, lease_until = NULL, finished_at = ? WHERE id = ?").run(String(j.attempts), at, j.id);
-      failed.push(j.file);
     } else {
       db.prepare("UPDATE knowledge_jobs SET status = 'queued', lease = NULL, lease_until = NULL WHERE id = ?").run(j.id);
     }
   }
-  return failed;
+}
+
+// A failed job back in the queue under the same id: KnowledgeApp continues the book where it
+// stopped, and the worker reserves its pages again. Counts against MAX_WAITING like an upload.
+function retry(db, userId, id) {
+  const row = db.prepare("SELECT status FROM knowledge_jobs WHERE id = ? AND user_id = ?").get(id, userId);
+  if (!row) return { ok: false, code: "not_found" };
+  if (row.status !== "failed") return { ok: false, code: "not_failed" };
+  const waiting = db.prepare("SELECT COUNT(*) AS n FROM knowledge_jobs WHERE user_id = ? AND status IN ('queued','running')")
+    .get(userId).n;
+  if (waiting >= MAX_WAITING) return { ok: false, code: "too_many_jobs", limit: MAX_WAITING };
+  db.prepare("UPDATE knowledge_jobs SET status = 'queued', error = NULL, step = NULL, done_units = NULL, total_units = NULL, " +
+    "attempts = 0, finished_at = NULL WHERE id = ?").run(id);
+  return { ok: true };
+}
+
+// A finished job off the list. Its cards and its page history stay. Returns the file to delete.
+function remove(db, userId, id) {
+  const row = db.prepare("SELECT status, file FROM knowledge_jobs WHERE id = ? AND user_id = ?").get(id, userId);
+  if (!row) return { ok: false, code: "not_found" };
+  if (row.status === "queued" || row.status === "running") return { ok: false, code: "still_" + row.status };
+  db.prepare("DELETE FROM knowledge_jobs WHERE id = ?").run(id);
+  return { ok: true, file: row.file };
 }
 
 // The oldest queued job of a user with nothing running and an account not suspended. One
 // job per user at a time keeps one user's ten books from holding everyone else's.
 function claim(db, at = now()) {
   return db.transaction(() => {
-    const failedFiles = expire(db, at);
+    expire(db, at);
     const row = db.prepare(
       "SELECT j.id, j.user_id, j.filename, j.size, j.attempts FROM knowledge_jobs j JOIN users u ON u.id = j.user_id " +
       "WHERE j.status = 'queued' AND u.suspended_at IS NULL AND NOT EXISTS (" +
       "  SELECT 1 FROM knowledge_jobs r WHERE r.user_id = j.user_id AND r.status = 'running') " +
       "ORDER BY j.created_at, j.id LIMIT 1").get();
-    if (!row) return { job: null, failedFiles };
+    if (!row) return { job: null };
     const lease = crypto.randomBytes(24).toString("base64url");
     db.prepare("UPDATE knowledge_jobs SET status = 'running', lease = ?, lease_until = ?, attempts = attempts + 1, " +
       "started_at = COALESCE(started_at, ?) WHERE id = ?").run(lease, at + LEASE, at, row.id);
     return {
       job: { id: row.id, userId: row.user_id, filename: row.filename, size: row.size, attempt: row.attempts + 1,
         lease, leaseUntil: at + LEASE },
-      failedFiles,
     };
   })();
 }
@@ -119,7 +139,9 @@ function finish(db, id, lease, { ok, error, costUsd, classId }, at = now()) {
   db.prepare("UPDATE knowledge_jobs SET status = ?, error = ?, cost_usd = COALESCE(?, cost_usd), class_id = COALESCE(?, class_id), " +
     "lease = NULL, lease_until = NULL, finished_at = ? WHERE id = ?")
     .run(ok ? "done" : "failed", ok ? null : (error || "Failed"), costUsd ?? null, classId ?? null, at, id);
-  return { ok: true, file: job.file };
+  // shortcut: a failed book's file stays until the user deletes the job; prune old ones if the disk fills.
+  return { ok: true, file: ok ? job.file : null };
 }
 
-module.exports = { LEASE, MAX_ATTEMPTS, MAX_WAITING, STATUSES, create, get, list, cancel, claim, held, heldByLease, progress, finish };
+module.exports = { LEASE, MAX_ATTEMPTS, MAX_WAITING, STATUSES, create, get, list, cancel, retry, remove, claim, held, heldByLease,
+  progress, finish };

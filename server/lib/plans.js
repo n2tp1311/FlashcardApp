@@ -147,14 +147,16 @@ function adjust(db, userId, delta, { note = null, by = null, at = now() } = {}) 
 // Reserving is idempotent on jobId: the worker may retry a call whose answer it lost.
 function reserve(db, userId, jobId, pages, { title = null, at = now() } = {}) {
   const prior = db.prepare("SELECT user_id, pages, status FROM page_ledger WHERE job_id = ?").get(jobId);
-  if (prior) {
-    if (prior.user_id !== userId) return { ok: false, code: "job_other_user" };
-    return { ok: true, status: prior.status, pages: prior.pages, again: true };
-  }
+  if (prior && prior.user_id !== userId) return { ok: false, code: "job_other_user" };
+  // A refunded job that runs again (the user retried it, or its lease lapsed) is charged
+  // again, on the same row; anything else is a repeated call and charges nothing.
+  if (prior && prior.status !== "refunded") return { ok: true, status: prior.status, pages: prior.pages, again: true };
   const s = status(db, userId, at);
   if (pages > s.remaining)
     return { ok: false, code: "not_enough_pages", needed: pages, remaining: s.remaining, resetsAt: s.resetsAt, plan: s.plan };
-  db.prepare("INSERT INTO page_ledger (user_id, kind, plan, pages, status, job_id, title, created_at) " +
+  if (prior) db.prepare("UPDATE page_ledger SET plan = ?, pages = ?, status = 'reserved', title = COALESCE(?, title), " +
+    "created_at = ?, settled_at = NULL WHERE job_id = ?").run(s.plan, pages, title, at, jobId);
+  else db.prepare("INSERT INTO page_ledger (user_id, kind, plan, pages, status, job_id, title, created_at) " +
     "VALUES (?, 'job', ?, ?, 'reserved', ?, ?, ?)").run(userId, s.plan, pages, jobId, title, at);
   return { ok: true, status: "reserved", pages };
 }
