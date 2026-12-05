@@ -127,7 +127,7 @@ function claim(db, at = now()) {
   return db.transaction(() => {
     expire(db, at);
     const row = db.prepare(
-      "SELECT j.id, j.user_id, j.filename, j.size, j.attempts, j.name, j.language, j.notes FROM knowledge_jobs j JOIN users u ON u.id = j.user_id " +
+      "SELECT j.id, j.user_id, j.filename, j.size, j.attempts, j.name, j.language, j.notes, u.email, u.name AS user_name FROM knowledge_jobs j JOIN users u ON u.id = j.user_id " +
       "WHERE j.status = 'queued' AND u.suspended_at IS NULL AND NOT EXISTS (" +
       "  SELECT 1 FROM knowledge_jobs r WHERE r.user_id = j.user_id AND r.status = 'running') " +
       "ORDER BY j.created_at, j.id LIMIT 1").get();
@@ -138,6 +138,8 @@ function claim(db, at = now()) {
     return {
       job: { id: row.id, userId: row.user_id, filename: row.filename, size: row.size, attempt: row.attempts + 1,
         name: row.name || nameFromFile(row.filename), language: row.language || "", notes: row.notes || "",
+        // The worker labels the user's store with these, so `ka ui` can say whose it is.
+        userEmail: row.email, userName: row.user_name,
         lease, leaseUntil: at + LEASE },
     };
   })();

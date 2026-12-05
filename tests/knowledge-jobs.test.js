@@ -14,7 +14,7 @@ const db = new Database();
 require(path.join(root, "server/lib/statements")).shimPrepare(db);
 db.transaction = (fn) => (...a) => { db.exec("BEGIN"); try { const r = fn(...a); db.exec("COMMIT"); return r; } catch (e) { db.exec("ROLLBACK"); throw e; } };
 db.exec(`
-  CREATE TABLE users (id TEXT PRIMARY KEY, suspended_at INTEGER);
+  CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT, name TEXT, suspended_at INTEGER);
   CREATE TABLE api_tokens (id TEXT PRIMARY KEY, user_id TEXT, token_hash TEXT, last_used_at INTEGER);
   CREATE TABLE classes (id TEXT PRIMARY KEY, user_id TEXT, name TEXT);
 `);
@@ -26,7 +26,7 @@ const jobs = require(path.join(root, "server/lib/knowledgeJobs"));
 let n = 0;
 function user(suspended) {
   const id = "u" + (++n);
-  db.prepare("INSERT INTO users (id, suspended_at) VALUES (?, ?)").run(id, suspended ? 1 : null);
+  db.prepare("INSERT INTO users (id, email, name, suspended_at) VALUES (?, ?, ?, ?)").run(id, id + "@x.test", "N" + id, suspended ? 1 : null);
   return id;
 }
 // Each test starts with no book waiting, so one test's leftovers are not claimed by the next.
@@ -40,6 +40,8 @@ test("one running job per user; the oldest queued job of another user goes next"
   const c1 = jobs.claim(db, 200).job;
   assert.equal(c1.id, a1.id);
   assert.equal(c1.userId, a);
+  assert.equal(c1.userEmail, a + "@x.test", "the worker labels the store with it");
+  assert.equal(c1.userName, "N" + a);
   assert.equal(jobs.claim(db, 201).job.id, b1.id, "a's second book waits while its first runs");
   assert.equal(jobs.claim(db, 202).job, null);
   assert.ok(jobs.finish(db, c1.id, c1.lease, { ok: true, costUsd: 0.8, classId: "cls1" }, 300).ok);
