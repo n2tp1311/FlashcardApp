@@ -1703,11 +1703,20 @@ The rules are in `server/lib/knowledgeJobs.js`; `tests/knowledge-jobs.test.js`.
   else's.
 - **Cancel** (`POST /api/knowledge/jobs/:id/cancel`) ends the job at once; the worker
   finds out at its next call, which is refused with `409 not_held`.
+- **Retry** (`POST /api/knowledge/jobs/:id/retry`) puts a failed job back in the queue
+  under the same id, so KnowledgeApp continues the book where it stopped rather than
+  starting over. A failed job therefore keeps its file; a finished one and a cancelled one
+  do not. A job that failed before files were kept answers `409 file_gone`, and the list
+  marks each job `retryable`. A retry counts against the five waiting.
+- **Delete** (`DELETE /api/knowledge/jobs/:id`) removes a finished, failed or cancelled job
+  and its file; a waiting or running one is cancelled first. The class it made and its
+  page history stay. A failed book's file stays until then: nothing prunes them yet.
 - **Writing cards**: the integration routes below accept the worker token plus a held
   lease in place of a personal token, and act as the job's user. The user comes from the
   job, never from the request, so the worker token alone writes to no account.
 - **Pages** are not counted here: the worker counts them and reserves, commits or refunds
-  them with the job's id through `/api/pages` (§18b).
+  them with the job's id through `/api/pages` (§18b). A job reserved again after a refund
+  (a retry, or a lease that lapsed) is charged again on the same ledger row.
 - The user sees each job's status, step, units done of total, cost in dollars, error, the
   class it made, and the pages it reserved with that reservation's state, joined from
   `page_ledger` (`GET /api/knowledge/jobs`); the lease and the stored file name never leave
@@ -2486,6 +2495,8 @@ The rules live in `server/lib/plans.js`, which takes the database as an argument
 - **A reservation nobody settles stops counting after 24 hours** (`RESERVE_TTL`), so a
   worker that crashed mid-book does not eat the allowance. Committing it later is refused
   (`reservation_expired`): the user was already shown those pages as free again.
+- A `reserve` for a job whose row was refunded charges it again on that row: a retried
+  book is not free. Any other repeated reserve is answered `again` and charges nothing.
 - An `adjust` row is an admin's change by hand, for the hand-run pilot. It may take more
   than is left; the user then sees 0.
 
@@ -2503,7 +2514,8 @@ on My plan, and one row per book:
   prefix KnowledgeApp's workflow puts on each step (P1 reading, P2 definitions, clean,
   lessons, map; "sending cards" after them), units done of total with a bar, and Stop;
 - **Done**: pages and date, with Open class;
-- **Failed**: pages returned and the error.
+- **Failed**: pages returned and the error, with Try again while the book is still stored;
+- Delete on every finished, failed or cancelled row.
 
 It reloads every 5 seconds while a book is waiting or running and the page is open. Upload
 errors (over 100 MB, not a real PDF/EPUB/DOCX/TXT/MD, five already waiting) are said in the
