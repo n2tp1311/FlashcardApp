@@ -1717,7 +1717,9 @@ The rules are in `server/lib/knowledgeJobs.js`; `tests/knowledge-jobs.test.js`.
   (the book's own) or one of eight names (`LANGUAGES`), and anything else is a `400
   bad_language`, because KnowledgeApp writes it into its prompts. Notes are cut to 500
   characters; they reach only the prompts that pick concepts and write cards (KnowledgeApp
-  guide §6). The claim hands all three to the worker.
+  guide §6). The claim hands all three to the worker, with the uploader's email and name
+  (`userEmail`, `userName`): KnowledgeApp labels that user's store with them, so its `ka ui`
+  can say whose books it shows (KnowledgeApp guide §19a).
 - **Delete** (`DELETE /api/knowledge/jobs/:id`) removes a finished, failed or cancelled job
   and its file; a waiting or running one is cancelled first. The class it made and its
   page history stay. A failed book's file stays until then: nothing prunes them yet.
