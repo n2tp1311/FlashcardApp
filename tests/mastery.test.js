@@ -20,7 +20,7 @@ const ctx = {
   escHtml: function(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
 };
 vm.createContext(ctx);
-vm.runInContext('var MASTERY_ORDER = ["mastered", "known", "learning"];' + extract("renderMasteryBar"), ctx);
+vm.runInContext('var MASTERY_ORDER = ["mastered", "known", "learning"];' + extract("renderMasteryBar") + extract("inStudyTotal"), ctx);
 
 test("segments are sized by share of the lesson, mastered first, new left as the track", function() {
   const wrap = { innerHTML: "" };

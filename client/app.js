@@ -5263,8 +5263,17 @@ function _renderClassListRow(cls, container) {
 function classDoneLevel(p) {
   if (!p || p.total <= 0) return null;
   if (!p.mastery) return p.known >= p.total ? "learned" : null;
-  if (p.mastery.mastered >= p.total) return "mastered";
-  return p.mastery.mastered + p.mastery.known >= p.total ? "learned" : null;
+  var n = inStudyTotal(p);
+  if (!n) return null;
+  if (p.mastery.mastered >= n) return "mastered";
+  return p.mastery.mastered + p.mastery.known >= n ? "learned" : null;
+}
+
+// The mastery counts leave out cards Study now never shows (filtered out by Which cards, or
+// held for a rewrite); p.total has them, so a class with one filtered-out card never finished.
+function inStudyTotal(p) {
+  var m = p.mastery;
+  return m.new + m.learning + m.known + m.mastered;
 }
 
 function classProgressHtml(p) {
@@ -6097,7 +6106,7 @@ function _renderLessonItems(lessons, accMap) {
 var MASTERY_ORDER = ["mastered", "known", "learning"];
 
 function renderMasteryBar(wrap, p) {
-  var m = p.mastery, total = p.total;
+  var m = p.mastery, total = inStudyTotal(p) || p.total;
   // 239 of 240 would round to 100% beside a deck that is wholly mastered.
   var pct = m.mastered >= total ? 100 : Math.min(99, Math.round(m.mastered / total * 100));
   var tip = t("mastery.tooltip", { mastered: m.mastered, remembered: m.known, learning: m.learning, fresh: m.new, flagged: p.known, total: total });

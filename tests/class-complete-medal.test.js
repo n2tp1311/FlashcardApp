@@ -32,7 +32,7 @@ async function render(p, width) {
         '<span class="class-done-medal hidden" id="cls-done-c2" role="img"></span></div></div>' +
     '</div>');
   await page.addStyleTag({ path: path.join(root, "client", "style.css") });
-  await page.addScriptTag({ content: "function t(k) { return k; }" + icons + ["classDoneLevel", "classGoalText", "setClassDoneMedal"].map(extract).join("") });
+  await page.addScriptTag({ content: "function t(k) { return k; }" + icons + ["classDoneLevel", "inStudyTotal", "classGoalText", "setClassDoneMedal"].map(extract).join("") });
   await page.evaluate(function(p) { setClassDoneMedal("c1", p); setClassDoneMedal("c2", p); }, p);
   return page;
 }
@@ -60,6 +60,15 @@ test("a class still in progress shows an empty badge that says what earns the ch
   await page.evaluate(function() { setClassDoneMedal("c1", { known: 0, total: 240, mastery: { mastered: 0, known: 0, learning: 0, new: 0 } }); });
   await page.evaluate(function() { setClassDoneMedal("c2", { known: 0, total: 0 }); });
   assert.equal((await medal(page, "cls-done-c2")).display, "none", "an empty class has nothing to earn");
+  await page.close();
+});
+
+test("cards filtered out by Which cards do not keep a class from its check", async function() {
+  // 470 cards, 3 left out of Study now: the mastery counts cover the other 467.
+  const page = await render({ known: 0, total: 470, mastery: mastery(300, 167, 0) });
+  assert.match((await medal(page, "cls-done-c1")).cls, /is-learned/);
+  await page.evaluate(function() { setClassDoneMedal("c1", { known: 0, total: 470, mastery: { mastered: 467, known: 0, learning: 0, new: 0 } }); });
+  assert.match((await medal(page, "cls-done-c1")).cls, /is-mastered/);
   await page.close();
 });
 
@@ -134,7 +143,7 @@ test("on a touch screen the badge's tap area is finger-sized while it looks the 
     '<span class="class-done-medal hidden" id="cls-done-c1" role="img"></span><span class="class-icon" style="width:28px;height:28px"></span>' +
     '<div class="class-name">Linear Algebra</div></div></div>');
   await page.addStyleTag({ path: path.join(root, "client", "style.css") });
-  await page.addScriptTag({ content: "function t(k) { return k; }" + icons + ["classDoneLevel", "classGoalText", "setClassDoneMedal"].map(extract).join("") });
+  await page.addScriptTag({ content: "function t(k) { return k; }" + icons + ["classDoneLevel", "inStudyTotal", "classGoalText", "setClassDoneMedal"].map(extract).join("") });
   await page.evaluate(function() { setClassDoneMedal("c1", { known: 3, total: 240, mastery: { mastered: 60, known: 170, learning: 10, new: 0 } }); });
   const r = await page.evaluate(function() {
     const m = document.getElementById("cls-done-c1"), b = m.getBoundingClientRect(), a = getComputedStyle(m, "::after");

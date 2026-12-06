@@ -19,7 +19,7 @@ function load() {
     escHtml: function(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
   };
   vm.createContext(ctx);
-  vm.runInContext(["classDoneLevel", "classProgressHtml", "classGoalText", "classMedalTip"].map(extract).join(""), ctx);
+  vm.runInContext(["classDoneLevel", "inStudyTotal", "classProgressHtml", "classGoalText", "classMedalTip"].map(extract).join(""), ctx);
   return ctx;
 }
 
