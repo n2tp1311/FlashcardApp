@@ -1542,8 +1542,12 @@ and an edge of the Memory Interval chart, so the two agree (`lib/mastery.js`). T
 lesson mastery bar, the class medallion, the library bar at the foot of the hero card and
 the achievements all use this one definition. A class shows **Learned** once no card is New or Learning and **Mastered**
 once every card is mastered; neither is stored, so a card falling back takes it away —
-a badge that outlived its claim would say something untrue. An incomplete class shows at
-most 99%, so 239 of 240 never reads "100%".
+a badge that outlived its claim would say something untrue. Both count only the cards
+Study now can show: a card filtered out by the class's *Which cards* choice, or held for a
+rewrite, is left out of the mastery counts, and the check and the mastery bar compare with
+those counts, not with every card in the class (`inStudyTotal()`). Compared with every
+card, one filtered-out card kept a finished class from its check for good. An incomplete
+class shows at most 99%, so 239 of 240 never reads "100%".
 
 **Accuracy is observed, not predicted**: the weekly Accuracy chart is correct answers
 over all answers, not FSRS's predicted recall.

@@ -1,3 +1,7 @@
+## 2026-12-07 — A class's check counts only the cards Study now shows
+
+The Inner Game of Tennis had every card studied and still no check. The mastery counts leave out cards filtered out by Which cards (3 there) or held for a rewrite, but the check compared those counts with every card in the class, which they can never reach. The check and the mastery bar now compare with the cards Study now can show. `tests/class-complete-medal.test.js`
+
 ## 2026-12-07 — The card picked by mistake shows on the memory strip
 
 A wrong quiz answer resets two cards: the one asked, and the one whose definition was picked. The strip moved only the first, so the user saw one dot drop where two cards had. The picked card now gets its own red dot when the server confirms the reset; the ring and caption stay on the card asked, which is the one the screen is about. `tests/memory-strip.test.js`
