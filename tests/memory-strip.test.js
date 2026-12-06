@@ -26,7 +26,7 @@ ctx.IS_SERVER = true;
 ctx.renders = [];
 ctx.renderMemStrip = (prefix) => ctx.renders.push(prefix);
 for (const fn of ["memStripPos", "memStripBin", "memStripBins", "memStripPrev", "memStripRecord", "memStripNotDue",
-  "memStripRestore", "memStripSettle", "memStripAnswer", "memStripPastMonth", "memStripCaption"]) {
+  "memStripRestore", "memStripPicked", "memStripSettle", "memStripAnswer", "memStripPastMonth", "memStripCaption"]) {
   vm.runInContext(extract(fn), ctx);
 }
 const newStrip = () => ({ entries: {}, last: null, lastNotDue: false });
@@ -237,4 +237,14 @@ test("on a phone the study header's sides are equal, so the progress bar is cent
   const css = fs.readFileSync(path.join(root, "client", "style.css"), "utf8");
   assert.match(css, /#screen-quiz \.app-header, #screen-flashcard \.app-header \{ display: grid; grid-template-columns: 1fr 2fr 1fr; \}/);
   assert.match(indexHtml, /id="btn-fc-shuffle"[^>]*data-i18n="common.shuffle"/);
+});
+
+test("the card picked by mistake drops too, while the caption stays on the card asked", () => {
+  const strip = newStrip();
+  ctx.memStripRecord(strip, { id: "asked", srs_due_at: 1000 + 40 * DAY, fsrs_last_review_at: 1000 }, 600, true, "a1");
+  ctx.memStripPicked(strip, { id: "picked", srs_due_at: 1000 + 30 * DAY, fsrs_last_review_at: 1000 }, 600);
+  const cols = ctx.memStripBins(strip.entries, 20);
+  assert.equal(cols[0].again, 2);
+  assert.equal(strip.entries.picked.prev, 30 * DAY);
+  assert.equal(strip.last, "asked");
 });

@@ -12011,6 +12011,16 @@ function memStripRecord(strip, card, seconds, again, attemptId) {
   return before;
 }
 
+// A wrong quiz answer also marks the card whose definition was picked as forgotten, so it
+// drops too. Its dot is added quietly: the ring and caption stay on the card that was asked.
+function memStripPicked(strip, card, seconds) {
+  var keep = { last: strip.last, lastNotDue: strip.lastNotDue, landing: strip.landing };
+  memStripRecord(strip, card, seconds, true, null);
+  strip.last = keep.last;
+  strip.lastNotDue = keep.lastNotDue;
+  strip.landing = keep.landing;
+}
+
 // A not-due answer moves no dot; it only changes what the caption says.
 function memStripNotDue(strip) {
   var before = { last: strip.last, lastNotDue: strip.lastNotDue };
@@ -13378,7 +13388,14 @@ function answerQuiz(selectedIdx) {
     quizTimes ? (isCorrect ? quizTimes.right : quizTimes.wrong) : null, !isCorrect, genId("mem"));
   store.recordAttempt(quizAttemptFields).then(function(res) {
     if (res && !res.notDue && res.srs_due_at != null && state.memStrip) state.memStrip.dueAt[card.id] = res.srs_due_at;
-    if (res && res.picked && state.memStrip) state.memStrip.dueAt[res.picked.cardId] = res.picked.srs_due_at;
+    if (res && res.picked && state.memStrip) {
+      state.memStrip.dueAt[res.picked.cardId] = res.picked.srs_due_at;
+      var pickedOnStrip = quizPoolCard(res.picked.cardId);
+      if (pickedOnStrip) {
+        memStripPicked(state.memStrip, pickedOnStrip, res.picked.srs_due_at - Math.floor(Date.now() / 1000));
+        renderMemStrip("quiz");
+      }
+    }
     if (res && res.picked && resultEntry.picked) {
       resultEntry.picked.marked = true;
       if (state.quizCards[state.quizIndex] === card) showQuizPickedNote(resultEntry.picked);
