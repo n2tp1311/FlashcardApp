@@ -1,6 +1,6 @@
 ## 2026-12-07 — A class's check counts only the cards Study now shows
 
-The Inner Game of Tennis had every card studied and still no check. The mastery counts leave out cards filtered out by Which cards (3 there) or held for a rewrite, but the check compared those counts with every card in the class, which they can never reach. The check and the mastery bar now compare with the cards Study now can show. `tests/class-complete-medal.test.js`
+The Inner Game of Tennis could never earn its check. The mastery counts leave out cards filtered out by Which cards (3 there) or held for a rewrite, but the check compared those counts with every card in the class, which they can never reach. The check and the mastery bar now compare with the cards Study now can show. `tests/class-complete-medal.test.js`
 
 ## 2026-12-07 — The card picked by mistake shows on the memory strip
 
