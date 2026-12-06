@@ -272,7 +272,8 @@ This one route is where learning is recorded. It does, in one transaction:
    choosing a definition you have not met yet is not forgetting it. The id is still
    recorded then, so the rule can be measured later. An id that is not another of the
    user's cards is dropped, never refused. The response's `picked` gives the card's
-   new due date, and the memory strip updates it.
+   new due date; the memory strip drops its dot to the left too, quietly, so the ring and
+   the caption stay on the card that was asked.
 
    The recorded pick also pairs the two cards as **mixed up** (`server/lib/mixups.js`,
    §8 Quiz). One pick either way round makes the pair; it leaves once the last two quiz
@@ -1078,6 +1079,9 @@ cards will land there, which took about 60px from the card for no information.
   replayed answer (Prev) shows the intervals from before it. So the strip keeps the
   quiz's new due dates itself (`memStrip.dueAt`), and a retry later in the same quiz is
   known not to be due.
+- **The card picked by mistake.** A wrong quiz answer also rates the picked card Again
+  (§5, step 8), so it gets a red dot of its own once the server answers. Until 2026-12-07
+  only the card asked moved, and two forgotten cards showed as one dot.
 - **Undo** of a flashcard grade puts the strip back as it was, the caption too.
 - **On a phone** the strip has no axis labels and a 26px plot, about 53px in all, so a
   four-option quiz question still fits a 375×667 screen without scrolling; the month line

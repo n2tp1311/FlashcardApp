@@ -1,3 +1,7 @@
+## 2026-12-07 — The card picked by mistake shows on the memory strip
+
+A wrong quiz answer resets two cards: the one asked, and the one whose definition was picked. The strip moved only the first, so the user saw one dot drop where two cards had. The picked card now gets its own red dot when the server confirms the reset; the ring and caption stay on the card asked, which is the one the screen is about. `tests/memory-strip.test.js`
+
 ## 2026-11-30 — A line break on a card back is shown
 
 KnowledgeApp's reasoning-chain cards answer in three numbered steps, which ran together.
