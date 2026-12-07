@@ -2570,12 +2570,13 @@ for notes (the notes in its tooltip):
 - **Failed**: pages returned and the error, with Try again while the book is still stored;
 - Delete on every finished, failed or cancelled row.
 
-**A YouTube link** is pasted, not typed into a field: a paste anywhere on My books that is
-not into a field and is a single http(s) link opens the same form, labelled "YouTube · <link>",
-with the name left empty (the placeholder says the video's title is used). A link that is not
-YouTube's says so; other pasted text is left alone. A line under Choose a book tells the
-reader this works. The user chose this over a link field in the drop box and over two tabs
-(decisions.md, 2026-12-07). A link's row has a YouTube (or YouTube playlist) chip with the
+**A YouTube link** goes into the field under Choose a book (Add, or Enter), or on a desktop
+is pasted anywhere on My books that is not into another field. Either opens the same form,
+labelled "YouTube · <link>", with the name left empty (the placeholder says the video's title
+is used). A link that is not YouTube's says so; other pasted text is left alone. Paste anywhere
+came first, alone, and did nothing on a phone, which has no ⌘V and pastes only into a field;
+the field fixed that (decisions.md, 2026-12-07). The field sits inside the drop box's
+`<label>`, which does not pass a tap on a control inside it to the file picker. A link's row has a YouTube (or YouTube playlist) chip with the
 link in its tooltip; one made from automatic captions adds an amber Auto captions chip and a
 line asking the reader to check names and formulas, and a playlist lists which videos used
 them and which were left out for having no captions. An unreadable notice shows nothing.

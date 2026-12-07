@@ -1,3 +1,7 @@
+## 2026-12-07 — A YouTube link has its own field under Choose a book
+
+Paste anywhere (chosen earlier today, below) does nothing on a phone: there is no ⌘V, and a phone pastes only into a field. Three fixes were previewed (a link field under the button, a button that reveals the field, a phone-only button that reads the clipboard); the user chose **the field**. It costs one row in the drop box, and it is one path that works everywhere; the clipboard button would have needed the field anyway as a fallback when a browser refuses. A paste anywhere still works on a desktop, so the hint line went. `tests/books-ui.test.js`
+
 ## 2026-12-07 — A class's check counts only the cards Study now shows
 
 The Inner Game of Tennis could never earn its check. The mastery counts leave out cards filtered out by Which cards (3 there) or held for a rewrite, but the check compared those counts with every card in the class, which they can never reach. The check and the mastery bar now compare with the cards Study now can show. `tests/class-complete-medal.test.js`
