@@ -16,7 +16,8 @@ const MAX_WAITING = 5;
 const STATUSES = ["queued", "running", "done", "failed", "cancelled"];
 
 const now = () => Math.floor(Date.now() / 1000);
-const PUBLIC = "id, filename, size, status, step, done_units, total_units, cost_usd, error, class_id, " +
+// cost_usd stays in the table for the owner; what a book cost on the router key is not the uploader's to see.
+const PUBLIC = "id, filename, size, status, step, done_units, total_units, error, class_id, " +
   "attempts, created_at, started_at, finished_at, step_started, name, language, notes";
 
 // KnowledgeApp writes "Write cards in {language}" into its prompts, so only these names go through.

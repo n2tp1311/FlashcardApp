@@ -48,7 +48,8 @@ test("one running job per user; the oldest queued job of another user goes next"
   assert.equal(jobs.claim(db, 301).job.id, a2.id);
   const done = jobs.get(db, a, a1.id);
   assert.equal(done.status, "done");
-  assert.equal(done.cost_usd, 0.8);
+  assert.equal(done.cost_usd, undefined, "the router cost never reaches the uploader");
+  assert.equal(db.prepare("SELECT cost_usd FROM knowledge_jobs WHERE id = ?").get(a1.id).cost_usd, 0.8);
   assert.equal(done.class_id, "cls1");
   assert.equal(done.lease, undefined, "the lease never leaves the server through the user's routes");
 });
