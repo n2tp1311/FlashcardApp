@@ -1741,10 +1741,11 @@ The rules are in `server/lib/knowledgeJobs.js`; `tests/knowledge-jobs.test.js`.
   of the workflow's five steps (`n/5 …`; "sending…" counts as step 5). A report never
   overwrites a time already set, so a resumed job keeps its first times; a retry clears
   them. It lets the screen say how long each finished step took.
-- The user sees each job's status, step, units done of total, cost in dollars, error, the
-  class it made, and the pages it reserved with that reservation's state, joined from
-  `page_ledger` (`GET /api/knowledge/jobs`); the lease and the stored file name never leave
-  the server. The screen is **My books** (§18b).
+- The user sees each job's status, step, units done of total, error, the class it made,
+  and the pages it reserved with that reservation's state, joined from `page_ledger`
+  (`GET /api/knowledge/jobs`); the lease, the stored file name and `cost_usd` never leave
+  the server. The cost is what the book spent on the owner's model key, kept for the
+  owner; the uploader pays in pages, not dollars (removed from the response 2026-12-07). The screen is **My books** (§18b).
 
 ### Links
 
