@@ -150,3 +150,49 @@ for (const lang of ["en", "vi"]) {
     }
   });
 }
+
+test("a YouTube book shows its source, the auto-caption warning in the reader's language, and a link opens the form unnamed", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  try {
+    await page.goto(base + "/");
+    await page.waitForFunction(() => typeof window.renderBooks === "function");
+    const out = await page.evaluate(() => {
+      applyLanguage("vi");
+      showScreen("books");
+      renderBooks([
+        { id: "kj_v", filename: "https://youtu.be/a", name: "KL", source_url: "https://youtu.be/a", status: "done",
+          notice: JSON.stringify({ auto: ["KL"], skipped: [], playlist: false }), created_at: 1, finished_at: 2 },
+        { id: "kj_p", filename: "https://www.youtube.com/playlist?list=PL1", name: "Course", status: "done",
+          source_url: "https://www.youtube.com/playlist?list=PL1", created_at: 1, finished_at: 2,
+          notice: JSON.stringify({ auto: ["<img src=x onerror=alert(1)>"], skipped: ["Silent"], playlist: true }) },
+        { id: "kj_b", filename: "https://youtu.be/b", name: "Broken", source_url: "https://youtu.be/b", status: "done",
+          notice: "{not json", created_at: 1, finished_at: 2 },
+      ]);
+      const rows = [...document.querySelectorAll(".book-row")];
+      const chips = (r) => [...r.querySelectorAll(".book-chip")].map((c) => c.textContent);
+      const notes = (r) => [...r.querySelectorAll(".book-notice")].map((c) => c.textContent);
+      const res = { chips: rows.map(chips), notes: rows.map(notes), img: !!document.querySelector(".book-row img") };
+      uploadBookLink("https://youtu.be/yIYKR4sgzI8");
+      const name = document.getElementById("books-name");
+      res.form = [document.getElementById("books-confirm-file").textContent, name.value, name.required, name.placeholder,
+        document.getElementById("books-confirm").classList.contains("hidden")];
+      showBookConfirm(false);
+      res.cleared = bookLink;
+      res.match = ["https://www.youtube.com/watch?v=x", "https://youtu.be/x", "https://vimeo.com/1", "https://youtube.com.evil.test/x"]
+        .map((u) => YOUTUBE_LINK.test(u));
+      return res;
+    });
+    assert.deepEqual(out.chips, [["YouTube", "Phụ đề tự động"], ["Playlist YouTube", "Phụ đề tự động"], ["YouTube"]]);
+    assert.match(out.notes[0][0], /^Tạo từ phụ đề tự động/);
+    assert.match(out.notes[1][0], /^1 video .*<img src=x/, "a title is text, never markup");
+    assert.match(out.notes[1][1], /Silent/);
+    assert.deepEqual(out.notes[2], [], "an unreadable notice says nothing rather than breaking the list");
+    assert.equal(out.img, false);
+    assert.deepEqual(out.form, ["YouTube · https://youtu.be/yIYKR4sgzI8", "", false, "Tên video", false]);
+    assert.equal(out.cleared, null);
+    assert.deepEqual(out.match, [true, true, false, false]);
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});

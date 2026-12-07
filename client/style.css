@@ -6210,6 +6210,8 @@ button.leech-pill:hover { filter: brightness(0.96); }
   border: 2px dashed var(--border); border-radius: var(--radius); background: var(--surface); text-align: center; cursor: pointer; }
 .books-drop:hover, .books-drop.is-over, .books-drop:focus-within { border-color: var(--primary); background: var(--primary-light); }
 .books-drop-types { color: var(--text3); font-size: 0.875rem; }
+.book-chip-warn { background: var(--warning-soft); color: var(--warning-soft-text); }
+.book-notice { margin: 0; color: var(--warning-soft-text); font-size: 0.875rem; line-height: 1.45; }
 .books-confirm { display: grid; gap: 12px; align-content: start; padding: 16px; border: 1px solid var(--primary); border-radius: var(--radius); background: var(--surface); }
 .books-confirm-file { margin: 0; color: var(--text3); font-size: 0.875rem; overflow-wrap: anywhere; }
 .books-confirm-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }

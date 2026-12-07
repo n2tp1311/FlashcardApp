@@ -282,3 +282,44 @@ test("the user cancels a queued book and its file goes", async () => {
   assert.equal(fs.readdirSync(dir).length, 0);
   assert.equal((await call("POST", "/api/knowledge/jobs/" + up.body.id + "/cancel", { user: u })).status, 409);
 });
+
+test("a YouTube link is a job without a file: the worker names it and leaves a notice", async () => {
+  process.env.PAGES_WORKER_TOKEN = "worker-secret";
+  clear();
+  const u = user();
+  for (const bad of ["https://vimeo.com/1", "file:///etc/passwd", "https://youtube.com.evil.test/watch?v=x",
+    "https://user:pw@www.youtube.com/watch?v=x", "javascript:alert(1)", "https://youtu.be/" + "x".repeat(600)]) {
+    const r = await call("POST", "/api/knowledge/jobs/link", { user: u, body: { url: bad } });
+    assert.equal(r.status, 400, bad);
+    assert.equal(r.body.code, "bad_link");
+  }
+  assert.equal((await call("POST", "/api/knowledge/jobs/link", { body: { url: "https://youtu.be/abc" } })).status, 401);
+  const up = await call("POST", "/api/knowledge/jobs/link", { user: u, body: { url: " https://www.youtube.com/watch?v=yIYKR4sgzI8 " } });
+  assert.equal(up.status, 201);
+  assert.deepEqual([up.body.source_url, up.body.name, up.body.filename],
+    ["https://www.youtube.com/watch?v=yIYKR4sgzI8", null, "https://www.youtube.com/watch?v=yIYKR4sgzI8"]);
+  assert.equal(fs.readdirSync(dir).length, 0, "nothing is stored for a link");
+
+  const { job } = (await call("POST", "/api/knowledge/worker/claim", { token: "worker-secret" })).body;
+  assert.deepEqual([job.sourceUrl, job.name], ["https://www.youtube.com/watch?v=yIYKR4sgzI8", ""]);
+  assert.equal((await call("GET", "/api/knowledge/worker/jobs/" + job.id + "/file", { token: "worker-secret", lease: job.lease })).status, 404);
+  db.prepare("INSERT INTO classes (id, user_id, name) VALUES ('cy', ?, 'StatQuest')").run(u);
+  const src = await call("POST", "/api/knowledge/worker/jobs/" + job.id + "/source",
+    { token: "worker-secret", lease: job.lease, body: { name: "StatQuest", notice: "Auto captions." } });
+  assert.equal(src.body.name, "StatQuest (2)", "the title is made unique like a typed name");
+  const again = await call("POST", "/api/knowledge/worker/jobs/" + job.id + "/source",
+    { token: "worker-secret", lease: job.lease, body: { name: "Other" } });
+  assert.equal(again.body.name, "StatQuest (2)", "a name once set is never replaced");
+  assert.equal((await call("POST", "/api/knowledge/worker/jobs/" + job.id + "/source",
+    { token: "worker-secret", lease: "nope", body: { name: "x" } })).status, 409);
+
+  await call("POST", "/api/knowledge/worker/jobs/" + job.id + "/done",
+    { token: "worker-secret", lease: job.lease, body: { ok: false, error: "This video has no captions." } });
+  const row = (await call("GET", "/api/knowledge/jobs", { user: u })).body.find((j) => j.id === job.id);
+  assert.deepEqual([row.notice, row.retryable], ["Auto captions.", true], "a link can always be tried again");
+  assert.equal((await call("POST", "/api/knowledge/jobs/" + job.id + "/retry", { user: u })).status, 200);
+
+  const named = await call("POST", "/api/knowledge/jobs/link",
+    { user: u, body: { url: "https://youtu.be/abc", name: "Mine", language: "Vietnamese" } });
+  assert.deepEqual([named.body.name, named.body.language], ["Mine", "Vietnamese"]);
+});

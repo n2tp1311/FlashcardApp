@@ -2891,6 +2891,16 @@ Object.assign(TRANSLATIONS.en, {
   "books.openClass": "Open class",
   "books.retry": "Try again",
   "books.delete": "Delete",
+  "books.pasteHint": "Or paste a YouTube video or playlist link (⌘V) to make cards from its captions",
+  "books.youtube": "YouTube",
+  "books.playlist": "YouTube playlist",
+  "books.nameFromVideo": "The video's title",
+  "books.notYoutube": "Only YouTube video and playlist links can be added.",
+  "error.bad_link": "Only YouTube video and playlist links can be added.",
+  "books.autoCaptions": "Auto captions",
+  "books.noticeAuto": "Made from YouTube's auto-generated captions, which can mishear technical terms. Check names and formulas in these cards.",
+  "books.noticeAutoSome": "{n} of the videos were made from auto-generated captions, which can mishear technical terms: {names}.",
+  "books.noticeSkipped": "{n} videos had no captions and were left out: {names}.",
 });
 Object.assign(TRANSLATIONS.vi, {
   "books.nav": "Sách của tôi",
@@ -2963,6 +2973,16 @@ Object.assign(TRANSLATIONS.vi, {
   "books.openClass": "Mở lớp",
   "books.retry": "Thử lại",
   "books.delete": "Xoá",
+  "books.pasteHint": "Hoặc dán link video hay playlist YouTube (⌘V) để tạo thẻ từ phụ đề",
+  "books.youtube": "YouTube",
+  "books.playlist": "Playlist YouTube",
+  "books.nameFromVideo": "Tên video",
+  "books.notYoutube": "Chỉ thêm được link video hoặc playlist YouTube.",
+  "error.bad_link": "Chỉ thêm được link video hoặc playlist YouTube.",
+  "books.autoCaptions": "Phụ đề tự động",
+  "books.noticeAuto": "Tạo từ phụ đề tự động của YouTube, có thể nghe nhầm thuật ngữ. Hãy kiểm tra tên riêng và công thức trong các thẻ này.",
+  "books.noticeAutoSome": "{n} video được tạo từ phụ đề tự động, có thể nghe nhầm thuật ngữ: {names}.",
+  "books.noticeSkipped": "{n} video không có phụ đề nên bị bỏ qua: {names}.",
 });
 
 // My plan and Admin (server mode). Plan names stay in English in both languages.
@@ -16970,6 +16990,20 @@ function futureRelativeTime(unixSec) {
 var SQLiteAdapter = (function() {
   var BASE = "/api";
 
+  // A book or a link sent to My books: the refusals a reader can fix get their own words.
+  function bookSent(sent) {
+    return sent.catch(function() { throw new Error(t("common.networkError")); }).then(function(r) {
+      return r.json().catch(function() { return {}; }).then(function(data) {
+        if (r.ok) return data;
+        var key = r.status === 413 ? "books.tooBig" : data.code === "bad_type" ? "books.badType"
+          : data.code === "too_many_jobs" ? "books.tooMany" : data.code === "bad_language" ? "books.badLanguage" : null;
+        var err = new Error(key ? t(key) : serverError(data, t("error.requestFailed", { status: r.status })));
+        err.status = r.status;
+        throw err;
+      });
+    });
+  }
+
   function req(method, path, body, timeoutMs) {
     var opts = { method: method, credentials: "same-origin", headers: {} };
     if (body !== undefined) {
@@ -17130,18 +17164,11 @@ var SQLiteAdapter = (function() {
       // Before the file: multer fills req.body only with the fields sent ahead of it.
       ["name", "language", "notes"].forEach(function(k) { if (choice && choice[k]) form.append(k, choice[k]); });
       form.append("book", file);
-      return fetch(BASE + "/knowledge/jobs", { method: "POST", credentials: "same-origin", body: form })
-        .catch(function() { throw new Error(t("common.networkError")); })
-        .then(function(r) {
-          return r.json().catch(function() { return {}; }).then(function(data) {
-            if (r.ok) return data;
-            var key = r.status === 413 ? "books.tooBig" : data.code === "bad_type" ? "books.badType"
-              : data.code === "too_many_jobs" ? "books.tooMany" : data.code === "bad_language" ? "books.badLanguage" : null;
-            var err = new Error(key ? t(key) : serverError(data, t("error.requestFailed", { status: r.status })));
-            err.status = r.status;
-            throw err;
-          });
-        });
+      return bookSent(fetch(BASE + "/knowledge/jobs", { method: "POST", credentials: "same-origin", body: form }));
+    },
+    addBookLink: function(url, choice) {
+      return bookSent(fetch(BASE + "/knowledge/jobs/link", { method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ url: url }, choice)) }));
     },
     adminOverview: function() { return req("GET", "/admin/overview"); },
     adminUsers: function(q, status) { return req("GET", "/admin/users?q=" + encodeURIComponent(q || "") + "&status=" + encodeURIComponent(status || "all")); },
@@ -18937,8 +18964,8 @@ function renderBooks(jobs) {
   setBooksBadge(booksActive(jobs));
   document.getElementById("books-empty").classList.toggle("hidden", jobs.length > 0);
   document.getElementById("books-list").innerHTML = jobs.map(function(j) {
-    var meta = [], extra = "", action = "";
-    var del = '<button class="btn btn-ghost btn-sm" data-book-delete="' + escHtml(j.id) + '">' + escHtml(t("books.delete")) + '</button>';
+    var meta = [], extra = "", action = "", notice = bookNotice(j.notice);
+    var del ='<button class="btn btn-ghost btn-sm" data-book-delete="' + escHtml(j.id) + '">' + escHtml(t("books.delete")) + '</button>';
     if (j.status === "running") {
       extra = renderBookRunning(j);
       action = '<button class="btn btn-ghost btn-sm" data-book-cancel="' + escHtml(j.id) + '">' + escHtml(t("books.stop")) + '</button>';
@@ -18963,10 +18990,38 @@ function renderBooks(jobs) {
       '<div class="book-head"><b class="book-name">' + escHtml(j.name || j.filename) + '</b>' +
       '<span class="book-pill">' + escHtml(t("books.status." + j.status)) + '</span>' +
       (j.language ? '<span class="book-chip">' + escHtml(t("books.lang." + j.language)) + '</span>' : '') +
-      (j.notes ? '<span class="book-chip" title="' + escHtml(j.notes) + '">' + escHtml(t("books.hasNotes")) + '</span>' : '') + '</div>' +
-      (meta.length ? '<div class="book-meta">' + escHtml(meta.join(" · ")) + '</div>' : '') + extra +
+      (j.notes ? '<span class="book-chip" title="' + escHtml(j.notes) + '">' + escHtml(t("books.hasNotes")) + '</span>' : '') +
+      (j.source_url ? '<span class="book-chip" title="' + escHtml(j.source_url) + '">' + escHtml(t(/[?&]list=/.test(j.source_url) ? "books.playlist" : "books.youtube")) + '</span>' : '') +
+      (notice.autoCount ? '<span class="book-chip book-chip-warn">' + escHtml(t("books.autoCaptions")) + '</span>' : '') + '</div>' +
+      (meta.length ? '<div class="book-meta">' + escHtml(meta.join(" · ")) + '</div>' : '') + extra + bookNoticeHtml(notice) +
       '</div><div class="book-actions">' + action + '</div></div>';
   }).join("");
+}
+
+// What KnowledgeApp's worker found opening a YouTube link, as JSON so it is said in the reader's
+// language: titles read from auto captions, and playlist videos left out for having none.
+function bookNotice(raw) {
+  var n = { auto: [], skipped: [], autoCount: 0, skippedCount: 0, playlist: false };
+  try {
+    var v = JSON.parse(raw || "null");
+    if (v && typeof v === "object") {
+      n.auto = Array.isArray(v.auto) ? v.auto.map(String) : [];
+      n.skipped = Array.isArray(v.skipped) ? v.skipped.map(String) : [];
+      // Only the first few titles are sent; the counts are the whole.
+      n.autoCount = Math.max(n.auto.length, +v.autoCount || 0);
+      n.skippedCount = Math.max(n.skipped.length, +v.skippedCount || 0);
+      n.playlist = !!v.playlist;
+    }
+  } catch (_) {}
+  return n;
+}
+
+function bookNoticeHtml(n) {
+  var lines = [];
+  function names(list, count) { return list.join(", ") + (count > list.length ? ", …" : ""); }
+  if (n.autoCount) lines.push(n.playlist ? t("books.noticeAutoSome", { n: n.autoCount, names: names(n.auto, n.autoCount) }) : t("books.noticeAuto"));
+  if (n.skippedCount) lines.push(t("books.noticeSkipped", { n: n.skippedCount, names: names(n.skipped, n.skippedCount) }));
+  return lines.map(function(l) { return '<p class="book-notice">' + escHtml(l) + '</p>'; }).join("");
 }
 
 function bookActionFailed(err) {
@@ -18977,7 +19032,9 @@ function bookActionFailed(err) {
 }
 
 var BOOK_LANGUAGES = ["Vietnamese", "English", "Japanese", "Chinese", "Korean", "French", "Spanish", "German"];
-var bookFile = null, bookLastJob = null;
+var bookFile = null, bookLink = null, bookLastJob = null;
+// Mirrors youtubeUrl in server/lib/knowledgeJobs.js, which decides.
+var YOUTUBE_LINK = /^https?:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\/\S*$/i;
 
 // Mirrors nameFromFile in server/lib/knowledgeJobs.js: "Data_Book (z-lib.org).pdf" -> "Data Book".
 function bookNameFromFile(name) {
@@ -18988,7 +19045,7 @@ function bookNameFromFile(name) {
 function showBookConfirm(show) {
   document.getElementById("books-drop").classList.toggle("hidden", show);
   document.getElementById("books-confirm").classList.toggle("hidden", !show);
-  if (!show) bookFile = null;
+  if (!show) { bookFile = null; bookLink = null; }
 }
 
 // A chosen book waits here for its name, language and notes; nothing is sent until Make cards.
@@ -18996,10 +19053,25 @@ function showBookConfirm(show) {
 function uploadBookFile(file) {
   if (!file) return;
   bookFile = file;
+  bookLink = null;
+  openBookConfirm(file.name + " · " + (file.size / 1048576).toLocaleString(appLocale(), { maximumFractionDigits: 1 }) + " MB",
+    bookNameFromFile(file.name));
+}
+
+// A pasted link: the name may stay empty, and the worker names it from the video's title.
+function uploadBookLink(url) {
+  bookFile = null;
+  bookLink = url;
+  openBookConfirm(t("books.youtube") + " · " + url, "");
+}
+
+function openBookConfirm(label, name) {
   document.getElementById("books-error").classList.add("hidden");
-  document.getElementById("books-confirm-file").textContent =
-    file.name + " · " + (file.size / 1048576).toLocaleString(appLocale(), { maximumFractionDigits: 1 }) + " MB";
-  document.getElementById("books-name").value = bookNameFromFile(file.name);
+  document.getElementById("books-confirm-file").textContent = label;
+  var nameField = document.getElementById("books-name");
+  nameField.value = name;
+  nameField.required = !bookLink;
+  nameField.placeholder = bookLink ? t("books.nameFromVideo") : "";
   var sel = document.getElementById("books-language");
   sel.innerHTML = [""].concat(BOOK_LANGUAGES).map(function(l) {
     return '<option value="' + l + '">' + escHtml(t(l ? "books.lang." + l : "books.lang.same")) + '</option>';
@@ -19012,14 +19084,15 @@ function uploadBookFile(file) {
 
 function sendBookFile() {
   var box = document.getElementById("books-error"), go = document.getElementById("books-confirm-go");
-  if (!bookFile) return;
+  if (!bookFile && !bookLink) return;
   go.disabled = true;
   go.textContent = t("books.uploading", { name: "" }).replace(/\s+…$/, "…");
-  store.uploadBook(bookFile, {
+  var choice = {
     name: document.getElementById("books-name").value.trim(),
     language: document.getElementById("books-language").value,
     notes: document.getElementById("books-notes").value.trim()
-  }).then(function() { showBookConfirm(false); return loadBooks(); }).catch(function(err) {
+  };
+  (bookLink ? store.addBookLink(bookLink, choice) : store.uploadBook(bookFile, choice)).then(function() { showBookConfirm(false); return loadBooks(); }).catch(function(err) {
     box.querySelector("p").textContent = err.message;
     box.classList.remove("hidden");
   }).then(function() { go.disabled = false; go.textContent = t("books.make"); });
@@ -19344,6 +19417,18 @@ if (IS_SERVER) {
     e.preventDefault();
     drop.classList.remove("is-over");
     uploadBookFile(e.dataTransfer.files[0]);
+  });
+  // A YouTube link pasted anywhere on My books, except into a field, opens the confirm form.
+  document.addEventListener("paste", function(e) {
+    if (!document.getElementById("screen-books").classList.contains("active")) return;
+    if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+    var text = ((e.clipboardData && e.clipboardData.getData("text")) || "").trim();
+    if (!/^https?:\/\/\S+$/i.test(text)) return;
+    e.preventDefault();
+    if (YOUTUBE_LINK.test(text)) return uploadBookLink(text);
+    var box = document.getElementById("books-error");
+    box.querySelector("p").textContent = t("books.notYoutube");
+    box.classList.remove("hidden");
   });
   document.getElementById("books-confirm").addEventListener("submit", function(e) { e.preventDefault(); sendBookFile(); });
   document.getElementById("books-confirm-cancel").addEventListener("click", function() { showBookConfirm(false); });

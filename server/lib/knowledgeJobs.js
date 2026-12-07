@@ -18,12 +18,27 @@ const STATUSES = ["queued", "running", "done", "failed", "cancelled"];
 const now = () => Math.floor(Date.now() / 1000);
 // cost_usd stays in the table for the owner; what a book cost on the router key is not the uploader's to see.
 const PUBLIC = "id, filename, size, status, step, done_units, total_units, error, class_id, " +
-  "attempts, created_at, started_at, finished_at, step_started, name, language, notes";
+  "attempts, created_at, started_at, finished_at, step_started, name, language, notes, source_url, notice";
 
 // KnowledgeApp writes "Write cards in {language}" into its prompts, so only these names go through.
 const LANGUAGES = ["Vietnamese", "English", "Japanese", "Chinese", "Korean", "French", "Spanish", "German"];
 const NAME_MAX = 120;
 const NOTES_MAX = 500;
+const NOTICE_MAX = 1000;
+const URL_MAX = 500;
+const YOUTUBE_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"];
+
+// The link as stored, or null. Only YouTube: the worker's fetcher opens a thousand sites and
+// this is not a way to make it open any of them. The worker checks the host again.
+function youtubeUrl(s) {
+  s = String(s || "").trim();
+  if (!s || s.length > URL_MAX) return null;
+  let u;
+  try { u = new URL(s); } catch (_) { return null; }
+  if (!["http:", "https:"].includes(u.protocol) || !YOUTUBE_HOSTS.includes(u.hostname.toLowerCase())) return null;
+  if (u.username || u.password || u.port) return null;
+  return u.toString();
+}
 
 const clean = (s, max, keepLines) => String(s || "").replace(keepLines ? /[\u0000-\u0009\u000b-\u001f\u007f]/g : /[\u0000-\u001f\u007f]/g, " ")
   .replace(keepLines ? /[ \t]+/g : /\s+/g, " ").trim().slice(0, max);
@@ -46,17 +61,20 @@ function uniqueName(db, userId, name) {
   return out;
 }
 
-function create(db, userId, { filename, file, size, name, language, notes }, at = now()) {
+function create(db, userId, { filename, file, size, name, language, notes, sourceUrl }, at = now()) {
   language = String(language || "");
   if (language && !LANGUAGES.includes(language)) return { ok: false, code: "bad_language" };
   const waiting = db.prepare("SELECT COUNT(*) AS n FROM knowledge_jobs WHERE user_id = ? AND status IN ('queued','running')")
     .get(userId).n;
   if (waiting >= MAX_WAITING) return { ok: false, code: "too_many_jobs", limit: MAX_WAITING };
   const id = "kj_" + crypto.randomBytes(9).toString("base64url");
-  const title = uniqueName(db, userId, clean(name, NAME_MAX) || nameFromFile(filename));
-  db.prepare("INSERT INTO knowledge_jobs (id, user_id, filename, file, size, status, created_at, name, language, notes) " +
-    "VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)")
-    .run(id, userId, filename, file, size, at, title, language || null, clean(notes, NOTES_MAX, true) || null);
+  // A link left unnamed is named by the worker from the video's title (nameFromWorker), since
+  // this server never opens YouTube.
+  const given = clean(name, NAME_MAX) || (sourceUrl ? "" : nameFromFile(filename));
+  const title = given ? uniqueName(db, userId, given) : null;
+  db.prepare("INSERT INTO knowledge_jobs (id, user_id, filename, file, size, status, created_at, name, language, notes, source_url) " +
+    "VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?)")
+    .run(id, userId, filename, file, size, at, title, language || null, clean(notes, NOTES_MAX, true) || null, sourceUrl || null);
   return { ok: true, job: get(db, userId, id) };
 }
 
@@ -128,7 +146,7 @@ function claim(db, at = now()) {
   return db.transaction(() => {
     expire(db, at);
     const row = db.prepare(
-      "SELECT j.id, j.user_id, j.filename, j.size, j.attempts, j.name, j.language, j.notes, u.email, u.name AS user_name FROM knowledge_jobs j JOIN users u ON u.id = j.user_id " +
+      "SELECT j.id, j.user_id, j.filename, j.size, j.attempts, j.name, j.language, j.notes, j.source_url, u.email, u.name AS user_name FROM knowledge_jobs j JOIN users u ON u.id = j.user_id " +
       "WHERE j.status = 'queued' AND u.suspended_at IS NULL AND NOT EXISTS (" +
       "  SELECT 1 FROM knowledge_jobs r WHERE r.user_id = j.user_id AND r.status = 'running') " +
       "ORDER BY j.created_at, j.id LIMIT 1").get();
@@ -138,7 +156,8 @@ function claim(db, at = now()) {
       "started_at = COALESCE(started_at, ?) WHERE id = ?").run(lease, at + LEASE, at, row.id);
     return {
       job: { id: row.id, userId: row.user_id, filename: row.filename, size: row.size, attempt: row.attempts + 1,
-        name: row.name || nameFromFile(row.filename), language: row.language || "", notes: row.notes || "",
+        name: row.name || (row.source_url ? "" : nameFromFile(row.filename)), language: row.language || "", notes: row.notes || "",
+        sourceUrl: row.source_url || "",
         // The worker labels the user's store with these, so `ka ui` can say whose it is.
         userEmail: row.email, userName: row.user_name,
         lease, leaseUntil: at + LEASE },
@@ -187,6 +206,22 @@ function progress(db, id, lease, { step, done, total, costUsd }, at = now()) {
   return { ok: true, leaseUntil: at + LEASE };
 }
 
+// What the worker learned opening a link: the video's title, for a job the user left unnamed
+// (made unique like a typed name, and never replacing one), and a notice for the user. Returns
+// the name the job now has, which the worker must use for the class.
+function nameFromWorker(db, id, lease, { name, notice }, at = now()) {
+  const job = held(db, id, lease, at);
+  if (!job) return { ok: false, code: "not_held" };
+  const row = db.prepare("SELECT name FROM knowledge_jobs WHERE id = ?").get(id);
+  let title = row.name;
+  if (!title && clean(name, NAME_MAX)) {
+    title = uniqueName(db, job.user_id, clean(name, NAME_MAX));
+    db.prepare("UPDATE knowledge_jobs SET name = ? WHERE id = ?").run(title, id);
+  }
+  if (notice !== undefined) db.prepare("UPDATE knowledge_jobs SET notice = ? WHERE id = ?").run(clean(notice, NOTICE_MAX, true) || null, id);
+  return { ok: true, name: title || "" };
+}
+
 function finish(db, id, lease, { ok, error, costUsd, classId }, at = now()) {
   const job = held(db, id, lease, at);
   if (!job) return { ok: false, code: "not_held" };
@@ -197,5 +232,5 @@ function finish(db, id, lease, { ok, error, costUsd, classId }, at = now()) {
   return { ok: true, file: ok ? job.file : null };
 }
 
-module.exports = { LEASE, MAX_ATTEMPTS, MAX_WAITING, STATUSES, LANGUAGES, nameFromFile, create, get, list, cancel, retry, remove, claim, held, heldByLease,
-  progress, finish };
+module.exports = { LEASE, MAX_ATTEMPTS, MAX_WAITING, STATUSES, LANGUAGES, nameFromFile, youtubeUrl, create, get, list, cancel, retry, remove, claim, held, heldByLease,
+  progress, nameFromWorker, finish };

@@ -73,7 +73,8 @@ const stored = (name) => !!name && fs.existsSync(path.join(DIR, path.basename(na
 // A failed job can be retried while its file is here; jobs that failed before failed files
 // were kept cannot.
 user.get("/", enabled, requireAuth, (req, res) => {
-  res.json(jobs.list(db, req.session.userId).map(({ file, ...j }) => ({ ...j, retryable: j.status === "failed" && stored(file) })));
+  res.json(jobs.list(db, req.session.userId).map(({ file, ...j }) =>
+    ({ ...j, retryable: j.status === "failed" && (!!j.source_url || stored(file)) })));
 });
 
 user.post("/", enabled, requireAuth, uploadLimiter, (req, res) => {
@@ -101,6 +102,20 @@ user.post("/", enabled, requireAuth, uploadLimiter, (req, res) => {
   });
 });
 
+// A YouTube video or playlist in place of a file. Nothing is fetched here: the worker reads the
+// captions and refuses a video that has none.
+user.post("/link", enabled, requireAuth, uploadLimiter, (req, res) => {
+  const { url, name, language, notes } = req.body || {};
+  const link = jobs.youtubeUrl(url);
+  if (!link) return res.status(400).json({ error: "Only YouTube video and playlist links can be added", code: "bad_link" });
+  const r = jobs.create(db, req.session.userId, { filename: link, file: "", size: 0, name, language, notes, sourceUrl: link });
+  if (!r.ok) {
+    if (r.code === "bad_language") return res.status(400).json({ error: "Choose a language from the list", code: r.code });
+    return res.status(409).json({ error: "Wait for your books in the queue to finish", ...r });
+  }
+  res.status(201).json(r.job);
+});
+
 user.get("/:id", enabled, requireAuth, (req, res) => {
   const job = jobs.get(db, req.session.userId, req.params.id);
   if (!job) return res.status(404).json({ error: "Not found" });
@@ -108,8 +123,8 @@ user.get("/:id", enabled, requireAuth, (req, res) => {
 });
 
 user.post("/:id/retry", enabled, requireAuth, (req, res) => {
-  const job = db.prepare("SELECT file FROM knowledge_jobs WHERE id = ? AND user_id = ?").get(req.params.id, req.session.userId);
-  if (job && !stored(job.file)) return res.status(409).json({ error: "The book is no longer stored; upload it again", code: "file_gone" });
+  const job = db.prepare("SELECT file, source_url FROM knowledge_jobs WHERE id = ? AND user_id = ?").get(req.params.id, req.session.userId);
+  if (job && !job.source_url && !stored(job.file)) return res.status(409).json({ error: "The book is no longer stored; upload it again", code: "file_gone" });
   const r = jobs.retry(db, req.session.userId, req.params.id);
   if (!r.ok) return res.status(r.code === "not_found" ? 404 : 409).json({ error: r.code, ...r });
   res.json(jobs.get(db, req.session.userId, req.params.id));
@@ -141,6 +156,7 @@ const lease = (req) => req.get("x-knowledge-lease");
 worker.get("/jobs/:id/file", (req, res) => {
   const job = jobs.held(db, req.params.id, lease(req));
   if (!job) return res.status(409).json({ error: "Job not held", code: "not_held" });
+  if (!job.file) return res.status(404).json({ error: "This job is a link, not a file", code: "no_file" });
   res.sendFile(path.join(DIR, path.basename(job.file)), { dotfiles: "deny" });
 });
 
@@ -152,6 +168,16 @@ worker.post("/jobs/:id/progress", (req, res) => {
   if ((step !== undefined && (typeof step !== "string" || step.length > 100)) || !count(done) || !count(total) || !cost(costUsd))
     return res.status(400).json({ error: "step is text; done and total whole numbers; costUsd a number" });
   const r = jobs.progress(db, req.params.id, lease(req), { step, done, total, costUsd });
+  if (!r.ok) return res.status(409).json({ error: "Job not held", code: r.code });
+  res.json(r);
+});
+
+worker.post("/jobs/:id/source", (req, res) => {
+  const { name, notice } = req.body || {};
+  if ((name !== undefined && (typeof name !== "string" || name.length > 500))
+      || (notice !== undefined && (typeof notice !== "string" || notice.length > 2000)))
+    return res.status(400).json({ error: "name and notice are text" });
+  const r = jobs.nameFromWorker(db, req.params.id, lease(req), { name, notice });
   if (!r.ok) return res.status(409).json({ error: "Job not held", code: r.code });
   res.json(r);
 });

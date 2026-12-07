@@ -798,13 +798,20 @@ try {
     step_started TEXT,
     name        TEXT,
     language    TEXT,
-    notes       TEXT
+    notes       TEXT,
+    source_url  TEXT,
+    notice      TEXT
   )`);
 } catch (_) {}
 // When each of KnowledgeApp's five steps began, as a JSON array, so My books can say how long each took.
 try { db.exec("ALTER TABLE knowledge_jobs ADD COLUMN step_started TEXT"); } catch (_) {}
 // What the user chose on upload: the class name, the card language ("" = the book's own) and notes for the model.
 for (const col of ["name", "language", "notes"]) {
+  try { db.exec(`ALTER TABLE knowledge_jobs ADD COLUMN ${col} TEXT`); } catch (_) {}
+}
+// A YouTube link in place of a file (file is then ''), and what the worker found worth telling
+// the user about it: auto-generated captions, playlist videos left out.
+for (const col of ["source_url", "notice"]) {
   try { db.exec(`ALTER TABLE knowledge_jobs ADD COLUMN ${col} TEXT`); } catch (_) {}
 }
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_knowledge_jobs_user ON knowledge_jobs(user_id, created_at)"); } catch (_) {}
