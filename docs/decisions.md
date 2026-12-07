@@ -1,3 +1,9 @@
+## 2026-12-07 — Read aloud in the card's language, with a short voice picker
+
+The speaker knew only Vietnamese and English, so a Japanese or French card was read by an English voice, and the voice was never the reader's to choose. The user worried that a picker lists too many voices or too few. Measured on a Mac: 43 English voices, 8 of them real; the rest are joke voices and the robotic Eloquence family repeated per accent. So the picker hides those, shows the best voice of each accent (at most four) and keeps the rest behind More voices. Three layouts were previewed (a drop-down per language, voice chips with a sample, a long-press on the speaker); the user chose **chips**. The choice is per device, since voices are.
+
+A language with no voice on the device is no longer read by an English one; a toast says so. The per-class Card language, needed to tell French from English in Latin script, is a separate step: it adds a column to classes.
+
 ## 2026-12-07 — A YouTube link has its own field under Choose a book
 
 Paste anywhere (chosen earlier today, below) does nothing on a phone: there is no ⌘V, and a phone pastes only into a field. Three fixes were previewed (a link field under the button, a button that reveals the field, a phone-only button that reads the clipboard); the user chose **the field**. It costs one row in the drop box, and it is one path that works everywhere; the clipboard button would have needed the field anyway as a fallback when a browser refuses. A paste anywhere still works on a desktop, so the hint line went. `tests/books-ui.test.js`

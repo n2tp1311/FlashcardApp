@@ -2449,6 +2449,26 @@ nothing changed. There is no Cancel, so a regretted change is undone by hand.
 its saved value and shows its error, and every other change still saves. It used to stop
 the whole save, so nothing else stuck, and closing the dialog dropped every change.
 
+**Read aloud** uses the device's own voices (Web Speech API). Which language a card is read
+in comes from its writing: kana is Japanese, Hangul Korean, Chinese characters Chinese,
+Vietnamese-only marks Vietnamese. Plain Latin text follows the app's language when the device
+has a Vietnamese voice, else English, because the writing cannot tell French from English.
+Kanji with no kana reads as Chinese. When the device has no voice for that language, a toast
+says so and nothing is read: an English voice reading Japanese was the old fallback, and it
+helped nobody.
+
+Sound & speech lists a **voice per language**: the app's language, English, and any language
+the speaker has read on this device. A Mac has 43 English voices, of which 35 are joke voices
+(Bubbles, Zarvox) or the robotic Eloquence family (Eddy, Grandpa) repeated per accent; those
+never appear (`JUNK_VOICE_RE`). Of the rest, the best of each accent is shown (home accent
+first, at most four), and the others wait behind More voices. Quality is read from the
+voice's name: Premium, then Enhanced, then Natural, Neural or Google. Automatic, the default,
+takes the best tier, the home accent breaking ties. Tapping a voice plays a sample and keeps
+the choice in this browser's storage, not in preferences: another device has other voices.
+A language with one usable voice shows just that voice. The user chose these chips over a
+drop-down, which cannot be heard before choosing, and over a long-press on the speaker,
+which nobody finds (decisions.md, 2026-12-07). `tests/tts-voices.test.js`
+
 ---
 
 ## 17. Reminders
