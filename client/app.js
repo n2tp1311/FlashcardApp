@@ -184,6 +184,13 @@ Object.assign(TRANSLATIONS.en, {
   "pref.language": "Language",
   "pref.speed": "Speed",
   "pref.testSpeed": "Test speed",
+  "pref.voiceAuto": "Automatic",
+  "pref.voiceBetter": "better quality",
+  "pref.voiceOnline": "online",
+  "pref.voiceMore": "More voices ({n})",
+  "pref.voiceHint": "Tap a voice to hear it and use it. Voices belong to this device, so the choice is kept here.",
+  "pref.voiceBetterTip": "Better voices can be downloaded: on iPhone in Settings › Accessibility › Spoken Content › Voices, on a Mac in System Settings › Accessibility › Spoken Content.",
+  "tts.noVoice": "This device has no {lang} voice to read this card.",
   "pref.maxReviewsPerDay": "Max reviews per day",
   "pref.loadBalance": "Spread reviews evenly",
   "pref.loadBalanceHint": "Moves each due date by a day or two toward a quieter day. Your memory of the card is barely affected.",
@@ -1563,6 +1570,13 @@ Object.assign(TRANSLATIONS.vi, {
   "pref.language": "Ngôn ngữ",
   "pref.speed": "Tốc độ",
   "pref.testSpeed": "Nghe thử tốc độ",
+  "pref.voiceAuto": "Tự động",
+  "pref.voiceBetter": "chất lượng cao",
+  "pref.voiceOnline": "cần mạng",
+  "pref.voiceMore": "Thêm giọng ({n})",
+  "pref.voiceHint": "Chạm vào một giọng để nghe thử và dùng giọng đó. Giọng đọc là của thiết bị này nên lựa chọn được lưu tại đây.",
+  "pref.voiceBetterTip": "Có thể tải giọng tốt hơn: trên iPhone ở Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói, trên Mac ở Cài đặt hệ thống › Trợ năng › Nội dung được đọc.",
+  "tts.noVoice": "Thiết bị này không có giọng {lang} để đọc thẻ này.",
   "pref.maxReviewsPerDay": "Số lượt ôn tối đa mỗi ngày",
   "pref.loadBalance": "Dàn đều lượt ôn",
   "pref.loadBalanceHint": "Dời mỗi ngày đến hạn một hoặc hai ngày sang ngày vắng hơn. Gần như không ảnh hưởng đến việc bạn nhớ thẻ.",
@@ -3399,15 +3413,24 @@ var VI_DIACRITIC_RE = /[ĐđƠơƯưĂăẠ-ỹ]/;
 // Quality-tier name markers across engines: Apple (enhanced/premium), generic (neural),
 // Android/Google Cloud-style (wavenet/studio), Edge neural voices ("...Online (Natural)").
 var QUALITY_VOICE_RE = /enhanced|premium|neural|wavenet|studio|natural|online/i;
+// macOS lists novelty voices (Bubbles, Zarvox, ...) and the robotic Eloquence family (Eddy,
+// Grandpa, ...) once per accent: 35 of one Mac's 43 English voices. Neither the picker nor
+// Automatic offers them.
+var JUNK_VOICE_RE = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|kathy|fred|ralph|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
 
-var LANG_VOICE_CONFIG = {
-  vi: { poolRe: /^vi(-|$)/i, primaryLang: "vi-VN" },
-  en: { poolRe: /^en(-|$)/i, primaryLang: "en-US" }
-};
+// The languages a card can be read in, each with its home accent, listed first in the picker.
+var SPEECH_LANGS = { vi: "VN", en: "US", ja: "JP", zh: "CN", ko: "KR", fr: "FR", es: "ES", de: "DE" };
+var EN_ACCENTS = ["US", "GB", "AU", "IN", "IE", "ZA", "CA", "NZ"];
 
+// The writing decides where it can. Kanji with no kana reads as Chinese: an accepted gap.
+// Latin script cannot tell French from English, so it falls back to the app's language when
+// the device can read it, else English, as before.
 function _detectSpeechLang(text) {
+  if (/[぀-ヿ]/.test(text)) return "ja";
+  if (/[가-힯ᄀ-ᇿ]/.test(text)) return "ko";
+  if (/[一-鿿]/.test(text)) return "zh";
   if (VI_DIACRITIC_RE.test(text)) return "vi";
-  return (typeof state !== "undefined" && state.language === "vi") ? "vi" : "en";
+  return (typeof state !== "undefined" && state.language === "vi" && _pickVoice("vi")) ? "vi" : "en";
 }
 
 var _ttsVoices = [];
@@ -3417,30 +3440,73 @@ function _refreshVoices() {
   _ttsVoiceCache = {};
 }
 
-// Prefer a voice advertised as enhanced while keeping language matching ahead of voice name.
-function _pickVoice(langHint) {
-  var lang = langHint === "vi" ? "vi" : "en";
-  if (_ttsVoiceCache[lang]) return _ttsVoiceCache[lang];
+function _voiceAccent(v) { return (String(v.lang || "").replace("_", "-").split("-")[1] || "").toUpperCase(); }
+function _voiceRank(v) {
+  if (/premium/i.test(v.name)) return 0;
+  if (/enhanced/i.test(v.name)) return 1;
+  if (QUALITY_VOICE_RE.test(v.name) || /google/i.test(v.name)) return 2;
+  return 3;
+}
+
+// The picker's list for one language: the best voice of each accent, home accent first, at
+// most four in `top` and the rest in `rest`. `all` is every usable voice.
+function voiceShortlist(lang) {
+  if (!_ttsVoices.length) _refreshVoices();
+  var order = lang === "en" ? EN_ACCENTS : [SPEECH_LANGS[lang]];
+  function pos(v) { var i = order.indexOf(_voiceAccent(v)); return i < 0 ? order.length : i; }
+  var all = _ttsVoices.filter(function(v) {
+    return String(v.lang || "").split(/[-_]/)[0].toLowerCase() === lang && !JUNK_VOICE_RE.test(v.name);
+  }).sort(function(a, b) { return pos(a) - pos(b) || _voiceRank(a) - _voiceRank(b) || a.name.localeCompare(b.name); });
+  var seen = {}, top = [], rest = [];
+  all.forEach(function(v) {
+    if (!seen[_voiceAccent(v)] && top.length < 4) { seen[_voiceAccent(v)] = true; top.push(v); } else rest.push(v);
+  });
+  return { top: top, rest: rest, all: all };
+}
+
+// Automatic: the best quality tier, the home accent breaking ties.
+function autoVoice(lang) {
+  var best = null;
+  voiceShortlist(lang).all.forEach(function(v) { if (!best || _voiceRank(v) < _voiceRank(best)) best = v; });
+  return best;
+}
+
+// A voice choice belongs to the device, whose voices are its own: kept here, not in preferences.
+function chosenVoices() {
+  try { return JSON.parse(localStorage.getItem("fc-tts-voice") || "{}") || {}; } catch (_) { return {}; }
+}
+function chooseVoice(lang, uri) {
+  var all = chosenVoices();
+  if (uri) all[lang] = uri; else delete all[lang];
+  try { localStorage.setItem("fc-tts-voice", JSON.stringify(all)); } catch (_) {}
+  _ttsVoiceCache = {};
+}
+
+// The languages read aloud on this device, so the picker lists those and not all eight.
+function spokenLangs() {
+  try { var l = JSON.parse(localStorage.getItem("fc-tts-langs") || "[]"); return Array.isArray(l) ? l : []; } catch (_) { return []; }
+}
+function rememberSpeechLang(lang) {
+  var l = spokenLangs();
+  if (l.indexOf(lang) !== -1) return;
+  l.push(lang);
+  try { localStorage.setItem("fc-tts-langs", JSON.stringify(l)); } catch (_) {}
+}
+
+// The reader's choice while it is still installed, else Automatic. Null when the device has
+// no usable voice in that language: an English voice reading Japanese is noise, not help.
+function _pickVoice(lang) {
+  if (_ttsVoiceCache[lang] !== undefined) return _ttsVoiceCache[lang];
   if (!_ttsVoices.length) _refreshVoices();
   if (!_ttsVoices.length) return null;
-
-  var cfg = LANG_VOICE_CONFIG[lang];
-  var pool = _ttsVoices.filter(function(v) { return cfg.poolRe.test(v.lang); });
-  if (!pool.length && lang !== "en") {
-    cfg = LANG_VOICE_CONFIG.en;
-    pool = _ttsVoices.filter(function(v) { return cfg.poolRe.test(v.lang); });
-  }
-  if (!pool.length) pool = _ttsVoices;
-
-  var voice =
-    pool.find(function(v) { return QUALITY_VOICE_RE.test(v.name); }) ||
-    pool.find(function(v) { return /google/i.test(v.name) && v.lang === cfg.primaryLang; }) ||
-    pool.find(function(v) { return v.lang === cfg.primaryLang; }) ||
-    pool.find(function(v) { return /google/i.test(v.name); }) ||
-    pool[0];
-
+  var uri = chosenVoices()[lang];
+  var voice = (uri && voiceShortlist(lang).all.find(function(v) { return v.voiceURI === uri; })) || autoVoice(lang);
   _ttsVoiceCache[lang] = voice;
   return voice;
+}
+
+function speechLangName(lang) {
+  try { return new Intl.DisplayNames([appLocale()], { type: "language" }).of(lang); } catch (_) { return lang; }
 }
 
 if (window.speechSynthesis) {
@@ -3454,15 +3520,22 @@ function speakWith(text, rate, langHint) {
   if (!window.speechSynthesis || !text) return;
   window.speechSynthesis.cancel();
   if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-  var lang = langHint === "vi" || langHint === "en" ? langHint : _detectSpeechLang(text);
+  var lang = SPEECH_LANGS[langHint] ? langHint : _detectSpeechLang(text);
+  rememberSpeechLang(lang);
   setTimeout(function() {
-    var u = new SpeechSynthesisUtterance(text);
     var voice = _pickVoice(lang);
+    // Voices not loaded yet: the browser picks one from u.lang. Loaded, and none for this
+    // language: say so rather than read it in another language's voice.
+    if (!voice && _ttsVoices.length) {
+      showToast(t("tts.noVoice").replace("{lang}", speechLangName(lang)));
+      return;
+    }
+    var u = new SpeechSynthesisUtterance(text);
     if (voice) {
       u.voice = voice;
       u.lang = voice.lang;
     } else {
-      u.lang = lang === "vi" ? "vi-VN" : "en-US";
+      u.lang = lang + "-" + SPEECH_LANGS[lang];
     }
     u.rate = rate || 0.9;
     // The quiz music steps back while a term is read, and comes back when it ends.
@@ -18020,6 +18093,7 @@ document.getElementById("btn-open-preferences").addEventListener("click", functi
   document.getElementById("pref-rate-decrease").disabled = !ttsSupported;
   document.getElementById("pref-rate-increase").disabled = !ttsSupported;
   document.getElementById("pref-tts-test").disabled = !ttsSupported;
+  renderVoicePicker();
   document.getElementById("pref-max-reviews").value =
     (state.maxReviewsPerDay === null || state.maxReviewsPerDay === undefined) ? "" : state.maxReviewsPerDay;
   if (IS_SERVER) {
@@ -18447,6 +18521,67 @@ document.getElementById("pref-tts-test").addEventListener("click", function() {
   var rate = parseFloat(document.getElementById("pref-rate-label").dataset.rate) || 0.9;
   speakWith(t("tts.testPhrase"), rate);
 });
+
+var VOICE_SAMPLE = {
+  vi: "Xin chào, thẻ của bạn sẽ được đọc bằng giọng này.", en: "Hello, this is how your cards will sound.",
+  ja: "こんにちは。カードはこの声で読まれます。", zh: "你好，你的卡片会用这个声音朗读。", ko: "안녕하세요. 카드는 이 목소리로 읽힙니다.",
+  fr: "Bonjour, vos cartes seront lues avec cette voix.", es: "Hola, tus tarjetas sonarán con esta voz.", de: "Hallo, so klingen deine Karten."
+};
+
+// One group per language read on this device (and the app's language and English), each with
+// Automatic and the best voice of up to four accents; the rest wait behind More voices.
+function renderVoicePicker() {
+  var box = document.getElementById("pref-voices");
+  if (!box) return;
+  var langs = [state.language === "vi" ? "vi" : "en", "en"].concat(spokenLangs());
+  langs = langs.filter(function(l, i) { return SPEECH_LANGS[l] && langs.indexOf(l) === i && voiceShortlist(l).all.length; });
+  if (!window.speechSynthesis || !langs.length) { box.innerHTML = ""; return; }
+  var chosen = chosenVoices(), anyPlain = false;
+  function region(v) {
+    try { return _voiceAccent(v) ? new Intl.DisplayNames([appLocale()], { type: "region" }).of(_voiceAccent(v)) : ""; } catch (_) { return _voiceAccent(v); }
+  }
+  function chip(lang, uri, name, detail, on) {
+    return '<button type="button" class="voice-chip" data-lang="' + lang + '" data-voice="' + escHtml(uri) + '" aria-pressed="' + on + '">' +
+      '<span class="voice-play" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>' +
+      '<span class="voice-who"><b>' + escHtml(name) + '</b><small>' + escHtml(detail) + '</small></span></button>';
+  }
+  box.innerHTML = langs.map(function(lang) {
+    var list = voiceShortlist(lang), auto = autoVoice(lang);
+    var pick = list.all.some(function(v) { return v.voiceURI === chosen[lang]; }) ? chosen[lang] : "";
+    if (!list.all.some(function(v) { return _voiceRank(v) < 2; })) anyPlain = true;
+    function voice(v) {
+      var detail = [region(v), _voiceRank(v) < 2 ? t("pref.voiceBetter") : "", v.localService === false ? t("pref.voiceOnline") : ""];
+      return chip(lang, v.voiceURI, v.name.replace(/\s*\([^)]*\)$/, ""), detail.filter(Boolean).join(" · "), list.all.length === 1 || pick === v.voiceURI);
+    }
+    var autoChip = list.all.length > 1 ? chip(lang, "", t("pref.voiceAuto"), auto.name.replace(/\s*\([^)]*\)$/, ""), !pick) : "";
+    var restOpen = list.rest.some(function(v) { return v.voiceURI === pick; });
+    return '<div class="voice-lang"><span class="form-label">' + escHtml(speechLangName(lang)) + '</span>' +
+      '<div class="voice-chips">' + autoChip + list.top.map(voice).join("") +
+      (list.rest.length ? '<div class="voice-rest' + (restOpen ? "" : " hidden") + '">' + list.rest.map(voice).join("") + '</div>' : "") + '</div>' +
+      (list.rest.length && !restOpen ? '<button type="button" class="voice-more">' + escHtml(t("pref.voiceMore").replace("{n}", list.rest.length)) + '</button>' : "") +
+      '</div>';
+  }).join("") +
+    '<p class="pref-hint">' + escHtml(t("pref.voiceHint")) + (anyPlain ? " " + escHtml(t("pref.voiceBetterTip")) : "") + '</p>';
+}
+
+document.getElementById("pref-voices").addEventListener("click", function(e) {
+  var more = e.target.closest(".voice-more");
+  if (more) {
+    more.previousElementSibling.querySelector(".voice-rest").classList.remove("hidden");
+    more.remove();
+    return;
+  }
+  var c = e.target.closest(".voice-chip");
+  if (!c) return;
+  var lang = c.dataset.lang;
+  chooseVoice(lang, c.dataset.voice);
+  c.closest(".voice-lang").querySelectorAll(".voice-chip").forEach(function(o) { o.setAttribute("aria-pressed", String(o === c)); });
+  speakWith(VOICE_SAMPLE[lang], parseFloat(document.getElementById("pref-rate-label").dataset.rate) || 0.9, lang);
+});
+if (window.speechSynthesis && typeof window.speechSynthesis.addEventListener === "function") {
+  // Chrome lists its voices a moment after load, and its Google voices later still.
+  window.speechSynthesis.addEventListener("voiceschanged", renderVoicePicker);
+}
 
 // Every change is kept as it is made: there is no Save button to forget, and closing
 // Preferences never throws anything away. The controls only update the form; this reads the

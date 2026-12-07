@@ -5294,6 +5294,19 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .fc-upstream-badge { position: absolute; top: 40px; right: 12px; }
 .pref-tokens { border-top: 1px solid var(--border); padding-top: 12px; }
 .pref-hint { font-size: 0.75rem; color: var(--text2); margin: 4px 0 8px; }
+.pref-voices { display: grid; gap: 14px; }
+.voice-lang { display: grid; gap: 6px; }
+.voice-chips, .voice-rest { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.voice-rest { grid-column: 1 / -1; }
+.voice-rest.hidden { display: none; }
+.voice-chip { display: flex; align-items: center; gap: 10px; min-height: 48px; min-width: 0; padding: 6px 10px; text-align: left; cursor: pointer;
+  font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.voice-chip[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-light); }
+.voice-play { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); color: var(--primary); }
+.voice-who { display: grid; min-width: 0; }
+.voice-who b { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voice-who small { font-size: 0.75rem; color: var(--text2); }
+.voice-more { justify-self: start; padding: 4px 0; background: none; border: 0; color: var(--primary); font: inherit; font-size: 0.8125rem; cursor: pointer; }
 
 /* Easy days: seven chips, Monday first, each cycling Normal / Light / Minimum. */
 .easy-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
