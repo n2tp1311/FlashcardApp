@@ -322,7 +322,11 @@
         <strong id="books-drop-title" data-i18n="books.dropTitle">Drop a book here, or choose a file</strong>
         <span class="books-drop-types" data-i18n="books.dropTypes">PDF, EPUB, DOCX, TXT, MD · up to 100 MB</span>
         <span class="btn btn-primary" id="books-choose" data-i18n="books.choose">Choose a book</span>
-        <span class="books-drop-types" data-i18n="books.pasteHint">Or paste a YouTube video or playlist link (⌘V) to make cards from its captions</span>
+        <span class="books-or" data-i18n="books.linkOr">or a YouTube link</span>
+        <span class="books-link">
+          <input id="books-link" type="url" inputmode="url" autocomplete="off" data-i18n-placeholder="books.linkPlaceholder" placeholder="Paste a video or playlist link">
+          <button type="button" class="btn btn-outline" id="books-link-add" data-i18n="books.linkAdd">Add</button>
+        </span>
       </label>
       <form class="books-confirm hidden" id="books-confirm">
         <p class="books-confirm-file" id="books-confirm-file"></p>

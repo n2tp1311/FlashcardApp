@@ -2891,7 +2891,9 @@ Object.assign(TRANSLATIONS.en, {
   "books.openClass": "Open class",
   "books.retry": "Try again",
   "books.delete": "Delete",
-  "books.pasteHint": "Or paste a YouTube video or playlist link (⌘V) to make cards from its captions",
+  "books.linkOr": "or a YouTube link",
+  "books.linkPlaceholder": "Paste a video or playlist link",
+  "books.linkAdd": "Add",
   "books.youtube": "YouTube",
   "books.playlist": "YouTube playlist",
   "books.nameFromVideo": "The video's title",
@@ -2973,7 +2975,9 @@ Object.assign(TRANSLATIONS.vi, {
   "books.openClass": "Mở lớp",
   "books.retry": "Thử lại",
   "books.delete": "Xoá",
-  "books.pasteHint": "Hoặc dán link video hay playlist YouTube (⌘V) để tạo thẻ từ phụ đề",
+  "books.linkOr": "hoặc link YouTube",
+  "books.linkPlaceholder": "Dán link video hoặc playlist",
+  "books.linkAdd": "Thêm",
   "books.youtube": "YouTube",
   "books.playlist": "Playlist YouTube",
   "books.nameFromVideo": "Tên video",
@@ -19418,17 +19422,25 @@ if (IS_SERVER) {
     drop.classList.remove("is-over");
     uploadBookFile(e.dataTransfer.files[0]);
   });
-  // A YouTube link pasted anywhere on My books, except into a field, opens the confirm form.
+  // The link field is the way in on a phone, which has no paste outside a field; on a desktop a
+  // YouTube link pasted anywhere on My books, except into another field, does the same.
+  var linkField = document.getElementById("books-link");
+  function addBookLink(text) {
+    text = String(text || "").trim();
+    if (YOUTUBE_LINK.test(text)) { linkField.value = ""; return uploadBookLink(text); }
+    var box = document.getElementById("books-error");
+    box.querySelector("p").textContent = t("books.notYoutube");
+    box.classList.remove("hidden");
+  }
+  document.getElementById("books-link-add").addEventListener("click", function(e) { e.preventDefault(); addBookLink(linkField.value); });
+  linkField.addEventListener("keydown", function(e) { if (e.key === "Enter") { e.preventDefault(); addBookLink(linkField.value); } });
   document.addEventListener("paste", function(e) {
     if (!document.getElementById("screen-books").classList.contains("active")) return;
     if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
     var text = ((e.clipboardData && e.clipboardData.getData("text")) || "").trim();
     if (!/^https?:\/\/\S+$/i.test(text)) return;
     e.preventDefault();
-    if (YOUTUBE_LINK.test(text)) return uploadBookLink(text);
-    var box = document.getElementById("books-error");
-    box.querySelector("p").textContent = t("books.notYoutube");
-    box.classList.remove("hidden");
+    addBookLink(text);
   });
   document.getElementById("books-confirm").addEventListener("submit", function(e) { e.preventDefault(); sendBookFile(); });
   document.getElementById("books-confirm-cancel").addEventListener("click", function() { showBookConfirm(false); });

@@ -196,3 +196,45 @@ test("a YouTube book shows its source, the auto-caption warning in the reader's 
     assert.deepEqual(errors, []);
   } finally { await page.close(); }
 });
+
+test("on a phone the link field adds a YouTube link: tapping it does not open the file picker", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  let chooser = 0;
+  page.on("filechooser", () => chooser++);
+  // The link field's listeners are wired in server mode only; the API answers nothing useful.
+  await page.addInitScript(() => { window.APP_CONFIG = { mode: "server", user: { id: "u1", email: "a@b.test" } }; });
+  await page.route("**/api/**", (r) => r.fulfill({ status: 503, contentType: "application/json", body: "{}" }));
+  try {
+    await page.goto(base + "/", { waitUntil: "networkidle" });  // boot picks its own screen first
+    // A first-run dialog may open over the page with no account data behind it.
+    await page.evaluate(() => {
+      while (modalStack.length) closeModal(modalStack[modalStack.length - 1].id);
+      showScreen("books"); renderBooks([]);
+    });
+    const confirmShown = () => page.evaluate(() => !document.getElementById("books-confirm").classList.contains("hidden"));
+
+    const row = await page.locator(".books-link").boundingBox();
+    assert.ok(row.x >= 16 && row.x + row.width <= 390 - 16, "the row fits the phone");
+    await page.tap("#books-link");
+    await page.fill("#books-link", "https://vimeo.com/1");
+    await page.tap("#books-link-add");
+    assert.equal(await confirmShown(), false);
+    assert.equal(await page.evaluate(() => !document.getElementById("books-error").classList.contains("hidden")), true);
+
+    await page.fill("#books-link", "  https://youtu.be/yIYKR4sgzI8 ");
+    await page.tap("#books-link-add");
+    assert.equal(await confirmShown(), true);
+    assert.equal(await page.evaluate(() => bookLink), "https://youtu.be/yIYKR4sgzI8");
+    assert.equal(await page.inputValue("#books-link"), "", "the field empties once the link is taken");
+
+    await page.evaluate(() => showBookConfirm(false));
+    await page.fill("#books-link", "https://www.youtube.com/playlist?list=PL1");
+    await page.press("#books-link", "Enter");
+    assert.equal(await page.evaluate(() => bookLink), "https://www.youtube.com/playlist?list=PL1");
+
+    assert.equal(chooser, 0, "the field sits inside the drop box's label, which must not hand it the tap");
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
