@@ -1,3 +1,11 @@
+## 2026-12-08 — Preferences grouped by use, settings in cards, colour themes as previews
+
+The user asked to clean the whole Preferences screen. An audit found: 21 text pills for colour themes over five rows; Theme, Style, High contrast and Colour scattered; a Language page holding one row; Sound, Your feedback and Account & data grouped together with Show tutorial stuck at the end; chevrons pointing at a page already open; labels far from their controls with hints floating below. Two layouts were previewed: the same two columns tidied (A), or one long scrolling page with an index (B). The user chose **A**.
+
+The topic rows show one value on the row itself. That reverses part of 2026-10-08, which dropped a summary line under every topic: one short value on the same line costs no height, and the preview the user chose showed it. Memory shows none, since its value needs the server's answer.
+
+Costs: the offline list fits a 375×667 phone with the new group names; the signed-in list still scrolls a little there, as before. At 320px a control with a hinted label sits under the label rather than beside it.
+
 ## 2026-12-07 — Read aloud in the card's language, with a short voice picker
 
 The speaker knew only Vietnamese and English, so a Japanese or French card was read by an English voice, and the voice was never the reader's to choose. The user worried that a picker lists too many voices or too few. Measured on a Mac: 43 English voices, 8 of them real; the rest are joke voices and the robotic Eloquence family repeated per accent. So the picker hides those, shows the best voice of each accent (at most four) and keeps the rest behind More voices. Three layouts were previewed (a drop-down per language, voice chips with a sample, a long-press on the speaker); the user chose **chips**. The choice is per device, since voices are.

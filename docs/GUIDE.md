@@ -2441,8 +2441,24 @@ Each page is shown by its own CSS rule keyed on `#modal-preferences[data-page]`,
 page needs one; Your feedback first shipped without it and opened blank, and a test now
 checks every page has its rule.
 
-A list of topics (Appearance, Daily plan, Memory, Reminders, Sound & speech, Your
-feedback, Account & data) that **saves as you go**: 0.3 s after a tap, 0.8 s after typing, nothing sent when
+A list of topics in three groups: **Study** (Daily plan, Memory, Reminders), **App**
+(Appearance, Sound & speech, Language) and **Account** (Your feedback, Account & data; the
+group hides in the offline app). Language is an EN / VI switch in the list itself, with no page,
+since one choice did not need one. Daily plan, Reminders and Appearance show their current
+value on the row ("20 a day", "20:00", "Dark"), read from the form so it follows a change at
+once; a second summary line under every topic was tried on 2026-10-08 and dropped as clutter.
+Show tutorial is a plain link under the list. On a computer the chevrons go, since the page
+is already open beside the list.
+
+Each page sets its settings in bordered cards with small section names (Appearance: Display,
+Colour theme; Daily plan: Busy days; Sound & speech: When you answer, Read aloud). A hint
+sits under its own label, and the control sits beside that block; when it does not fit, it
+drops below instead of squeezing the hint into a one-word column. High contrast shows only
+in dark mode, the one mode it changes. Colour themes are small previews of the palette's page
+and accent: ten show, the rest wait behind More colours (n), and a chosen one from the rest
+always shows.
+
+The list **saves as you go**: 0.3 s after a tap, 0.8 s after typing, nothing sent when
 nothing changed. There is no Cancel, so a regretted change is undone by hand.
 
 **One bad field holds back only itself.** A Max reviews that is not a whole number keeps
