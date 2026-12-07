@@ -156,7 +156,17 @@ Object.assign(TRANSLATIONS.en, {
   "pref.styleBrutal": "Neo-brutalism",
   "pref.palette.own": "Style colours",
   "pref.highContrast": "High contrast",
-  "pref.highContrastHint": "Dark mode only: brighter text and vivid colours on the page and both sides of the card.",
+  "pref.highContrastHint": "Brighter text and vivid colours on the page and both sides of the card.",
+  "pref.styleHint": "The shape of buttons, cards and corners.",
+  "pref.capStudy": "Study",
+  "pref.capApp": "App",
+  "pref.capAccount": "Account",
+  "pref.secDisplay": "Display",
+  "pref.secWorkload": "Busy days",
+  "pref.secAnswerFeedback": "When you answer",
+  "pref.secReadAloud": "Read aloud",
+  "pref.paletteMore": "More colours ({n})",
+  "pref.valGoal": "{n} a day",
   "pref.palette.parchment": "Parchment",
   "pref.palette.sage": "Sage",
   "pref.palette.slate": "Slate",
@@ -1542,7 +1552,17 @@ Object.assign(TRANSLATIONS.vi, {
   "pref.styleBrutal": "Neo-brutalism",
   "pref.palette.own": "Màu của phong cách",
   "pref.highContrast": "Độ tương phản cao",
-  "pref.highContrastHint": "Chỉ ở chế độ tối: chữ sáng hơn và màu rực hơn trên trang và cả hai mặt thẻ.",
+  "pref.highContrastHint": "Chữ sáng hơn và màu rực hơn trên trang và cả hai mặt thẻ.",
+  "pref.styleHint": "Hình dáng của nút, thẻ và góc bo.",
+  "pref.capStudy": "Học",
+  "pref.capApp": "Ứng dụng",
+  "pref.capAccount": "Tài khoản",
+  "pref.secDisplay": "Hiển thị",
+  "pref.secWorkload": "Ngày bận",
+  "pref.secAnswerFeedback": "Khi trả lời",
+  "pref.secReadAloud": "Đọc to",
+  "pref.paletteMore": "Thêm màu ({n})",
+  "pref.valGoal": "{n} / ngày",
   "pref.palette.parchment": "Giấy ngà",
   "pref.palette.sage": "Xanh xô thơm",
   "pref.palette.slate": "Xám đá",
@@ -17552,6 +17572,7 @@ function applyLanguage(lang) {
   document.documentElement.setAttribute("lang", state.language);
   applyI18n();
   syncQuizVoice();
+  if (!document.getElementById("modal-preferences").classList.contains("hidden")) renderPrefNavValues();
   if (typeof renderTutorialStep === "function" && !document.getElementById("modal-tutorial").classList.contains("hidden")) renderTutorialStep();
   // Static chrome updates everywhere via applyI18n(); refresh the most
   // commonly-visible dynamic list (home) so it doesn't show stale text
@@ -18073,6 +18094,38 @@ document.getElementById("pref-home").addEventListener("click", function(e) {
   var row = e.target.closest(".pref-nav-row");
   if (row) showPrefsPage(row.dataset.page);
 });
+
+// Each topic in the list shows its one headline value on the same line, read from the form
+// so it follows a change at once. A second summary line under each topic was tried and
+// dropped (2026-10-08): it crowded the rows; one short value on the row itself does not.
+function renderPrefNavValues() {
+  var active = function(id) { var el = document.querySelector("#" + id + " .pill.active"); return el ? el : null; };
+  var theme = active("pref-theme"), goal = active("pref-daily-goal");
+  document.getElementById("pref-val-appearance").textContent = theme ? theme.textContent : "";
+  document.getElementById("pref-val-plan").textContent = !goal ? "" :
+    goal.dataset.value === "0" ? goal.textContent : t("pref.valGoal").replace("{n}", goal.dataset.value);
+  var on = document.getElementById("pref-reminders-on");
+  document.getElementById("pref-val-reminders").textContent = !IS_SERVER ? "" :
+    on.checked ? document.getElementById("pref-reminder-time").value : t("pref.dailyGoalOff");
+  updatePaletteMore();
+}
+
+// Ten colour themes show at first; the chosen one always shows, even from the rest.
+function updatePaletteMore() {
+  var grid = document.getElementById("pref-palette");
+  var hidden = grid.classList.contains("show-all") ? 0 :
+    grid.querySelectorAll(".palette-pill:nth-child(n+12):not(.active)").length;
+  var more = document.getElementById("pref-palette-more");
+  more.textContent = t("pref.paletteMore").replace("{n}", hidden);
+  more.classList.toggle("hidden", !hidden);
+}
+document.getElementById("pref-palette-more").addEventListener("click", function() {
+  document.getElementById("pref-palette").classList.add("show-all");
+  updatePaletteMore();
+});
+["click", "change", "input"].forEach(function(type) {
+  document.getElementById("modal-preferences").addEventListener(type, function() { setTimeout(renderPrefNavValues, 0); });
+});
 document.getElementById("pref-back").addEventListener("click", function() { showPrefsPage(null); });
 
 document.getElementById("btn-open-preferences").addEventListener("click", function() {
@@ -18104,6 +18157,8 @@ document.getElementById("btn-open-preferences").addEventListener("click", functi
   }
   clearTimeout(prefsSaveTimer);
   prefsLastSent = JSON.stringify(readPrefsForm());
+  document.getElementById("pref-palette").classList.remove("show-all");
+  renderPrefNavValues();
   showPrefsPage(PREFS_WIDE.matches ? "appearance" : null);
   openModal("preferences");
 });
@@ -18858,7 +18913,7 @@ if (IS_SERVER && !currentUser) {
   // shown-then-erroring, same treatment as the image-def format pill and other server-only
   // affordances.
   if (!IS_SERVER) {
-    ["btn-export-class", "btn-export-lesson", "btn-export-classes", "btn-import-flashcards", "setup-filter-updated", "setup-filter-leeches", "pref-workload", "pref-memory", "pref-reminders", "pref-api-tokens", "pref-backup", "pref-nav-memory", "pref-nav-reminders", "pref-nav-data", "pref-nav-feedback", "sidebar-upstream-link", "sidebar-vocabulary-link", "sidebar-achievements-link"].forEach(function(id) {
+    ["btn-export-class", "btn-export-lesson", "btn-export-classes", "btn-import-flashcards", "setup-filter-updated", "setup-filter-leeches", "pref-workload", "pref-memory", "pref-reminders", "pref-api-tokens", "pref-backup", "pref-nav-memory", "pref-nav-reminders", "pref-nav-data", "pref-nav-feedback", "pref-nav-account", "sidebar-upstream-link", "sidebar-vocabulary-link", "sidebar-achievements-link"].forEach(function(id) {
       document.getElementById(id).classList.add("hidden");
     });
   }

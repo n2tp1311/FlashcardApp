@@ -194,11 +194,12 @@ test("imports have plain names, show progress, and errors stay until dismissed",
   assert.match(server, /imported: \{ classes: classes\.length, lessons: importedLessons, cards: importedCards, classIds \}/);
 });
 
-test("Preferences is a list of eight topics, and the server-only ones hide in local mode", function() {
+// Language switches in the list itself, so it has no page (2026-12-08).
+test("Preferences is a list of seven topics, and the server-only ones hide in local mode", function() {
   const pages = html.match(/<section class="pref-page" data-page="\w+"/g) || [];
   const rows = html.match(/<button type="button" class="pref-nav-row" data-page="\w+"/g) || [];
-  assert.equal(pages.length, 8);
-  assert.equal(rows.length, 8, "every page has a row in the list");
+  assert.equal(pages.length, 7);
+  assert.equal(rows.length, 7, "every page has a row in the list");
   pages.forEach(function(p) {
     const name = p.match(/data-page="(\w+)"/)[1];
     assert.ok(css.includes('#modal-preferences[data-page="' + name + '"] .pref-page[data-page="' + name + '"]'),

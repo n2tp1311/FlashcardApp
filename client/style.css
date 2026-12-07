@@ -5851,13 +5851,70 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .pref-page { display: none; }
 .pref-page > .pref-group { margin: 0 0 20px; font-size: 1.05rem; color: var(--text); border: 0; padding: 0; }
 #modal-preferences[data-page="appearance"] .pref-page[data-page="appearance"],
-#modal-preferences[data-page="language"] .pref-page[data-page="language"],
 #modal-preferences[data-page="plan"] .pref-page[data-page="plan"],
 #modal-preferences[data-page="memory"] .pref-page[data-page="memory"],
 #modal-preferences[data-page="reminders"] .pref-page[data-page="reminders"],
 #modal-preferences[data-page="sound"] .pref-page[data-page="sound"],
 #modal-preferences[data-page="feedback"] .pref-page[data-page="feedback"],
 #modal-preferences[data-page="data"] .pref-page[data-page="data"] { display: block; }
+/* Topics are grouped by what they are for (Study, App, Account), and every page sets its rows
+   in bordered cards with each hint under its own label, so a control and its explanation read
+   as one setting instead of a label far left, a control far right and a hint floating below. */
+.pref-nav-sec { display: flex; flex-direction: column; gap: 6px; }
+.pref-nav-cap { margin: 0 0 0 4px; font-size: 0.75rem; font-weight: 600; color: var(--text3); }
+.pref-nav-val { color: var(--text3); font-size: 0.8125rem; white-space: nowrap; flex: none; }
+.pref-nav-row[aria-current="page"] .pref-nav-text { color: var(--primary); }
+.pref-nav-lang { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 16px; color: var(--text); }
+.pref-seg { display: inline-flex; gap: 4px; flex: none; }
+.pref-seg .pill { min-height: 36px; padding: 4px 12px; font-size: 0.8125rem; }
+.pref-tutorial-link {
+  align-self: flex-start; background: none; border: 0; padding: 8px 4px; min-height: 44px; cursor: pointer;
+  font: inherit; font-size: 0.875rem; color: var(--text2); text-decoration: underline; text-underline-offset: 3px;
+}
+.pref-sec { margin: 22px 0 8px 2px; font-size: 0.75rem; font-weight: 600; color: var(--text3); }
+.pref-page > .pref-group + .pref-sec { margin-top: 0; }
+.pref-card { border: 1px solid var(--border); border-radius: var(--radius); }
+.pref-card + .pref-card, .pref-card + div { margin-top: 0; }
+.pref-card .pref-row { margin: 0; padding: 12px 16px; border-top: 1px solid var(--border); }
+.pref-card > .pref-row:first-child { border-top: 0; }
+.pref-card-pad { padding: 14px 16px; }
+/* A label with its hint keeps room to read; when the control does not fit beside it, the
+   control drops below rather than squeezing the hint into a one-word column. */
+.pref-card .pref-row { flex-wrap: wrap; }
+.pref-label { flex: 1 1 140px; min-width: 0; }
+.pref-label .pref-hint { margin: 2px 0 0; line-height: 1.4; }
+.pref-card .workload-forecast { margin: 0; padding: 12px 16px; border-top: 1px solid var(--border); }
+.pref-voices:empty { display: none; }
+.pref-card > .pref-voices { border-top: 1px solid var(--border); }
+#pref-memory > .pref-card { margin-top: 16px; }
+/* High contrast only changes dark mode, so it is offered only there. */
+:root:not([data-theme="dark"]) .pref-contrast-only { display: none; }
+/* Colour themes as small previews of each palette's page and accent, ten shown at first. */
+#pref-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+#pref-palette .palette-pill {
+  flex-direction: column; align-items: stretch; gap: 0; padding: 0; border-radius: calc(var(--radius) * 0.6);
+  overflow: hidden; font-size: 0.8125rem; text-align: left; min-height: 0; justify-content: flex-start;
+}
+#pref-palette .palette-pill::before {
+  width: auto; height: 40px; border-radius: 0; box-shadow: inset 0 -1px 0 var(--border);
+  background: linear-gradient(var(--sw-accent), var(--sw-accent)) 10px 24px / 26px 8px no-repeat,
+              linear-gradient(color-mix(in srgb, var(--sw-accent) 35%, var(--sw-bg)), color-mix(in srgb, var(--sw-accent) 35%, var(--sw-bg))) 10px 10px / 44px 5px no-repeat,
+              var(--sw-bg);
+}
+#pref-palette .palette-pill[data-value="own"]::before { background: linear-gradient(135deg, var(--bg) 50%, var(--primary) 50%); }
+/* The name is a bare text node, so text-indent is what pads it. */
+#pref-palette .palette-pill { padding-bottom: 6px; text-indent: 10px; white-space: nowrap; }
+#pref-palette .palette-pill::before { margin-bottom: 6px; }
+#pref-palette:not(.show-all) > .palette-pill:nth-child(n+12):not(.active) { display: none; }
+.pref-more {
+  margin-top: 10px; background: none; border: 0; padding: 8px 0; min-height: 44px; cursor: pointer;
+  font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--primary);
+}
+.pref-nav-group > .pref-nav-lang { border-top: 0; }
+@media (min-width: 720px) {
+  .pref-nav-chev { display: none; }
+  .pref-nav-row, .pref-nav-lang { min-height: 48px; padding-block: 8px; }
+}
 @media (max-width: 719px) {
   #modal-preferences[data-page] .pref-home,
   #modal-preferences:not([data-page]) .pref-pages,
@@ -5865,7 +5922,7 @@ button.leech-pill:hover { filter: brightness(0.96); }
   #modal-preferences[data-page] .pref-back { display: inline-flex; }
 }
 @media (min-width: 720px) {
-  #modal-preferences { max-width: 780px; height: min(640px, 90dvh); }
+  #modal-preferences { max-width: 780px; height: min(740px, 90dvh); }
   #modal-preferences .prefs-body {
     display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; flex: 1 1 auto; overflow: hidden;
   }

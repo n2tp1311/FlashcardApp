@@ -128,3 +128,44 @@ test("phone screenshot of the topic list", async function() {
     await page.locator("#modal-preferences").screenshot({ path: path.join(root, "test-results", "prefs-phone-page.png") });
   });
 });
+
+test("the list is grouped by use, Language switches in place, and each topic shows its value", async function() {
+  await openApp({ width: 1100, height: 800 }, async (page) => {
+    const caps = await page.$$eval(".pref-nav-sec", (ss) => ss.filter((s) => s.getClientRects().length)
+      .map((s) => [s.querySelector(".pref-nav-cap").textContent, [...s.querySelectorAll(".pref-nav-row, .pref-nav-lang")].filter((r) => r.getClientRects().length).map((r) => r.dataset.page || "language")]));
+    assert.deepEqual(caps, [["Study", ["plan"]], ["App", ["appearance", "sound", "language"]]], "offline: no Account group, no server topics");
+    assert.equal(await page.locator('.pref-page[data-page="language"]').count(), 0, "Language has no page of its own");
+    assert.equal(await shown(page, ".pref-nav-chev"), false, "no chevrons beside an open page");
+
+    await page.click("#pref-nav-plan");
+    await page.click('#pref-daily-goal [data-value="30"]');
+    await page.click("#pref-nav-appearance");
+    await page.click('#pref-theme [data-value="dark"]');
+    assert.deepEqual(await page.evaluate(() => [document.getElementById("pref-val-plan").textContent, document.getElementById("pref-val-appearance").textContent]), ["30 a day", "Dark"]);
+
+    await page.click("#pref-lang-vi");
+    await page.waitForFunction(() => document.documentElement.lang === "vi");
+    assert.equal(await page.textContent("#pref-val-plan"), "30 / ngày");
+    assert.equal(await page.evaluate(() => document.getElementById("modal-preferences").dataset.page), "appearance", "switching language opens no page");
+  });
+});
+
+test("Appearance: ten colour themes, then More; High contrast only in dark", async function() {
+  await openApp({ width: 1100, height: 800 }, async (page) => {
+    const visible = () => page.$$eval("#pref-palette .palette-pill", (ps) => ps.filter((p) => p.getClientRects().length).length);
+    await page.click('#pref-theme [data-value="light"]');
+    assert.equal(await shown(page, ".pref-contrast-only"), false);
+    assert.equal(await visible(), 10, "Classic: ten colour themes, no style colours");
+    assert.equal(await page.textContent("#pref-palette-more"), "More colours (10)");
+    await page.click("#pref-palette-more");
+    assert.equal(await visible(), 20);
+    assert.equal(await shown(page, "#pref-palette-more"), false);
+    await page.click('#pref-palette [data-value="dracula"]');
+
+    await page.click("#modal-preferences .modal-close");
+    await page.evaluate(() => document.getElementById("btn-open-preferences").click());
+    assert.equal(await visible(), 11, "a chosen theme from the rest stays shown");
+    await page.click('#pref-theme [data-value="dark"]');
+    assert.equal(await shown(page, ".pref-contrast-only"), true);
+  });
+});

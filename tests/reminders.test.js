@@ -250,12 +250,14 @@ test("phone layout: the reminder settings fit at 320px", async function() {
       const box = document.getElementById("modal-preferences").getBoundingClientRect();
       const parts = Array.from(document.querySelectorAll("#pref-reminders *")).map(el => [el, el.getBoundingClientRect()]).filter(p => p[1].width > 0);
       const time = document.getElementById("pref-reminder-time").getBoundingClientRect();
-      const label = document.querySelector('label[for="pref-reminder-time"]').getBoundingClientRect();
-      return { left: box.left, right: box.right, sameLine: Math.abs((time.top + time.bottom) / 2 - (label.top + label.bottom) / 2) < 12 && label.right <= time.left,
+      // The label carries its hint beneath it; at 320px there is no room beside that block, so
+      // the time drops under it (style.css .pref-card .pref-row wraps) instead of squeezing it.
+      const label = document.querySelector('label[for="pref-reminder-time"]').parentElement.getBoundingClientRect();
+      return { left: box.left, right: box.right, sameLine: time.top >= label.bottom - 1 && Math.abs(time.left - label.left) < 1,
                parts: parts.map(([el, b]) => [b.left, b.right, el.tagName + "#" + el.id]) };
     });
     for (const [l, rr, what] of r.parts) assert.ok(l >= r.left - 0.5 && rr <= r.right + 0.5, JSON.stringify([what, l, rr, r.left, r.right]));
-    assert.ok(r.sameLine, "the time sits beside its label");
+    assert.ok(r.sameLine, "the time sits under its label, aligned with it");
     fs.mkdirSync(path.join(root, "test-results"), { recursive: true });
     await page.locator("#pref-reminders").screenshot({ path: path.join(root, "test-results", "reminders-phone.png") });
   } finally {
