@@ -1728,6 +1728,17 @@ The rules are in `server/lib/knowledgeJobs.js`; `tests/knowledge-jobs.test.js`.
   guide §6). The claim hands all three to the worker, with the uploader's email and name
   (`userEmail`, `userName`): KnowledgeApp labels that user's store with them, so its `ka ui`
   can say whose books it shows (KnowledgeApp guide §19a).
+- **A YouTube link** (`POST /api/knowledge/jobs/link`, JSON `url`, `name`, `language`,
+  `notes`) is a job with `source_url` set and no file (`file` is ''). Only YouTube hosts are
+  accepted, with no user, password or port, at most 500 characters; anything else is a `400
+  bad_link`. Nothing is fetched here: the worker reads the captions (KnowledgeApp guide §3)
+  and the file route answers `404 no_file` for a link. The name may be left empty; the worker
+  then posts the video's or playlist's title to `/jobs/:id/source`, which names the job
+  unique like a typed name (never replacing one) and answers with it, since the worker must
+  use that name for the class. The same call stores `notice`: JSON of the titles read from
+  automatic captions and of playlist videos with none (`auto`, `autoCount`, `skipped`,
+  `skippedCount`, `playlist`), kept as data so the screen says it in the reader's language,
+  at most 1,000 characters. A failed link is always `retryable`, as there is no file to lose.
 - **Delete** (`DELETE /api/knowledge/jobs/:id`) removes a finished, failed or cancelled job
   and its file; a waiting or running one is cancelled first. The class it made and its
   page history stay. A failed book's file stays until then: nothing prunes them yet.
@@ -2558,6 +2569,16 @@ for notes (the notes in its tooltip):
 - **Done**: pages and date, with Open class;
 - **Failed**: pages returned and the error, with Try again while the book is still stored;
 - Delete on every finished, failed or cancelled row.
+
+**A YouTube link** is pasted, not typed into a field: a paste anywhere on My books that is
+not into a field and is a single http(s) link opens the same form, labelled "YouTube · <link>",
+with the name left empty (the placeholder says the video's title is used). A link that is not
+YouTube's says so; other pasted text is left alone. A line under Choose a book tells the
+reader this works. The user chose this over a link field in the drop box and over two tabs
+(decisions.md, 2026-12-07). A link's row has a YouTube (or YouTube playlist) chip with the
+link in its tooltip; one made from automatic captions adds an amber Auto captions chip and a
+line asking the reader to check names and formulas, and a playlist lists which videos used
+them and which were left out for having no captions. An unreadable notice shows nothing.
 
 It reloads every 5 seconds while a book is waiting or running and the page is open. Upload
 errors (over 100 MB, not a real PDF/EPUB/DOCX/TXT/MD, five already waiting) are said in the

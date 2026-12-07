@@ -1701,3 +1701,12 @@ The third batch of audit fixes. Railway had no `SESSION_SECRET`, so cookies were
 The cookie uses `secure: "auto"` rather than `true`: behind Railway's proxy, with trust proxy, it is Secure; and a misjudged proxy count makes `true` drop the cookie silently, which would sign nobody in.
 
 For images, an owner column on uploads was weighed against looking for other cards that show the file. The owner column would still delete a file a clone shows, since clones point at the original's files; checking for other cards fixes both at once with no schema change, at the cost of one scan of `cards` per deleted image card.
+
+## 2026-12-07 — A YouTube link becomes a book on the worker, from its captions
+
+The user asked to add YouTube links as material on My books. Three ways to enter one were previewed (a field in the drop box, File/YouTube tabs, paste anywhere); the user chose **paste anywhere**, with a hint line under Choose a book, over the recommended field: no new control, at the cost of a reader having to read the hint.
+
+- **FlashcardApp never opens YouTube.** It checks the link's host (YouTube only, no user, password or port) and stores it; KnowledgeApp's worker fetches the captions. Fetching here would need yt-dlp and outbound calls on the server, and the worker already has both.
+- **Captions only, in a fixed order**: the owner's, then YouTube's automatic ones with a warning, otherwise refused. Local speech recognition was measured in KnowledgeApp and not adopted (its guide §3): no more accurate than automatic captions, and with default settings it dropped or repeated text without an error.
+- **The worker names an unnamed link** through `/jobs/:id/source`, made unique like a typed name and never replacing one the user typed, and answers with the name it settled, which the worker must use for the class.
+- **The notice is JSON, not a sentence**, so it is said in the reader's language: titles from automatic captions and playlist videos left out, at most six of each named and the rest counted.
