@@ -12,7 +12,8 @@ const markup = '<div class="sort-controls"><select id="class-sort-select" class=
   '<div class="home-right-controls" style="margin-top:20px"><button id="btn-toggle-archived" class="pill">Archived</button>' +
   '<div class="view-toggle"><button class="view-toggle-btn active" id="grid">G</button><button class="view-toggle-btn" id="list">L</button></div></div>' +
   '<div class="study-now-classes" style="margin-top:20px"><button class="study-now-classes-btn"><span>New cards from Elements</span></button></div>' +
-  '<div class="study-now-box has-gear" style="margin-top:20px"><div class="study-now">Study now</div><button class="study-now-gear">g</button></div>' +
+  '<div class="study-now-box has-gear" style="margin-top:20px"><div class="study-now">Study now</div><button class="study-now-gear">g</button>' +
+  '<div class="study-now-menu"><button class="study-now-menu-link" id="sn-row"><span>Kinds of card</span></button></div></div>' +
   '<div class="slicer-bar" style="margin-top:20px"><button class="pill active">Term↔Def</button><button class="pill">MCQ</button></div>';
 const chips = ["#btn-toggle-archived", ".study-now-classes-btn", ".study-now-gear", ".slicer-bar .pill:last-child"];
 
@@ -39,6 +40,9 @@ async function measure(browser) {
     const gb = g.getBoundingClientRect(), lb = l.getBoundingClientRect();
     out.toggles = { gw: gb.width, gh: gb.height, lw: lb.width, gHitsOwn: hits(g, gb.left + gb.width / 2, gb.top + gb.height / 2), lHitsOwn: hits(l, lb.left + lb.width / 2, lb.top + lb.height / 2) };
     out.select = document.querySelector(".sort-select").getBoundingClientRect().height;
+    // A tap area is the chip's own: the gear's once spread over the settings open beneath it.
+    const row = document.getElementById("sn-row"), rb = row.getBoundingClientRect();
+    out.rowHitsOwn = hits(row, rb.left + rb.width / 2, rb.top + rb.height / 2);
     return out;
   }, chips);
   await page.close();
@@ -55,6 +59,7 @@ test("on a touchscreen each chip is hit anywhere within 44x44, but keeps its dra
   assert.ok(r.select >= 44, "the select grows: " + r.select);
   assert.ok(r.toggles.gw >= 44 && r.toggles.gh >= 44 && r.toggles.lw >= 44, JSON.stringify(r.toggles));
   assert.ok(r.toggles.gHitsOwn && r.toggles.lHitsOwn, "grid and list each keep their own tap");
+  assert.ok(r.rowHitsOwn, "a row of Study now's open settings takes its own tap, not the gear's");
 });
 
 test("with a mouse nothing changes", async function() {

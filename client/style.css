@@ -3549,7 +3549,8 @@ code {
 .study-now-menu .study-now-classes-btn .sn-chip-val { flex: 1; text-align: right; color: var(--text3); }
 .study-now-menu .study-now-classes-btn .sn-chip-val::before { content: none; }
 .study-now-menu .study-now-classes-btn .sn-chip-arrow { display: none; }
-.study-now-menu .study-now-classes-btn::after { content: "›"; color: var(--text3); }
+/* Not ::after: on touch screens that is the chip's invisible tap area. */
+.study-now-menu .study-now-classes-btn .sn-chip-val::after { content: " ›"; }
 .study-now-classes-btn:hover { border-color: var(--primary); }
 .study-now-classes-btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 /* The order sheet: a bottom sheet on a phone (from .modal-week-recap), a dialog on a wide screen. */
@@ -3593,7 +3594,9 @@ code {
    below, so opening them does not move the gear. */
 .study-now-box.has-gear { display: grid; grid-template-columns: minmax(0, 1fr); }
 .study-now-box.has-gear > .study-now { grid-area: 1 / 1; }
-.study-now-gear { grid-area: 1 / 1; align-self: center; justify-self: end; margin-right: 8px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: rgba(255, 255, 255, 0.18); color: #fff; cursor: pointer; }
+/* position: relative keeps a touch screen's 44px tap area (an absolute ::after) on the gear; as
+   a static grid item it sized to the whole box and swallowed every tap on the open settings. */
+.study-now-gear { position: relative; grid-area: 1 / 1; align-self: center; justify-self: end; margin-right: 8px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: rgba(255, 255, 255, 0.18); color: #fff; cursor: pointer; }
 .study-now-gear:hover, .study-now-gear[aria-expanded="true"] { background: rgba(255, 255, 255, 0.3); }
 .study-now-gear:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 /* The settings fold open under the button, inside the tile, and push what follows down. */
