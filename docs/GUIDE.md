@@ -1239,8 +1239,8 @@ closes, Home fetches the counts again after the choice is saved, since the serve
 run has (only when it has both), and "77 to review · 61 new" under it; the bar and the dots
 tell the halves apart by lightness, so they read on every palette's fill. Everything else
 sits in the settings the gear unfolds under the button, inside the tile: Review with and
-Study order as two-way switches, the Which cards lines, and the class chip ("New cards from
-…"), which used to sit on its own row above the button. A pick leaves them open; the gear,
+Study order as two-way switches, the Which cards lines, and the class chip (a row, "Learn
+priority  Deep Learning ›"), which used to sit on its own row above the button. A pick leaves them open; the gear,
 or a click outside, folds them, and every render starts folded. The user found the old
 button too busy -- four lines of dot-joined counts, "624 hidden" and every setting, plus
 the chip above -- and picked this from previews (one line; setting pills; time first with
@@ -1274,8 +1274,11 @@ tick (`PB_MID_MIN_CARDS`); in a one-card half it sat against the notch like a gl
 
 **Study now takes every class; a sheet sets their order.** Reviews come from every class
 that is not archived, and new cards from the top of the study order. The chip (in the
-button's folded settings, or above the done state) names the class new cards come from next ("New cards from Deep Learning"), or reads
-"Study order" once every class is through its new cards, and opens a bottom sheet (a centred
+button's folded settings, or above the done state) reads "Learn priority" and names the class
+new cards come from next ("Learn priority · Deep Learning"; the name alone is cut short), with
+no name once every class is through its new cards. It was "New cards from …" and the sheet
+"Study order", the same words as the Review first | Learn first heading just above it in the
+settings; the user renamed it. It opens the Learn priority sheet (a bottom sheet; a centred
 dialog on a wide screen, the week recap's styling) that only orders: each class has a handle,
 dragged with a finger or a mouse, or moved with the arrow keys on the focused handle. A
 ⤒ button at each row's end moves that class straight to the top and saves, because with a
@@ -1378,7 +1381,7 @@ step. This orders classes against each other; the order inside a KnowledgeApp cl
 the book's (below).
 
 The chip's container has `contain: inline-size`. Without it the label, which cannot wrap,
-set the minimum width of the Today tile: "New cards from Advanced Analytics with Pyspark"
+set the minimum width of the Today tile: "Advanced Analytics with Pyspark"
 made the page 425px wide on a 390px phone instead of ending in "…".
 
 **An account with no cards is not "done".** With nothing due the tile reads "All done for
