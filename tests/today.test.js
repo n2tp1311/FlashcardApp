@@ -31,7 +31,7 @@ function load(goal) {
     "function resumeSessionHtml() { return ''; }" +
     "var STUDY_NOW_MODES = ['flashcard', 'quiz'];" +
     ["dailyGoalRing", "libraryProgressHtml", "weekdayLabel", "heroWeekHtml", "streakTimeHeroCard", "heroStreakTile", "heroTodayTile",
-     "heroMeter", "heroStudyTimeTile", "studySparkline", "heroAboveAvgHtml", "studyNowMode", "studyNowModeHtml", "studyNowFirst", "studyNowFirstHtml", "studyNowMenuHtml", "hasCardLabels", "studyNowFilter", "studyNowFilterRowsHtml", "studyNowPlan", "studyNowHtml", "studyNowOrderChipHtml", "dueTotal"].map(extract).join(""), ctx);
+     "heroStudyTimeTile", "studySparkline", "heroAboveAvgHtml", "studyNowMode", "studyNowModeHtml", "studyNowFirst", "studyNowFirstHtml", "studyNowMenuHtml", "hasCardLabels", "studyNowFilter", "studyNowFilterRowsHtml", "studyNowPlan", "studyNowHtml", "studyNowOrderChipHtml", "dueTotal"].map(extract).join(""), ctx);
   return ctx;
 }
 
@@ -97,9 +97,8 @@ test("the hero card is three tiles: streak, today, study-time window", function(
   assert.equal((out.match(/<section class="dash-tile[ "]/g) || []).length, 3);
   assert.match(out, /hero\.streak[\s\S]*hero\.today[\s\S]*hero\.lastDays\|n=30/);
   assert.match(out, /<span class="dash-tile-num">108<\/span>/);
-  assert.match(out, /<b>44 \/ 57<\/b>/);
-  assert.match(out, /<b>212 \/ 300<\/b>/);
-  assert.match(out, /scaleX\(0\.707\)/, "212 of 300 fills 70.7%");
+  assert.doesNotMatch(out, /dash-meter/, "Today is the goal and Study now; the counts are gone");
+  assert.match(out, /hero\.studiedToday\|time=105 min/, "today's time sits under the window's sparkline");
   assert.match(out, /<span class="dash-tile-num">64 min<\/span>/);
   assert.match(out, /<svg class="dash-spark"/);
   assert.match(out, /stat\.libraryMastered/);
@@ -140,18 +139,6 @@ test("without today data (local mode) there is no Today tile and no week row", f
   assert.equal((out.match(/<section class="dash-tile[ "]/g) || []).length, 2);
   assert.doesNotMatch(out, /dash-week/);
   assert.equal(ctx.heroWeekHtml({ count: 3 }), "");
-});
-
-test("a count with nothing to measure against has no bar; a cap of 0 is still a cap", function() {
-  const ctx = load(20);
-  ctx.state.maxReviewsPerDay = null;
-  const none = ctx.streakTimeHeroCard(1, { avgDailyMs: 0 }, summary, null, { count: 3, week: week, activity: { studyMs: 0, newCards: 2, reviews: 1 } });
-  assert.match(none, /<b>2<\/b>/);
-  assert.match(none, /<b>1<\/b>/);
-  assert.equal((none.match(/dash-meter-track/g) || []).length, 0);
-  ctx.state.maxReviewsPerDay = 0;
-  const zero = ctx.streakTimeHeroCard(1, { avgDailyMs: 0 }, summary, null, { count: 3, week: week, activity: { studyMs: 0, newCards: 2, reviews: 1 } });
-  assert.match(zero, /<b>1 \/ 0<\/b>[\s\S]*scaleX\(1\.000\)/);
 });
 
 test("the gear hides single numbers or a whole tile; an old 'highlight' still shows", function() {

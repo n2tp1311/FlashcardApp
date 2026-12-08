@@ -867,6 +867,7 @@ Object.assign(TRANSLATIONS.en, {
   "hero.today": "Today",
   "hero.cardsToday": "{n} cards today",
   "hero.studied": "Studied",
+  "hero.studiedToday": "Today {time}",
   "hero.studiedHint": "Bar fills at your average day ({time})",
   "hero.newCards": "New cards",
   "hero.reviews": "Reviews",
@@ -2230,6 +2231,7 @@ Object.assign(TRANSLATIONS.vi, {
   "hero.today": "Hôm nay",
   "hero.cardsToday": "{n} thẻ hôm nay",
   "hero.studied": "Đã học",
+  "hero.studiedToday": "Hôm nay {time}",
   "hero.studiedHint": "Thanh đầy khi bằng ngày trung bình của bạn ({time})",
   "hero.newCards": "Thẻ mới",
   "hero.reviews": "Lượt ôn",
@@ -14176,7 +14178,7 @@ function streakTimeHeroCard(streak, studyTime, summary, newCardEstimate, today, 
   if (dash) {
     tiles.push(heroDueTile(dash.due, dash.futureDue));
   } else {
-    var timeTile = heroStudyTimeTile(studyTime, on);
+    var timeTile = heroStudyTimeTile(studyTime, on, today);
     if (timeTile) tiles.push(timeTile);
   }
 
@@ -14189,9 +14191,9 @@ function streakTimeHeroCard(streak, studyTime, summary, newCardEstimate, today, 
   // The gear sits in the last tile's corner, so all three tiles share the card's margins
   // instead of the row giving up a gutter on the right to clear it.
   if (tiles.length) tiles[tiles.length - 1] = tiles[tiles.length - 1].replace(/^(<section[^>]*>)/, "$1" + gearBtn);
+  // The library sits in the tiles' grid, so a wide card can stack it under the progress tiles.
   return '<div class="dash-hero-card">' + (tiles.length ? '' : gearBtn) +
-    (tiles.length ? '<div class="dash-hero-tiles">' + tiles.join('') + '</div>' : '') +
-    libraryHtml +
+    (tiles.length ? '<div class="dash-hero-tiles">' + tiles.join('') + libraryHtml + '</div>' : libraryHtml) +
   '</div>';
 }
 
@@ -14275,7 +14277,6 @@ function heroAboveAvgHtml(run) {
 }
 
 function heroTodayTile(today, newCardEstimate, studyTime, summary) {
-  var a = today.activity;
   var goal = state.dailyGoal;
   var head = goal > 0
     ? '<div class="dash-goal">' + dailyGoalRing(today.count, goal) +
@@ -14283,24 +14284,13 @@ function heroTodayTile(today, newCardEstimate, studyTime, summary) {
         '<div class="dash-goal-sub">' + escHtml(today.count >= goal ? t("goal.met") : t("goal.left", { n: goal - today.count })) + '</div></div>' +
       '</div>'
     : '<div class="dash-goal-title">' + escHtml(t("hero.cardsToday", { n: today.count })) + '</div>';
-  var avgMs = studyTime && studyTime.avgDailyMs;
-  var newGoal = newCardEstimate ? newCardEstimate.estimatedNewCards : null;
-  var cap = state.maxReviewsPerDay;
-  var hasCap = cap !== null && cap !== undefined;
-  // Two groups, so a wide screen can lay the tile out as a band: the goal and the button on the
-  // left, the meters on the right. On a phone they stack as before.
+  // Only what to do: the goal and Study now with its settings. Time studied today is on the
+  // study-time tile, and new cards and reviews are the button's own counts; the three meters
+  // that said them again went with the hero's two-column layout.
   return '<section class="dash-tile is-today">' +
     '<h3 class="dash-tile-h">' + escHtml(t("hero.today")) + '</h3>' +
     '<div class="dash-today-main">' + head +
       (resumeSessionHtml(today) || studyNowHtml(state.studyNowDue == null ? null : studyNowPlan(today, newCardEstimate, state.studyNowDue), today, !!summary && summary.cards === 0, studyNowOrderChipHtml(newCardEstimate))) +
-    '</div>' +
-    '<div class="dash-meters">' +
-      heroMeter("time", ICON_TODAY_TIME, "hero.studied", formatStudyDuration(a.studyMs),
-        avgMs > 0 ? a.studyMs / avgMs : null, avgMs > 0 ? t("hero.studiedHint", { time: formatStudyDuration(avgMs) }) : null) +
-      heroMeter("new", ICON_TODAY_NEW, "hero.newCards", newGoal != null ? a.newCards + " / " + newGoal : String(a.newCards),
-        newGoal ? a.newCards / newGoal : null, _dashMetricHint("newCardEstimate", studyTime, newCardEstimate)) +
-      heroMeter("review", ICON_TODAY_REVIEW, "hero.reviews", hasCap ? a.reviews + " / " + cap : String(a.reviews),
-        hasCap ? (cap > 0 ? a.reviews / cap : 1) : null, hasCap ? t("hero.reviewsHint") : null) +
     '</div>' +
   '</section>';
 }
@@ -14511,7 +14501,7 @@ function studyNowMenuHtml(plan) {
 // The menu stays open while ticking; Home's counts are fetched again once it closes.
 function showStudyNowMenuView(menu, view) {
   menu.innerHTML = view ? studyNowFilterListHtml(view) : studyNowMenuHtml(state.studyNowPlan);
-  menu.dataset.view = view || "";
+  if (view) menu.dataset.view = view; else delete menu.dataset.view;
   var first = menu.querySelector("button");
   if (first) first.focus();
 }
@@ -14522,15 +14512,13 @@ function setStudyNowFilter(filter) {
   state.studyNowFilterChanged = saveStudyNowPref("studyNowFilter", filter);
 }
 
-function studyNowMenu(open) {
-  document.querySelectorAll("[data-study-now-gear]").forEach(function(g) {
-    var on = open === g;
-    var menu = g.parentNode.querySelector(".study-now-menu");
-    g.setAttribute("aria-expanded", String(on));
-    if (!on && menu.dataset.view) showStudyNowMenuView(menu, null);
-    menu.hidden = !on;
+// Leaving a tick list (Back, Esc, a click outside) shows the rows again, and Home's counts
+// are fetched once the new choice is saved.
+function studyNowMenuDone() {
+  document.querySelectorAll(".study-now-menu").forEach(function(menu) {
+    if (menu.dataset.view) showStudyNowMenuView(menu, null);
   });
-  if (!open && state.studyNowFilterChanged) {
+  if (state.studyNowFilterChanged) {
     var saved = state.studyNowFilterChanged;
     state.studyNowFilterChanged = null;
     saved.then(function() { renderHomeCharts(); });
@@ -14837,10 +14825,10 @@ function studyNowHtml(plan, today, noCards, classesHtml) {
     // The class-order chip moves into the settings with the rest; the menu is rebuilt from state.
     state.studyNowPlan = plan;
     state.studyNowClassesHtml = classesHtml;
-    var gear = plan.reviews || hasCardLabels() || classesHtml;
-    // The gear sits beside the button, not in it: a button inside a button is invalid HTML
-    // and a tap on it would also start the session. The settings stay folded until it is tapped.
-    return '<div class="study-now-box' + (gear ? ' has-gear' : '') + '">' +
+    var menu = plan.reviews || hasCardLabels() || classesHtml;
+    // The settings are always shown under the button, a row each: behind a gear they opened
+    // inside the hero and pushed the whole card down, and two of them change most sessions.
+    return '<div class="study-now-box">' +
       '<button type="button" class="study-now" data-study-now="' + (plan.uncapped ? "all" : plan.reviews) + ',' + plan.newCards + '"' +
         ' data-time-flashcard="' + escHtml(times.flashcard) + '" data-time-quiz="' + escHtml(times.quiz) + '">' +
       '<span class="study-now-play" aria-hidden="true"></span>' +
@@ -14848,9 +14836,7 @@ function studyNowHtml(plan, today, noCards, classesHtml) {
         '<span class="study-now-time">' + escHtml(times[studyNowMode()]) + '</span></span>' +
         (both ? '<span class="study-now-split" aria-hidden="true"><i class="sn-r" style="flex:' + plan.reviews + '"></i><i class="sn-n" style="flex:' + plan.newCards + '"></i></span>' : '') +
         '<small class="study-now-sub">' + counts.join(" ") + '</small></span></button>' +
-      (gear ? '<button type="button" class="study-now-gear" data-study-now-gear aria-expanded="false"' +
-          ' aria-label="' + escHtml(t("studyNow.options")) + '" title="' + escHtml(t("studyNow.options")) + '">' + ICON_SETTINGS + '</button>' +
-        '<div class="study-now-menu" role="group" aria-label="' + escHtml(t("studyNow.options")) + '" hidden>' + studyNowMenuHtml(plan) + '</div>' : '') +
+      (menu ? '<div class="study-now-menu" role="group" aria-label="' + escHtml(t("studyNow.options")) + '">' + studyNowMenuHtml(plan) + '</div>' : '') +
     '</div>';
   }
   var capped = plan.dueLeft > 0;
@@ -14939,22 +14925,18 @@ function setLearnNewButton(prefix) {
 
 document.addEventListener("keydown", function(e) {
   if (e.key !== "Escape") return;
-  var open = document.querySelector('[data-study-now-gear][aria-expanded="true"]');
-  if (open) { studyNowMenu(null); open.focus(); }
+  if (document.querySelector(".study-now-menu[data-view]")) studyNowMenuDone();
 });
 
 document.addEventListener("click", function(e) {
-  var gear = e.target.closest("[data-study-now-gear]");
-  if (gear) { studyNowMenu(gear.getAttribute("aria-expanded") === "true" ? null : gear); return; }
   var modeBtn = e.target.closest("[data-study-now-mode]");
-  // The settings fold open under the button, so a pick leaves them open; the gear folds them.
   if (modeBtn) { setStudyNowMode(modeBtn.dataset.studyNowMode); return; }
   var firstBtn = e.target.closest("[data-study-now-first]");
   if (firstBtn) { setStudyNowFirst(firstBtn.dataset.studyNowFirst); return; }
   var menu = e.target.closest(".study-now-menu");
   var view = e.target.closest("[data-sn-view]");
   if (view) { showStudyNowMenuView(menu, view.dataset.snView); return; }
-  if (e.target.closest("[data-sn-back]")) { showStudyNowMenuView(menu, null); return; }
+  if (e.target.closest("[data-sn-back]")) { studyNowMenuDone(); return; }
   var kind = e.target.closest("[data-sn-kind]");
   if (kind) {
     var f = studyNowFilter(), name = kind.dataset.snKind;
@@ -14971,26 +14953,17 @@ document.addEventListener("click", function(e) {
   }
   if (e.target.closest("[data-sn-clear]")) {
     setStudyNowFilter({ skip: [], style: null });
-    studyNowMenu(null);
+    studyNowMenuDone();
     return;
   }
-  if (!e.target.closest(".study-now-menu")) studyNowMenu(null);
+  if (!e.target.closest(".study-now-menu")) studyNowMenuDone();
   var btn = e.target.closest("[data-study-now]");
   if (btn) { startStudyNow(btn); return; }
   if (e.target.closest("[data-new-class]")) document.getElementById("btn-new-class").click();
   else if (e.target.closest("[data-new-lesson]")) document.getElementById("btn-new-lesson").click();
 });
 
-// A count with nothing to measure it against (no estimate, no cap, no study history yet)
-// is shown without a bar, rather than a bar that means nothing.
-function heroMeter(kind, icon, labelKey, value, ratio, hint) {
-  return '<div class="dash-meter is-' + kind + '"' + (hint ? ' title="' + escHtml(hint) + '"' : '') + '>' +
-    '<div class="dash-meter-top"><span class="dash-meter-label">' + icon + escHtml(t(labelKey)) + '</span><b>' + escHtml(value) + '</b></div>' +
-    (ratio == null ? '' : '<div class="dash-meter-track"><i style="transform:scaleX(' + Math.max(0, Math.min(ratio, 1)).toFixed(3) + ')"></i></div>') +
-  '</div>';
-}
-
-function heroStudyTimeTile(studyTime, on) {
+function heroStudyTimeTile(studyTime, on, today) {
   var st = studyTime || { totalMs: 0, avgDailyMs: 0, minDailyMs: 0, maxDailyMs: 0 };
   var trio = [["studyTime", st.totalMs, "hero.total"], ["minDaily", st.minDailyMs, "hero.shortest"], ["maxDaily", st.maxDailyMs, "hero.longest"]]
     .filter(function(x) { return on(x[0]); })
@@ -15002,6 +14975,7 @@ function heroStudyTimeTile(studyTime, on) {
     (on("avgDaily") ? '<div class="dash-tile-big"><span class="dash-tile-num">' + escHtml(formatStudyDuration(st.avgDailyMs)) + '</span>' +
       '<span class="dash-tile-unit">' + escHtml(t("hero.perDay")) + '</span></div>' : '') +
     studySparkline(st.daily, st.avgDailyMs, !st.windowDays) +
+    (today && today.activity ? '<div class="dash-hero-countdown">' + escHtml(t("hero.studiedToday", { time: formatStudyDuration(today.activity.studyMs) })) + '</div>' : '') +
     (trio.length ? '<div class="dash-trio">' + trio.join('') + '</div>' : '') +
   '</section>';
 }
@@ -15162,9 +15136,6 @@ function heroWeekHtml(today) {
   (hasRest ? '<div class="dash-week-hint">' + escHtml(t("week.restHint")) + '</div>' : '');
 }
 
-var ICON_TODAY_TIME = svgIcon('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', 14);
-var ICON_TODAY_NEW = svgIcon('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>', 14);
-var ICON_TODAY_REVIEW = svgIcon('<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>', 14);
 
 // Re-renders any already-rendered hero card(s) in place from the last data used to build
 // them, so saving the metrics config updates the board immediately without a network refetch.

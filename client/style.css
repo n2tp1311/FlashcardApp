@@ -3404,23 +3404,26 @@ code {
   padding: 18px 20px; min-width: 0; display: grid; gap: 14px; align-content: start;
 }
 .dash-today-main { display: grid; gap: 14px; min-width: 0; }
-/* Wide: Today becomes a full-width band on top (goal and button left, meters right) and the
-   other two share the row below. Three equal columns all took Today's height, which left the
-   streak and the 30-day tiles half empty. A container query, because the card's width depends
+/* Medium: Today is a full-width band on top and the other two share the row below.
+   Wide: two columns, what to do (Today) on the left and how it is going (streak, the
+   study-time window, the library) stacked on the right, so the settings under Study now
+   have room and nothing is said twice. A container query, because the card's width depends
    on the sidebar, not only the window. Visual order only: the DOM keeps the phone's order. */
 .dash-hero-card { container-type: inline-size; }
+.dash-hero-tiles > .dash-hero-library { grid-column: 1 / -1; margin-top: 0; }
 @container (min-width: 480px) {
   .dash-hero-tiles:has(> .is-today) { grid-template-columns: 1fr 1fr; }
   .dash-hero-tiles > .is-today { grid-column: 1 / -1; order: -1; }
   /* With a tile hidden from the gear, the one left beside Today takes the whole row. */
-  .dash-hero-tiles:has(> .dash-tile:nth-child(2):last-child) > .dash-tile { grid-column: 1 / -1; }
 }
-/* The band's two halves need room each; below this Today stacks inside its full-width row. */
-@container (min-width: 680px) {
-  .dash-hero-tiles > .is-today { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 32px; }
-  .dash-hero-tiles > .is-today > .dash-tile-h { grid-column: 1 / -1; }
-  .dash-hero-tiles > .is-today > .dash-meters { align-self: center; }
-  .dash-hero-card.is-skeleton .dash-hero-tiles > .is-today { grid-template-columns: 1fr; }
+/* One tile left beside Today: below two columns it takes the row under Today alone. */
+@container (480px <= width < 760px) {
+  .dash-hero-tiles:has(> .is-today):has(> section:nth-of-type(2):last-of-type) > .dash-tile { grid-column: 1 / -1; }
+}
+@container (min-width: 760px) {
+  .dash-hero-tiles:has(> .is-today) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .dash-hero-tiles:has(> .is-today) > .is-today { grid-column: 1; grid-row: 1 / span 3; }
+  .dash-hero-tiles:has(> .is-today) > :not(.is-today) { grid-column: 2; align-self: start; }
 }
 .dash-tile .dash-hero-settings-btn { top: 8px; right: 8px; }
 .dash-tile:has(> .dash-hero-settings-btn) .dash-tile-h { padding-right: 28px; }
@@ -3440,10 +3443,6 @@ code {
   30% { transform: scale(1.08, 0.94) rotate(-3deg); }
   60% { transform: scale(0.96, 1.06) rotate(2deg); }
 }
-.dash-hero-card.is-entering .dash-meter-track i { animation: meter-fill 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.dash-hero-card.is-entering .dash-meter:nth-child(2) .dash-meter-track i { animation-delay: 0.1s; }
-.dash-hero-card.is-entering .dash-meter:nth-child(3) .dash-meter-track i { animation-delay: 0.2s; }
-@keyframes meter-fill { from { transform: scaleX(0); } }
 .dash-hero-card.is-entering .goal-ring-arc { animation: ring-draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes ring-draw { from { stroke-dashoffset: var(--ring-c); } }
 .dash-hero-card.is-entering :is(.dash-week-dot.is-done, .dash-week-dot.is-rest) { animation: dot-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
@@ -3466,24 +3465,10 @@ code {
   to { transform: rotate(var(--a)) translateY(-40px) scale(0.3); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dash-tile-big.is-lit svg, .dash-hero-card.is-entering :is(.dash-meter-track i, .goal-ring-arc, .dash-week-dot.is-done, .dash-week-dot.is-rest) { animation: none; }
+  .dash-tile-big.is-lit svg, .dash-hero-card.is-entering :is(.goal-ring-arc, .dash-week-dot.is-done, .dash-week-dot.is-rest) { animation: none; }
   .goal-spark { display: none; }
   :root .class-card:active { transform: none; }
 }
-.dash-meters { display: grid; gap: 10px; }
-.dash-meter-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.8125rem; color: var(--text2); }
-.dash-meter-top b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dash-meter-label { display: inline-flex; align-items: center; gap: 7px; }
-.dash-meter-track { height: 6px; border-radius: 3px; background: var(--surface2); margin-top: 5px; overflow: hidden; }
-.dash-meter-track i { display: block; height: 100%; border-radius: 3px; transform-origin: left; transition: transform var(--bar-fill-transition); }
-.dash-meter.is-time svg { color: #2f5f8f; } /* the session-end Time tile's blue */
-.dash-meter.is-time .dash-meter-track i { background: #2f5f8f; }
-:root[data-theme="dark"] .dash-meter.is-time svg { color: #8fb4e0; }
-:root[data-theme="dark"] .dash-meter.is-time .dash-meter-track i { background: #8fb4e0; }
-.dash-meter.is-new svg { color: var(--success); }
-.dash-meter.is-new .dash-meter-track i { background: var(--success); }
-.dash-meter.is-review svg { color: var(--warning); }
-.dash-meter.is-review .dash-meter-track i { background: var(--warning); }
 .dash-spark { display: block; width: 100%; height: 56px; overflow: visible; }
 .dash-spark-area { fill: color-mix(in srgb, var(--primary) 14%, transparent); }
 .dash-spark-line { fill: none; stroke: var(--primary); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
@@ -3579,7 +3564,6 @@ code {
 .sn-top:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
 .study-now-pick:first-child .sn-top { visibility: hidden; }
 .study-now-box { position: relative; }
-.study-now-box.has-gear .study-now { padding-right: 56px; }
 /* The time is the headline number; the bar and the dots tell reviews from new cards by
    lightness, so they read on every palette's fill. */
 .study-now-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -3590,16 +3574,7 @@ code {
 .study-now-split .sn-n, .study-now-sub .sn-n::before { background: rgba(255, 255, 255, 0.45); }
 .study-now-sub { display: flex; flex-wrap: wrap; column-gap: 12px; }
 .study-now-sub span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
-/* The gear shares the button's grid cell, centred on its right edge; the settings take the row
-   below, so opening them does not move the gear. */
-.study-now-box.has-gear { display: grid; grid-template-columns: minmax(0, 1fr); }
-.study-now-box.has-gear > .study-now { grid-area: 1 / 1; }
-/* position: relative keeps a touch screen's 44px tap area (an absolute ::after) on the gear; as
-   a static grid item it sized to the whole box and swallowed every tap on the open settings. */
-.study-now-gear { position: relative; grid-area: 1 / 1; align-self: center; justify-self: end; margin-right: 8px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: rgba(255, 255, 255, 0.18); color: #fff; cursor: pointer; }
-.study-now-gear:hover, .study-now-gear[aria-expanded="true"] { background: rgba(255, 255, 255, 0.3); }
-.study-now-gear:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-/* The settings fold open under the button, inside the tile, and push what follows down. */
+/* The settings: a tick list (Kinds of card, Written as) opens in a box in their place. */
 .study-now-menu { margin-top: 8px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .study-now-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .study-now-seg .study-now-menu-h { grid-column: 1 / -1; }
@@ -5489,7 +5464,7 @@ button.leech-pill:hover { filter: brightness(0.96); }
      pseudo-element, so it grows; so does the grid/list pair, whose 36px buttons touch, and
      two 44px tap areas on them would overlap. */
   .study-now-classes-btn, #btn-toggle-archived, #btn-select-classes, .slicer-bar .pill, .dash-ldue { position: relative; }
-  .study-now-classes-btn::after, .study-now-gear::after, #btn-toggle-archived::after, #btn-select-classes::after, .slicer-bar .pill::after, .dash-ldue::after {
+  .study-now-classes-btn::after, #btn-toggle-archived::after, #btn-select-classes::after, .slicer-bar .pill::after, .dash-ldue::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
   .sort-select { min-height: 44px; }
@@ -6403,3 +6378,18 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .admin-act-suspend { background: var(--danger-light); color: var(--danger); }
 .admin-act-restore { background: var(--success-light); color: var(--success); }
 .admin-when { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Study now's settings at rest: a row each under the button, with no box, no headings and no
+   check slot, so every label starts on one line. A two-way choice is a small switch on the
+   right instead of two half-width slabs in the button's own fill. */
+.study-now-menu:not([data-view]) { margin-top: 4px; padding: 0; border: 0; background: none; }
+.study-now-menu:not([data-view]) :is(.study-now-menu-grp + .study-now-menu-grp, .study-now-classes) { margin: 0; padding: 0; border: 0; }
+.study-now-menu:not([data-view]) .study-now-menu-h { display: none; }
+.study-now-menu:not([data-view]) button::before { content: none; }
+.study-now-menu:not([data-view]) button { min-height: 38px; padding: 6px 10px; }
+.study-now-menu:not([data-view]) .study-now-seg { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0; align-items: center; padding: 3px 0; }
+.study-now-menu:not([data-view]) .study-now-seg .study-now-menu-h { display: block; grid-column: auto; padding: 0 10px; font-size: 0.9375rem; font-weight: 400; color: var(--text); }
+.study-now-menu:not([data-view]) .study-now-seg button { width: auto; min-height: 32px; padding: 4px 12px; border-radius: 0; background: var(--surface2); color: var(--text2); font-size: 0.8125rem; }
+.study-now-menu:not([data-view]) .study-now-seg button:nth-child(2) { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.study-now-menu:not([data-view]) .study-now-seg button:last-child { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+.study-now-menu:not([data-view]) .study-now-seg button[aria-checked="true"] { background: var(--text); color: var(--surface); font-weight: 600; }

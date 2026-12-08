@@ -709,7 +709,6 @@ test("a long class name on Study now's chip is cut short, not widening the page"
       const grid = document.getElementById("home-summary-grid");
       grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
-      grid.querySelector("[data-study-now-gear]").click();
       const label = grid.querySelector(".study-now-classes-btn .sn-chip-val");
       return { page: document.documentElement.scrollWidth, cut: label.scrollWidth > label.clientWidth };
     });
@@ -796,7 +795,6 @@ test("the order sheet saves every move as it lands, keeps a Completed class's pl
     assert.deepEqual(r.orders, [["k0", "k3", "k1", "k2"], ["k0", "k3", "k2", "k1"]], "the last ArrowDown hit Completed and changed nothing");
     assert.deepEqual(r.byClass, ["k0", "k3", "k2", "k1"]);
     assert.equal(r.chip, "Learn priorityGuide▾");
-    await page.click("#home-summary-grid [data-study-now-gear]");
     await page.click("#home-summary-grid [data-study-now-classes]");
     assert.deepEqual(await rows(), ["k3", "k2", "k1", "k0:done"], "the new order is what opens next");
   }, { isMobile: false, hasTouch: false });

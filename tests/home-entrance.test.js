@@ -5,8 +5,8 @@ const http = require("node:http");
 const path = require("node:path");
 const { chromium } = require("playwright");
 
-// Home's stats entrance with app.js's own builders and the real stylesheet: the bars fill,
-// the ring draws, done days pop, the big numbers count up, and a met goal sparks once a day.
+// Home's stats entrance with app.js's own builders and the real stylesheet: the ring
+// draws, done days pop, the big numbers count up, and a met goal sparks once a day.
 // Reduced motion shows the end state at once.
 const root = path.join(__dirname, "..");
 const app = fs.readFileSync(path.join(root, "client", "app.js"), "utf8");
@@ -17,9 +17,9 @@ function fn(name) {
   return app.slice(start, app.indexOf("\n}\n", start) + 3);
 }
 const code = "var GOAL_RING_R = 22;\n" +
-  ["dailyGoalRing", "heroMeter", "playHomeEntrance", "countUpNumber", "goalSparkOnce"].map(fn).join("");
+  ["dailyGoalRing", "playHomeEntrance", "countUpNumber", "goalSparkOnce"].map(fn).join("");
 
-// A Home card as streakTimeHeroCard lays it out: a streak, a goal ring, three meters, a week.
+// A Home card as streakTimeHeroCard lays it out: a streak, a goal ring, a week.
 const harness = `
 function t(k) { return k; }
 function escHtml(s) { return String(s); }
@@ -31,9 +31,7 @@ function mount(done, goal) {
   document.body.innerHTML = '<div id="grid"><div class="dash-hero-card"><div class="dash-hero-tiles">' +
     '<section class="dash-tile"><div class="dash-tile-big is-streak is-lit"><svg width="22" height="22"></svg><span class="dash-tile-num">42</span></div>' +
     '<div class="dash-week">' + week + '</div></section>' +
-    '<section class="dash-tile"><div class="dash-goal">' + dailyGoalRing(done, goal) + '</div><div class="dash-meters">' +
-    heroMeter("time", "", "a", "1", 0.8) + heroMeter("new", "", "b", "2", 0.5) + heroMeter("review", "", "c", "3", 1) +
-    '</div></section></div></div></div>';
+    '<section class="dash-tile"><div class="dash-goal">' + dailyGoalRing(done, goal) + '</div></section></div></div></div>';
   playHomeEntrance(document.getElementById("grid"));
 }
 `;
@@ -56,10 +54,8 @@ async function page(reduced) {
   return p;
 }
 const look = (p) => p.evaluate(function() {
-  const bar = document.querySelector(".dash-meter-track i");
   const arc = document.querySelector(".goal-ring-arc");
   return {
-    bar: new DOMMatrix(getComputedStyle(bar).transform).a,
     offset: parseFloat(getComputedStyle(arc).strokeDashoffset),
     num: document.querySelector(".dash-tile-num").textContent,
     ring: document.querySelector(".goal-ring text").textContent,
@@ -73,14 +69,12 @@ test("the stats start empty and settle on their real values", async function() {
   await p.evaluate(() => mount(6, 20));
   await p.waitForTimeout(60);
   const early = await look(p);
-  assert.ok(early.bar < 0.5, JSON.stringify(early));
   assert.ok(early.offset > 120, JSON.stringify(early));
   assert.ok(Number(early.num) < 42, JSON.stringify(early));
   assert.ok(early.dot < 1, JSON.stringify(early));
 
   await p.waitForTimeout(1100);
   const end = await look(p);
-  assert.equal(end.bar.toFixed(3), "0.800");
   assert.equal(end.offset.toFixed(1), (2 * Math.PI * 22 * (1 - 6 / 20)).toFixed(1));
   assert.equal(end.num, "42");
   assert.equal(end.ring, "6");
@@ -104,7 +98,6 @@ test("reduced motion shows the end state at once, with no burst and a still flam
   const p = await page(true);
   await p.evaluate(() => { localStorage.clear(); mount(20, 20); });
   const now = await look(p);
-  assert.equal(now.bar.toFixed(3), "0.800");
   assert.equal(now.offset, 0);
   assert.equal(now.num, "42");
   assert.equal(now.sparks, 0);
