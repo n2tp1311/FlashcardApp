@@ -175,7 +175,7 @@ function fn(name) {
   return app.slice(start, app.indexOf("\n}\n", start) + 3);
 }
 const strings = {
-  "studyNow.go": "Study now · {n} cards", "studyNow.reviews": "{n} to review", "studyNow.new": "{n} new",
+  "studyNow.title": "Study now", "studyNow.reviews": "{n} to review", "studyNow.new": "{n} new",
   "studyNow.minutes": "~{n} min", "studyNow.underMinute": "<1 min", "studyNow.doneTitle": "All done for today",
   "studyNow.doneSub": "Nothing is due", "studyNow.capTitle": "Today's review limit reached",
   "studyNow.capSub": "{n} more due, left for tomorrow", "studyNow.more": "Learn {n} more new cards",
@@ -197,16 +197,16 @@ var STUDY_NOW_FIRSTS = ["review", "new"];
 var ICON_SETTINGS = "<svg></svg>";
 var homeRenders = 0;
 function renderHomeCharts() { homeRenders++; }
-${fn("studyNowFilter")}${fn("hasCardLabels")}${fn("studyNowFilterText")}${fn("studyNowFilterRowsHtml")}${fn("studyNowFilterListHtml")}${fn("studyNowMenuHtml")}${fn("showStudyNowMenuView")}${fn("setStudyNowFilter")}
-${fn("studyNowFirst")}${fn("studyNowFirstHtml")}${fn("setStudyNowFirst")}${fn("studyNowOptsText")}${fn("refreshStudyNowOpts")}${fn("studyNowMenu")}${fn("studyNowMode")}${fn("studyNowModeHtml")}${fn("setStudyNowMode")}${fn("saveStudyNowPref")}${fn("studyNowPlan")}${fn("studyNowHtml")}
+${fn("studyNowFilter")}${fn("hasCardLabels")}${fn("studyNowFilterRowsHtml")}${fn("studyNowFilterListHtml")}${fn("studyNowMenuHtml")}${fn("showStudyNowMenuView")}${fn("setStudyNowFilter")}
+${fn("studyNowFirst")}${fn("studyNowFirstHtml")}${fn("setStudyNowFirst")}${fn("studyNowMenu")}${fn("studyNowMode")}${fn("studyNowModeHtml")}${fn("setStudyNowMode")}${fn("saveStudyNowPref")}${fn("studyNowPlan")}${fn("studyNowHtml")}
 // app.js's delegate, as the wiring test pins it.
 document.addEventListener("click", function(e) {
   var gear = e.target.closest("[data-study-now-gear]");
   if (gear) { studyNowMenu(gear.getAttribute("aria-expanded") === "true" ? null : gear); return; }
   var modeBtn = e.target.closest("[data-study-now-mode]");
-  if (modeBtn) { setStudyNowMode(modeBtn.dataset.studyNowMode); studyNowMenu(null); return; }
+  if (modeBtn) { setStudyNowMode(modeBtn.dataset.studyNowMode); return; }
   var firstBtn = e.target.closest("[data-study-now-first]");
-  if (firstBtn) { setStudyNowFirst(firstBtn.dataset.studyNowFirst); studyNowMenu(null); return; }
+  if (firstBtn) { setStudyNowFirst(firstBtn.dataset.studyNowFirst); return; }
   var menu = e.target.closest(".study-now-menu");
   var view = e.target.closest("[data-sn-view]");
   if (view) { showStudyNowMenuView(menu, view.dataset.snView); return; }
@@ -217,14 +217,12 @@ document.addEventListener("click", function(e) {
     var skip = f.skip.indexOf(name) < 0 ? f.skip.concat(name) : f.skip.filter(function(k) { return k !== name; });
     setStudyNowFilter({ skip: skip, style: f.style });
     kind.setAttribute("aria-checked", String(skip.indexOf(name) < 0));
-    refreshStudyNowOpts();
     return;
   }
   var style = e.target.closest("[data-sn-style]");
   if (style) {
     setStudyNowFilter({ skip: studyNowFilter().skip, style: style.dataset.snStyle || null });
     menu.querySelectorAll("[data-sn-style]").forEach(function(b) { b.setAttribute("aria-checked", String(b === style)); });
-    refreshStudyNowOpts();
     return;
   }
   if (e.target.closest("[data-sn-clear]")) {
@@ -255,11 +253,14 @@ test("the button counts reviews and new cards, and says how long from the median
   const est = { estimatedNewCards: 10, availableNewCards: 40 };
 
   let r = await p.evaluate(([a, b]) => tile(a, b, 28, null), [today(0, 4), est]);
-  assert.deepEqual(r, { text: "Study now · 34 cards 28 to review · 6 new · ~11 min Flashcards · Review first", data: "all,6", filled: true });
+  assert.deepEqual(r, { text: "Study now ~11 min 28 to review 6 new", data: "all,6", filled: true });
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll(".study-now-split i")].map((i) => i.style.flexGrow)), ["28", "6"],
+    "the bar splits reviews from new cards by count");
 
   // A cap counts what is left of it today; due cards past it wait for tomorrow.
   r = await p.evaluate(([a, b]) => tile(a, b, 28, 30), [today(25, 10), est]);
-  assert.deepEqual(r, { text: "Study now · 5 cards 5 to review · ~2 min Flashcards", data: "5,0", filled: true });
+  assert.deepEqual(r, { text: "Study now ~2 min 5 to review", data: "5,0", filled: true });
+  assert.equal(await p.evaluate(() => !!document.querySelector(".study-now-split")), false, "one kind of card: no bar");
   r = await p.evaluate(([a, b]) => tile(a, b, 28, 30), [today(30, 10), est]);
   assert.deepEqual(r, { text: "✓ Today's review limit reached 28 more due, left for tomorrow", data: null, filled: false });
 
@@ -271,7 +272,7 @@ test("the button counts reviews and new cards, and says how long from the median
 
   // Only new cards: they are always flashcards, so there is no mode to pick.
   r = await p.evaluate(([a, b]) => tile(a, b, 0, null), [today(0, 4), est]);
-  assert.deepEqual(r, { text: "Study now · 6 cards 6 new · ~2 min", data: "all,6", filled: true });
+  assert.deepEqual(r, { text: "Study now ~2 min 6 new", data: "all,6", filled: true });
   await p.close();
 });
 
@@ -305,37 +306,35 @@ test("flashcards or quiz is a choice under the button: the time follows it, and 
   const today = { activity: { reviews: 0, newCards: 0 }, medianMs: { flashcard: 20000, quiz: 30000 } };
   const est = { estimatedNewCards: 10, availableNewCards: 40 };
   const read = () => p.evaluate(() => ({
-    sub: document.querySelector(".study-now-sub").textContent, opts: document.querySelector(".study-now-opts").textContent,
+    sub: document.querySelector(".study-now-time").textContent,
     open: !document.querySelector(".study-now-menu").hidden,
     pressed: [...document.querySelectorAll("[data-study-now-mode]")].map((b) => b.dataset.studyNowMode + "=" + b.getAttribute("aria-checked")),
     mode: state.studyNowMode, puts: puts.slice(), cached: JSON.parse(localStorage.getItem("fc-preferences") || "{}")
   }));
   await p.evaluate(([a, b]) => { localStorage.setItem("fc-preferences", '{"theme":"dark"}'); tile(a, b, 20, null); }, [today, est]);
   let r = await read();
-  assert.equal(r.sub, "20 to review · 10 new · ~10 min");
+  assert.equal(r.sub, "~10 min");
   assert.deepEqual(r.pressed, ["flashcard=true", "quiz=false"], "flashcards for anyone who never picked");
-  assert.equal(r.opts, "Flashcards · Review first");
-  assert.equal(r.open, false, "the choices wait behind the gear");
+  assert.equal(r.open, false, "the choices stay folded until the gear is tapped");
 
   await p.click("[data-study-now-gear]");
   await p.click("[data-study-now-mode=quiz]");
   r = await read();
   // 20 reviews at the quiz median and the 10 new cards still at the flashcard one.
-  assert.equal(r.sub, "20 to review · 10 new · ~13 min", "the reviews at a quiz answer's own median");
-  assert.equal(r.opts, "Quiz · Review first", "the line under the counts follows the choice");
-  assert.equal(r.open, false, "picking closes the menu");
+  assert.equal(r.sub, "~13 min", "the reviews at a quiz answer's own median");
+  assert.equal(r.open, true, "picking leaves the settings open");
   assert.deepEqual(r.pressed, ["flashcard=false", "quiz=true"]);
   assert.equal(r.mode, "quiz");
   assert.deepEqual(r.puts, [["/api/auth/preferences", "PUT", '{"studyNowMode":"quiz"}']]);
   assert.deepEqual(r.cached, { theme: "dark", studyNowMode: "quiz" }, "merged into the cached preferences");
 
   // Pressing the chosen one again sends nothing; the next render opens on the choice.
-  await p.click("[data-study-now-gear]");
   await p.click("[data-study-now-mode=quiz]");
   await p.evaluate(([a, b]) => tile(a, b, 20, null), [today, est]);
   r = await read();
   assert.equal(r.puts.length, 1);
-  assert.equal(r.sub, "20 to review · 10 new · ~13 min");
+  assert.equal(r.sub, "~13 min");
+  assert.equal(r.open, false, "a new render starts folded");
   assert.deepEqual(r.pressed, ["flashcard=false", "quiz=true"]);
   await p.close();
 });
@@ -361,18 +360,21 @@ test("review first or learn first is in the gear menu, shown only when there are
   assert.deepEqual(r.pressed, ["review=false", "new=true"]);
   assert.equal(r.first, "new");
   assert.deepEqual(r.puts, [["/api/auth/preferences", "PUT", '{"studyNowFirst":"new"}']]);
-  assert.equal(await p.evaluate(() => document.querySelector(".study-now-opts").textContent), "Flashcards · Learn first");
 
-  // A click outside closes the menu; the gear toggles it.
+  // The gear folds and unfolds the settings; a click outside folds them too.
+  const open = () => p.evaluate(() => !document.querySelector(".study-now-menu").hidden);
+  assert.equal(await open(), true);
   await p.click("[data-study-now-gear]");
-  assert.equal(await p.evaluate(() => document.querySelector(".study-now-menu").hidden), false);
-  await p.mouse.click(5, 300);
-  assert.equal(await p.evaluate(() => document.querySelector(".study-now-menu").hidden), true);
+  assert.equal(await open(), false);
+  await p.click("[data-study-now-gear]");
+  assert.equal(await open(), true);
+  await p.mouse.click(5, 500);
+  assert.equal(await open(), false);
 
   // Only reviews, or only new cards: nothing to put first.
   await p.evaluate(([a]) => tile(a, null, 20, null), [today]);
   assert.deepEqual((await read()).pressed, []);
-  assert.equal(await p.evaluate(() => document.querySelector(".study-now-opts").textContent), "Flashcards", "only the mode with no new cards");
+  assert.equal(await p.evaluate(() => document.querySelectorAll("[data-study-now-mode]").length), 2, "only the mode with no new cards");
   await p.evaluate(([a, b]) => tile(a, b, 0, null), [today, est]);
   assert.deepEqual((await read()).pressed, []);
   assert.equal(await p.evaluate(() => !!document.querySelector("[data-study-now-gear]")), false, "only new cards: no gear");
@@ -393,7 +395,7 @@ test("wiring: Home and the Dashboard feed it the due total, it skips Study Setup
   assert.match(fn("launchStudyNowCards"), /returnScreen: from/);
   assert.match(fn("launchStudyNowCards"), /launchStudy\(cards, mode, "in-order"\)/);
   assert.match(fn("applyPrefs"), /if \(prefs\.studyNowMode === "quiz" \|\| prefs\.studyNowMode === "flashcard"\) state\.studyNowMode = prefs\.studyNowMode;/);
-  assert.match(app, /var modeBtn = e\.target\.closest\("\[data-study-now-mode\]"\);\n  if \(modeBtn\) \{ setStudyNowMode\(modeBtn\.dataset\.studyNowMode\); studyNowMenu\(null\); return; \}/);
+  assert.match(app, /var modeBtn = e\.target\.closest\("\[data-study-now-mode\]"\);\n  \/\/ [^\n]*\n  if \(modeBtn\) \{ setStudyNowMode\(modeBtn\.dataset\.studyNowMode\); return; \}/);
   assert.match(fn("startStudy"), /launchStudy\(filtered, mode, order\);/);
   assert.match(app, /getStudyNowCards: function\(reviews, newCards, classIds, filter\) \{ return req\("POST", "\/cards\/study-now"/);
   assert.match(app, /getStudyNowCards\([^;]*null, studyNowFilter\(\)\)/, "the session asks with the learner's Which cards choice");
@@ -619,23 +621,27 @@ test("Which cards in the gear menu: two lines open their lists, ticks change the
     tile(a, b, 15, null);
   }, [today, est, kinds]);
   const text = (sel) => p.evaluate((s) => document.querySelector(s).textContent, sel);
-  // The server's due total already leaves them out; the line only names how many wait.
-  assert.equal(await text(".study-now-sub"), "15 to review · 10 new · 5 hidden · ~8 min", "hidden cards are not counted, and are named");
+  // The server's due total already leaves them out; the settings name how many wait.
+  const rows = () => p.evaluate(() => [...document.querySelectorAll("[data-sn-view]")].map((b) => [...b.children].map((c) => c.textContent).join(" ")));
+  assert.equal(await text(".study-now-sub"), "15 to review 10 new", "hidden cards are not counted on the button");
 
   await p.click("[data-study-now-gear]");
-  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("[data-sn-view]")].map((b) => [...b.children].map((c) => c.textContent).join(" "))),
-    ["Kinds of card All ›", "Written as Both ›"], "two lines say what is set; the kinds are not listed in the menu");
+  assert.deepEqual(await rows(), ["Kinds of card All · 5 hidden ›", "Written as Both ›"],
+    "two lines say what is set and how many it leaves out; the kinds are not listed in the menu");
   await p.click("[data-sn-view=kinds]");
   assert.equal(await p.evaluate(() => document.querySelectorAll("[data-sn-kind]").length), 11);
   for (const k of ["Proof", "Formula", "Fact"]) await p.click(`[data-sn-kind="${k}"]`);
   assert.equal(await p.evaluate(() => document.querySelector(".study-now-menu").hidden), false, "ticking keeps the list open");
-  assert.equal(await text(".study-now-opts"), "Flashcards · Review first · skip 3 kinds", "more than two kinds: a count, so the line stays short");
-  await p.click(`[data-sn-kind="Fact"]`);
-  assert.equal(await text(".study-now-opts"), "Flashcards · Review first · skip Proof, Formula");
   await p.click("[data-sn-back]");
+  assert.equal((await rows())[0], "Kinds of card skip 3 kinds · 5 hidden ›", "more than two kinds: a count, so the line stays short");
+  await p.click("[data-sn-view=kinds]");
+  await p.click(`[data-sn-kind="Fact"]`);
+  await p.click("[data-sn-back]");
+  assert.equal((await rows())[0], "Kinds of card skip Proof, Formula · 5 hidden ›");
   await p.click("[data-sn-view=style]");
   await p.click(`[data-sn-style="Intuitive"]`);
-  assert.equal(await text(".study-now-opts"), "Flashcards · Review first · Intuitive · skip Proof, Formula");
+  await p.click("[data-sn-back]");
+  assert.equal((await rows())[1], "Written as Intuitive ›");
   const r = await p.evaluate(() => ({ puts: puts.map((x) => x[2]), renders: homeRenders }));
   assert.equal(r.puts.at(-1), '{"studyNowFilter":{"skip":["Proof","Formula"],"style":"Intuitive"}}', "remembered in the account");
   assert.equal(r.renders, 0, "Home's counts wait until the menu closes");

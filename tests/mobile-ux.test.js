@@ -662,7 +662,9 @@ test("Study now's chip names the top class with new cards and opens the order sh
       const grid = document.getElementById("home-summary-grid");
       grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
-      const out = { chip: grid.querySelector("[data-study-now-classes]").textContent, go: grid.querySelector(".study-now b").textContent };
+      const out = { chip: grid.querySelector("[data-study-now-classes]").textContent, go: grid.querySelector(".study-now b").textContent,
+        counts: [...grid.querySelectorAll(".study-now-sub span")].map((s) => s.textContent).join(" · "),
+        inSettings: !!grid.querySelector(".study-now-menu [data-study-now-classes]") };
       grid.querySelector("[data-study-now-classes]").click();
       const sheet = document.getElementById("modal-study-order");
       out.open = !sheet.classList.contains("hidden");
@@ -681,7 +683,9 @@ test("Study now's chip names the top class with new cards and opens the order sh
       return out;
     });
     assert.equal(r.chip, "New cards from Deep Learning▾", "a Completed class at the top is passed over");
-    assert.equal(r.go, "Study now · 22 cards", "reviews from every class, not a picked few");
+    assert.equal(r.go, "Study now");
+    assert.equal(r.counts, "12 to review · 10 new", "reviews from every class, not a picked few");
+    assert.equal(r.inSettings, true, "the chip sits in the folded settings while there is something to study");
     assert.equal(r.open, true);
     assert.equal(r.checkboxes, 0, "the sheet orders classes; it does not pick them");
     assert.ok(r.tap >= 44, "rows are a thumb's height: " + r.tap);
@@ -705,6 +709,7 @@ test("a long class name on Study now's chip is cut short, not widening the page"
       const grid = document.getElementById("home-summary-grid");
       grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
+      grid.querySelector("[data-study-now-gear]").click();
       const label = grid.querySelector(".study-now-classes-btn span");
       return { page: document.documentElement.scrollWidth, cut: label.scrollWidth > label.clientWidth };
     });
@@ -762,6 +767,7 @@ test("the order sheet saves every move as it lands, keeps a Completed class's pl
     assert.deepEqual(r.orders, [["k0", "k3", "k1", "k2"], ["k0", "k3", "k2", "k1"]], "the last ArrowDown hit Completed and changed nothing");
     assert.deepEqual(r.byClass, ["k0", "k3", "k2", "k1"]);
     assert.equal(r.chip, "New cards from Guide▾");
+    await page.click("#home-summary-grid [data-study-now-gear]");
     await page.click("#home-summary-grid [data-study-now-classes]");
     assert.deepEqual(await rows(), ["k3", "k2", "k1", "k0:done"], "the new order is what opens next");
   }, { isMobile: false, hasTouch: false });

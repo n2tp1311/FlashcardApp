@@ -3564,12 +3564,34 @@ code {
 .sn-handle:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
 .study-now-pick.is-dragging .sn-handle { cursor: grabbing; }
 .study-now-box { position: relative; }
-.study-now-box.has-gear .study-now { padding-right: 52px; }
-.study-now-opts { opacity: 0.75 !important; }
-.study-now-gear { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: rgba(255, 255, 255, 0.18); color: #fff; cursor: pointer; }
+.study-now-box.has-gear .study-now { padding-right: 56px; }
+/* The time is the headline number; the bar and the dots tell reviews from new cards by
+   lightness, so they read on every palette's fill. */
+.study-now-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.study-now-time { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.study-now-split { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; margin: 3px 0 1px; }
+.study-now-split i { min-width: 4px; }
+.study-now-split .sn-r, .study-now-sub .sn-r::before { background: #fff; }
+.study-now-split .sn-n, .study-now-sub .sn-n::before { background: rgba(255, 255, 255, 0.45); }
+.study-now-sub { display: flex; flex-wrap: wrap; column-gap: 12px; }
+.study-now-sub span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+/* The gear shares the button's grid cell, centred on its right edge; the settings take the row
+   below, so opening them does not move the gear. */
+.study-now-box.has-gear { display: grid; grid-template-columns: minmax(0, 1fr); }
+.study-now-box.has-gear > .study-now { grid-area: 1 / 1; }
+.study-now-gear { grid-area: 1 / 1; align-self: center; justify-self: end; margin-right: 8px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: rgba(255, 255, 255, 0.18); color: #fff; cursor: pointer; }
 .study-now-gear:hover, .study-now-gear[aria-expanded="true"] { background: rgba(255, 255, 255, 0.3); }
 .study-now-gear:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-.study-now-menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 220px; max-width: calc(100vw - 32px); padding: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: 0 8px 24px color-mix(in srgb, var(--text) 18%, transparent); max-height: min(70vh, 560px); overflow-y: auto; }
+/* The settings fold open under the button, inside the tile, and push what follows down. */
+.study-now-menu { margin-top: 8px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.study-now-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.study-now-seg .study-now-menu-h { grid-column: 1 / -1; }
+.study-now-menu .study-now-seg button { justify-content: center; text-align: center; background: var(--surface2); }
+.study-now-menu .study-now-seg button[role="radio"]::before { content: none; }
+.study-now-menu .study-now-menu-link > span:first-child { flex: none; }
+.study-now-menu .study-now-menu-link > .study-now-menu-val { flex: 1; min-width: 0; text-align: right; }
+.study-now-menu .study-now-seg button[aria-checked="true"] { background: var(--primary-fill); color: #fff; font-weight: 600; }
+.study-now-menu .study-now-classes { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
 .study-now-menu-grp + .study-now-menu-grp { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
 .study-now-menu-h { padding: 6px 10px 2px; font-size: 0.75rem; font-weight: 700; color: var(--text2); }
 /* "Which cards": a row that says what is set and opens its list in the same menu. */

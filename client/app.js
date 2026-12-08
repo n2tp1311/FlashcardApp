@@ -1016,7 +1016,6 @@ Object.assign(TRANSLATIONS.en, {
   "done.recordSub": "Old record {old}, {date}",
   "eta.minutes": "~{n} min left",
   "eta.underMinute": "<1 min left",
-  "studyNow.go": "Study now · {n} cards",
   "studyNow.modeLabel": "Review with",
   "studyNow.learnNew": "Learn {n} new cards",
   "studyNow.reviewNext": "Review {n} cards",
@@ -2375,7 +2374,6 @@ Object.assign(TRANSLATIONS.vi, {
   "done.recordSub": "Kỷ lục cũ {old}, {date}",
   "eta.minutes": "còn ~{n} phút",
   "eta.underMinute": "còn <1 phút",
-  "studyNow.go": "Học ngay · {n} thẻ",
   "studyNow.modeLabel": "Ôn bằng",
   "studyNow.learnNew": "Học {n} thẻ mới",
   "studyNow.reviewNext": "Ôn {n} thẻ",
@@ -14443,20 +14441,11 @@ var STUDY_NOW_MODES = ["flashcard", "quiz"];
 function studyNowMode() { return state.studyNowMode === "quiz" ? "quiz" : "flashcard"; }
 
 function studyNowModeHtml(mode) {
-  return '<div class="study-now-menu-grp" role="group" aria-label="' + escHtml(t("studyNow.modeLabel")) + '">' +
+  return '<div class="study-now-menu-grp study-now-seg" role="radiogroup" aria-label="' + escHtml(t("studyNow.modeLabel")) + '">' +
     '<div class="study-now-menu-h" aria-hidden="true">' + escHtml(t("studyNow.modeLabel")) + '</div>' +
     STUDY_NOW_MODES.map(function(m) {
-      return '<button type="button" role="menuitemradio" data-study-now-mode="' + m + '" aria-checked="' + (m === mode) + '">' + escHtml(t("studyNow." + m)) + '</button>';
+      return '<button type="button" role="radio" data-study-now-mode="' + m + '" aria-checked="' + (m === mode) + '">' + escHtml(t("studyNow." + m)) + '</button>';
     }).join("") + '</div>';
-}
-
-// The two choices live behind the gear, out of the way of the one action; the line under the
-// counts says what they are set to, so a closed menu still shows how the session will run.
-function studyNowOptsText(both) {
-  var filter = studyNowFilterText();
-  return t("studyNow." + studyNowMode()) +
-    (both ? " · " + t(studyNowFirst() === "new" ? "studyNow.newFirst" : "studyNow.reviewFirst") : "") +
-    (filter ? " · " + filter : "");
 }
 
 // "Which cards": the kinds of card (Definition, Proof...) and the style (Intuitive, Formal)
@@ -14481,21 +14470,16 @@ function notStudyingNames(card) {
 
 function hasCardLabels() { return !!(state.cardLabels && state.cardLabels.kinds && state.cardLabels.kinds.length); }
 
-// Short whatever is picked: the style, then one or two kinds by name, more as a count.
-function studyNowFilterText() {
-  var f = studyNowFilter(), parts = [];
-  if (f.style) parts.push(f.style);
-  if (f.skip.length) parts.push(f.skip.length <= 2 ? t("studyNow.skipKinds", { names: f.skip.join(", ") }) : t("studyNow.skipCount", { n: f.skip.length }));
-  return parts.join(" · ");
-}
-
 function studyNowFilterRowsHtml() {
   var f = studyNowFilter();
   var row = function(view, label, value) {
-    return '<button type="button" role="menuitem" class="study-now-menu-link" data-sn-view="' + view + '">' +
+    return '<button type="button" class="study-now-menu-link" data-sn-view="' + view + '">' +
       '<span>' + escHtml(label) + '</span><span class="study-now-menu-val">' + escHtml(value) + ' ›</span></button>';
   };
   var kinds = f.skip.length ? (f.skip.length <= 2 ? t("studyNow.skipKinds", { names: f.skip.join(", ") }) : t("studyNow.skipCount", { n: f.skip.length })) : t("studyNow.allKinds");
+  // How many cards the choice leaves out is said here, next to the choice, not on the button.
+  var hidden = state.studyNowPlan && state.studyNowPlan.hidden;
+  if (hidden) kinds += " · " + t("studyNow.hidden", { n: hidden });
   return '<div class="study-now-menu-grp" role="group" aria-label="' + escHtml(t("studyNow.whichCards")) + '">' +
     '<div class="study-now-menu-h" aria-hidden="true">' + escHtml(t("studyNow.whichCards")) + '</div>' +
     row("kinds", t("studyNow.kinds"), kinds) + row("style", t("studyNow.style"), f.style || t("studyNow.bothStyles")) + '</div>';
@@ -14504,7 +14488,7 @@ function studyNowFilterRowsHtml() {
 function studyNowFilterListHtml(view) {
   var f = studyNowFilter(), labels = state.cardLabels || { kinds: [], styles: [] };
   var item = function(attr, value, label, n, on) {
-    return '<button type="button" role="' + (attr === "data-sn-kind" ? "menuitemcheckbox" : "menuitemradio") + '" ' + attr + '="' + escHtml(value) + '" aria-checked="' + on + '">' +
+    return '<button type="button" role="' + (attr === "data-sn-kind" ? "checkbox" : "radio") + '" ' + attr + '="' + escHtml(value) + '" aria-checked="' + on + '">' +
       '<span>' + escHtml(label) + '</span>' + (n == null ? '' : '<span class="study-now-menu-n">' + n + '</span>') + '</button>';
   };
   var list = view === "kinds"
@@ -14519,7 +14503,8 @@ function studyNowFilterListHtml(view) {
 function studyNowMenuHtml(plan) {
   var both = !!(plan.reviews && plan.newCards);
   return (plan.reviews ? studyNowModeHtml(studyNowMode()) : '') +
-    (both ? studyNowFirstHtml(studyNowFirst()) : '') + (hasCardLabels() ? studyNowFilterRowsHtml() : '');
+    (both ? studyNowFirstHtml(studyNowFirst()) : '') + (hasCardLabels() ? studyNowFilterRowsHtml() : '') +
+    (state.studyNowClassesHtml || '');
 }
 
 // The menu stays open while ticking; Home's counts are fetched again once it closes.
@@ -14534,12 +14519,6 @@ function setStudyNowFilter(filter) {
   state.studyNowFilter = filter;
   // The server counts read the saved choice, so Home refreshes only once it is saved.
   state.studyNowFilterChanged = saveStudyNowPref("studyNowFilter", filter);
-}
-
-function refreshStudyNowOpts() {
-  document.querySelectorAll(".study-now-opts").forEach(function(el) {
-    el.textContent = studyNowOptsText(el.dataset.both === "1");
-  });
 }
 
 function studyNowMenu(open) {
@@ -14563,10 +14542,9 @@ function setStudyNowMode(mode) {
   document.querySelectorAll("[data-study-now-mode]").forEach(function(b) {
     b.setAttribute("aria-checked", String(b.dataset.studyNowMode === mode));
   });
-  document.querySelectorAll(".study-now[data-sub-" + mode + "] .study-now-sub").forEach(function(small) {
-    small.textContent = small.closest(".study-now").getAttribute("data-sub-" + mode);
+  document.querySelectorAll(".study-now[data-time-" + mode + "] .study-now-time").forEach(function(el) {
+    el.textContent = el.closest(".study-now").getAttribute("data-time-" + mode);
   });
-  refreshStudyNowOpts();
   saveStudyNowPref("studyNowMode", mode);
 }
 
@@ -14577,10 +14555,10 @@ var STUDY_NOW_FIRSTS = ["review", "new"];
 function studyNowFirst() { return state.studyNowFirst === "new" ? "new" : "review"; }
 
 function studyNowFirstHtml(first) {
-  return '<div class="study-now-menu-grp" role="group" aria-label="' + escHtml(t("studyNow.orderLabel")) + '">' +
+  return '<div class="study-now-menu-grp study-now-seg" role="radiogroup" aria-label="' + escHtml(t("studyNow.orderLabel")) + '">' +
     '<div class="study-now-menu-h" aria-hidden="true">' + escHtml(t("studyNow.orderLabel")) + '</div>' +
     STUDY_NOW_FIRSTS.map(function(f) {
-      return '<button type="button" role="menuitemradio" data-study-now-first="' + f + '" aria-checked="' + (f === first) + '">' +
+      return '<button type="button" role="radio" data-study-now-first="' + f + '" aria-checked="' + (f === first) + '">' +
         escHtml(t(f === "new" ? "studyNow.newFirst" : "studyNow.reviewFirst")) + '</button>';
     }).join("") + '</div>';
 }
@@ -14591,7 +14569,6 @@ function setStudyNowFirst(first) {
   document.querySelectorAll("[data-study-now-first]").forEach(function(b) {
     b.setAttribute("aria-checked", String(b.dataset.studyNowFirst === first));
   });
-  refreshStudyNowOpts();
   saveStudyNowPref("studyNowFirst", first);
 }
 
@@ -14831,35 +14808,36 @@ function studyNowHtml(plan, today, noCards, classesHtml) {
   }
   if (n > 0) {
     var counts = [];
-    if (plan.reviews) counts.push(t("studyNow.reviews", { n: plan.reviews }));
-    if (plan.newCards) counts.push(t("studyNow.new", { n: plan.newCards }));
-    if (plan.hidden) counts.push(t("studyNow.hidden", { n: plan.hidden }));
-    // Both lines are built now, so switching the mode changes the time without a reload: a quiz
+    if (plan.reviews) counts.push('<span class="sn-r">' + escHtml(t("studyNow.reviews", { n: plan.reviews })) + '</span>');
+    if (plan.newCards) counts.push('<span class="sn-n">' + escHtml(t("studyNow.new", { n: plan.newCards })) + '</span>');
+    // Both times are built now, so switching the mode changes the time without a reload: a quiz
     // answer takes longer than a flip, and its own median says how much.
     // The mode is for the reviews only: new cards are always learnt as flashcards, after the
     // reviews' summary (see startStudyNow).
-    var subs = {};
+    var times = {};
     var median = function(m) { return (today.medianMs && today.medianMs[m]) || ETA_FALLBACK_MS[m]; };
     STUDY_NOW_MODES.forEach(function(mode) {
       var ms = plan.reviews * median(mode) + plan.newCards * median("flashcard");
-      subs[mode] = counts.concat(ms < 60000 ? t("studyNow.underMinute") : t("studyNow.minutes", { n: Math.round(ms / 60000) })).join(" · ");
+      times[mode] = ms < 60000 ? t("studyNow.underMinute") : t("studyNow.minutes", { n: Math.round(ms / 60000) });
     });
-    var mode = studyNowMode();
     var both = !!(plan.reviews && plan.newCards);
-    var gear = plan.reviews || hasCardLabels();
+    // The class-order chip moves into the settings with the rest; the menu is rebuilt from state.
     state.studyNowPlan = plan;
+    state.studyNowClassesHtml = classesHtml;
+    var gear = plan.reviews || hasCardLabels() || classesHtml;
     // The gear sits beside the button, not in it: a button inside a button is invalid HTML
-    // and a tap on it would also start the session.
-    return classesHtml + '<div class="study-now-box' + (gear ? ' has-gear' : '') + '">' +
+    // and a tap on it would also start the session. The settings stay folded until it is tapped.
+    return '<div class="study-now-box' + (gear ? ' has-gear' : '') + '">' +
       '<button type="button" class="study-now" data-study-now="' + (plan.uncapped ? "all" : plan.reviews) + ',' + plan.newCards + '"' +
-        ' data-sub-flashcard="' + escHtml(subs.flashcard) + '" data-sub-quiz="' + escHtml(subs.quiz) + '">' +
+        ' data-time-flashcard="' + escHtml(times.flashcard) + '" data-time-quiz="' + escHtml(times.quiz) + '">' +
       '<span class="study-now-play" aria-hidden="true"></span>' +
-      '<span class="study-now-lbl"><b>' + escHtml(t("studyNow.go", { n: n })) + '</b><small class="study-now-sub">' + escHtml(subs[mode]) + '</small>' +
-        (gear ? '<small class="study-now-opts" data-both="' + (both ? 1 : 0) + '">' + escHtml(studyNowOptsText(both)) + '</small>' : '') +
-      '</span></button>' +
-      (gear ? '<button type="button" class="study-now-gear" data-study-now-gear aria-haspopup="menu" aria-expanded="false"' +
+      '<span class="study-now-lbl"><span class="study-now-head"><b>' + escHtml(t("studyNow.title")) + '</b>' +
+        '<span class="study-now-time">' + escHtml(times[studyNowMode()]) + '</span></span>' +
+        (both ? '<span class="study-now-split" aria-hidden="true"><i class="sn-r" style="flex:' + plan.reviews + '"></i><i class="sn-n" style="flex:' + plan.newCards + '"></i></span>' : '') +
+        '<small class="study-now-sub">' + counts.join(" ") + '</small></span></button>' +
+      (gear ? '<button type="button" class="study-now-gear" data-study-now-gear aria-expanded="false"' +
           ' aria-label="' + escHtml(t("studyNow.options")) + '" title="' + escHtml(t("studyNow.options")) + '">' + ICON_SETTINGS + '</button>' +
-        '<div class="study-now-menu" role="menu" hidden>' + studyNowMenuHtml(plan) + '</div>' : '') +
+        '<div class="study-now-menu" role="group" aria-label="' + escHtml(t("studyNow.options")) + '" hidden>' + studyNowMenuHtml(plan) + '</div>' : '') +
     '</div>';
   }
   var capped = plan.dueLeft > 0;
@@ -14956,9 +14934,10 @@ document.addEventListener("click", function(e) {
   var gear = e.target.closest("[data-study-now-gear]");
   if (gear) { studyNowMenu(gear.getAttribute("aria-expanded") === "true" ? null : gear); return; }
   var modeBtn = e.target.closest("[data-study-now-mode]");
-  if (modeBtn) { setStudyNowMode(modeBtn.dataset.studyNowMode); studyNowMenu(null); return; }
+  // The settings fold open under the button, so a pick leaves them open; the gear folds them.
+  if (modeBtn) { setStudyNowMode(modeBtn.dataset.studyNowMode); return; }
   var firstBtn = e.target.closest("[data-study-now-first]");
-  if (firstBtn) { setStudyNowFirst(firstBtn.dataset.studyNowFirst); studyNowMenu(null); return; }
+  if (firstBtn) { setStudyNowFirst(firstBtn.dataset.studyNowFirst); return; }
   var menu = e.target.closest(".study-now-menu");
   var view = e.target.closest("[data-sn-view]");
   if (view) { showStudyNowMenuView(menu, view.dataset.snView); return; }
@@ -14969,14 +14948,12 @@ document.addEventListener("click", function(e) {
     var skip = f.skip.indexOf(name) < 0 ? f.skip.concat(name) : f.skip.filter(function(k) { return k !== name; });
     setStudyNowFilter({ skip: skip, style: f.style });
     kind.setAttribute("aria-checked", String(skip.indexOf(name) < 0));
-    refreshStudyNowOpts();
     return;
   }
   var style = e.target.closest("[data-sn-style]");
   if (style) {
     setStudyNowFilter({ skip: studyNowFilter().skip, style: style.dataset.snStyle || null });
     menu.querySelectorAll("[data-sn-style]").forEach(function(b) { b.setAttribute("aria-checked", String(b === style)); });
-    refreshStudyNowOpts();
     return;
   }
   if (e.target.closest("[data-sn-clear]")) {
