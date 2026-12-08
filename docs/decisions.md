@@ -1,3 +1,9 @@
+## 2026-12-09 — Study now's settings are a screen of their own
+
+The setting chips under Study now wrapped into a ragged second row, and the user asked for the settings to open as a panel. Four popups were previewed (a popover under an Options button, the summary line as the trigger, a centred dialog, a side sheet); the user wanted no box at all but a settings screen, and of three screens (a page in Preferences, a screen of its own in one column, the same in two columns) picked one column. The hero keeps one line of what is set and "Study settings ›"; the screen has Review with, Study order, Written as and every kind of card as pills, and the Learn priority list, which replaces the order sheet. Not inside Preferences: the user wanted the link to land on Study now's own settings.
+
+The cost: switching Quiz and Flashcards is now two taps and a Back, where the chip took one.
+
 ## 2026-12-09 — The Home hero is Today's band over three equal tiles
 
 The two columns from yesterday looked wrong on the user's screen: the grid stretched Today to the right column's height and left about 300px of empty card under its settings, the settings rows ran 1,200px from label to value, the Streak tile filled a third of its width, and the library bar floated under one column. Three layouts were previewed (a band with setting chips and three tiles; two columns with a settings grid; Study now first with a slim stats strip). The user chose the band: Today across the top with the goal beside Study now, the settings as a row of chips, and Streak, the study-time window and the Library as equal tiles below. The preview showed the two-way choices as menus costing an extra tap; they keep their switch inside the chip instead, so nothing takes more taps. A met goal now reads "61 cards today" over "Goal of 50 met".

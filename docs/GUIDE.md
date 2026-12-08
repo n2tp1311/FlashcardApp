@@ -1200,16 +1200,15 @@ cost: Back to Home after the new cards skips the reviews, the ones that cannot w
 
 **Which cards: a kind of card or a style can be left out.** KnowledgeApp labels each card
 with what it asks (Definition, Use case, Proof...) and how it is written (Intuitive or
-Formal), in `cards.labels` (`POST /api/integrations/knowledge/labels`). The settings under the
-button have a third group, *Which cards*, of two lines that say what is set ("Kinds of card: skip Proof,
-Formula ›", "Written as: Intuitive ›"); each opens its list, with ticks and the cards each
-label holds, in place of the settings, with ‹ Options to go back. The user picked this from three
-previews (a long tick list in the menu, four groups of kinds, the two lines), so the menu
-does not grow with the number of kinds and a kind KnowledgeApp adds later shows up by
-itself: the names come from `POST /api/cards/label-counts`, never from a list here. It is
-saved as `studyNowFilter` (`{skip: [kinds], style: name or null}`) beside `studyNowMode`.
-The Kinds of card line stays short whatever is picked: one or two kinds by name, more as
-"skip N kinds" (a first version listed every skipped kind and ran to three lines).
+Formal), in `cards.labels` (`POST /api/integrations/knowledge/labels`). On the Study now
+settings screen (below), *Which cards* holds Written as (Both, then each style) and Kinds of
+card: every kind as a pill with how many cards it labels, ticked while it is studied. The
+names come from `POST /api/cards/label-counts`, never from a list here, so a kind
+KnowledgeApp adds later shows up by itself. It is saved as `studyNowFilter`
+(`{skip: [kinds], style: name or null}`) beside `studyNowMode`. The line under Study now
+names what is skipped briefly: one or two kinds by name, more as "skip N kinds" (a first
+version listed every skipped kind and ran to three lines). Until 2026-12-09 these were two
+lines under the button, each opening a tick list in their place with ‹ Options to go back.
 
 A card is studied unless every one of its kinds is skipped or its style is not the one kept;
 a card with no labels (one of the learner's own, or a book not labelled yet) is always
@@ -1232,24 +1231,28 @@ reads "12 cards · 3 filtered out"; the user picked this from three previews (th
 label beside the term, or moved to the end of the lesson). It was "Not studying" until
 2026-12-08, which beside "not studied" in KnowledgeApp's Progress bar read as the same
 thing; both apps now say "filtered out". `label-counts` still returns how
-many due and new cards wait, for "5 hidden" on the Kinds of card line and, when they are all
-that is left, the done state's "Show all kinds of card". Ticking keeps the list open; once it is
-left (‹ Options, Escape or a click outside), Home fetches the counts again after the choice is saved, since the server reads it there.
+many due and new cards wait, for "Which cards · 5 hidden" on the settings screen and, when they
+are all that is left, the done state's "Show all kinds of card". Home fetches the counts again
+when the settings screen is left, once the choice is saved, since the server reads it there;
+leaving with nothing changed fetches nothing.
 
-**The button says the time; its settings are always shown under it.** The button reads
+**The button says the time; its settings are a screen of their own.** The button reads
 "Study now" with the time on the right, a bar split by how many reviews and new cards the
 run has (only when it has both), and "77 to review · 61 new" under it; the bar and the dots
-tell the halves apart by lightness, so they read on every palette's fill. Everything else
-sits under the button, inside the tile: Review with and Study order as two-way switches,
-the Which cards lines, and the class chip ("Learn priority  Deep Learning ›"). In the hero's
-band (480px and up) they are a row of chips, the label small over the value; a two-way
-choice keeps its switch inside its chip, so it still changes in one tap. On a phone each is
-a row, label left and value right. The user found the old button too busy -- four lines of
-dot-joined counts, "624 hidden" and every setting, plus the chip above -- and picked the
-time-first button from previews. The settings first went behind a gear (2026-12-08); with
-it open the tile looked cluttered, so they were shown as rows with no gear, and then as
-chips when the hero became a band (below). With nothing to study the chip stays above the
-done state.
+tell the halves apart by lightness, so they read on every palette's fill. Under it is one
+quiet line of what is set ("Quiz · Review first · skip 3 kinds · Intuitive") and
+**Study settings ›**, which opens the Study now settings screen (`#screen-study-settings`,
+`openStudySettings()`): one 720px column built from the Preferences rows, with How you study
+(Review with, Study order), Which cards (Written as, Kinds of card) as pills, each with a
+line on what it does, and Learn priority (below) as the list itself. Back, or the phone's
+back gesture, returns to the screen it came from. The line names the mode only when there
+are reviews and the order only when there are both halves; with nothing to study the link
+stays under the done state. The user found the old button too busy and picked the
+time-first button from previews. The settings then went behind a gear (2026-12-08), were
+shown as rows with no gear, and became a row of chips when the hero became a band; the
+chips wrapped into a ragged second row and the user asked for a settings screen instead,
+picking one column from three previews (2026-12-09). The cost: changing Quiz to Flashcards
+is two taps and a Back instead of one.
 
 When nothing is due, the button gives way to "All done for today" with "Learn N more new
 cards" beside it. Its label shares the `flex: 1` of the button's label, whose zero basis
@@ -1273,22 +1276,20 @@ at its middle. The text above names the part ("Review 1 / 20", "New 1 / 1"): a b
 plus the new cards to come at the flashcard median. A part under four cards gets no middle
 tick (`PB_MID_MIN_CARDS`); in a one-card half it sat against the notch like a glitch.
 
-**Study now takes every class; a sheet sets their order.** Reviews come from every class
-that is not archived, and new cards from the top of the study order. The chip (in the
-button's folded settings, or above the done state) reads "Learn priority" and names the class
-new cards come from next ("Learn priority · Deep Learning"; the name alone is cut short), with
-no name once every class is through its new cards. It was "New cards from …" and the sheet
-"Study order", the same words as the Review first | Learn first heading just above it in the
-settings; the user renamed it. It opens the Learn priority sheet (a bottom sheet; a centred
-dialog on a wide screen, the week recap's styling) that only orders: each class has a handle,
-dragged with a finger or a mouse, or moved with the arrow keys on the focused handle. A
-⤒ button at each row's end moves that class straight to the top and saves, because with a
-dozen books a drag from the bottom meant scrolling the sheet while holding the row; the first
-class keeps the button invisible so the column stays lined up, and a Completed class has
-none. It shows only with two classes or more. `GET /api/stats/new-card-estimate` returns `byClass`
-(each class with its untouched cards, in `sort_order`), so the sheet opens with no request
-of its own; only its dates (below) need one.
-On a wide screen the sheet is a 760px table rather than the recap's 420px list: a heading
+**Study now takes every class; Learn priority sets their order.** Reviews come from every
+class that is not archived, and new cards from the top of the study order. The order is the
+Learn priority list at the foot of the Study now settings screen (it was a sheet opened by a
+"Learn priority · Deep Learning" chip until 2026-12-09; the name "Learn priority" replaced
+"New cards from …" and "Study order", which repeated the Review first | Learn first
+heading). It only orders: each class has a handle, dragged with a finger or a mouse, or
+moved with the arrow keys on the focused handle. A ⤒ button at each row's end moves that
+class straight to the top and saves, because with a dozen books a drag from the bottom meant
+scrolling while holding the row; the first class keeps the button invisible so the column
+stays lined up, and a Completed class has none. It shows only with two classes or more.
+`GET /api/stats/new-card-estimate` returns `byClass` (each class with its untouched cards,
+in `sort_order`), so the list fills with no request of its own; only its dates (below) need
+one. The list has no card border around it: on a phone the class names need the width.
+From 768px the list is a table: a heading
 row (New left, Done, Mastered) and each class's figures in those columns, so the numbers
 and dates line up from row to row. At 420px the figures stacked three deep; set on one
 line as text they started wherever the previous one ended and read as ragged. Each cell
@@ -1303,8 +1304,8 @@ the order was gone, because only Done saved; and they never used the pick, which
 narrowed Study now to a few books. So the pick went (a `studyNowClasses` left in preferences
 is ignored; the server still accepts `classIds`, now unused) and **every move saves as it
 lands**: one `POST /api/classes/order` per drop or arrow step, chained so two quick moves
-reach the server in the order they were made. Closing the sheet any way keeps the order, and
-"Saved ✓" beside Done says so. The ids sent take the first places and the user's other
+reach the server in the order they were made. Leaving the screen any way keeps the order, and
+"Saved ✓" under the list says so. The ids sent take the first places and the user's other
 classes (archived ones) follow in their old order, so every `sort_order` is rewritten
 without two classes sharing a place. That `sort_order` is the "class" in Study now's course
 order, so no new column was needed. Home's sort menu offers it as **Study order**, first in
@@ -1313,7 +1314,7 @@ page showed it. Pinned classes still come first there, as under every sort. Each
 rewrites Home's cached class list the way the server does, so the new order shows without a
 reload. Reviews are not reordered: an overdue card is overdue whichever book it is from.
 
-**Each class in the sheet says about when it will be Completed and Mastered.** Under "250 new
+**Each class in the Learn priority list says about when it will be Completed and Mastered.** Under "250 new
 left" come "done 28 Nov" and "mastered 18 Dec"; a Completed class has "mastered 8 Nov", and
 one whose cards are all mastered reads **Mastered** instead of Completed. The words are the
 app's own: Completed is every card with a due date (`UNSCHEDULED_SQL`), Mastered every card a
@@ -1321,8 +1322,8 @@ Review card 21 days or more out (`MASTERED_SQL`). Two other forms were previewed
 the class page, and a calendar of bars -- and the user picked the sheet: it is where the
 order is set, and a move shows what it does to the dates at once.
 
-The dates come from `GET /api/stats/class-eta`, fetched when the sheet opens and kept for ten
-minutes, since the sheet is often opened a few times while deciding. It is not part of
+The dates come from `GET /api/stats/class-eta`, fetched when the settings screen opens and kept
+for ten minutes, since it is often opened a few times while deciding. It is not part of
 `/new-card-estimate`, which loads with every Home view; this one seeks once per card (§10).
 It returns three things, and the page does the rest so a drag recomputes without a request:
 
@@ -1525,7 +1526,7 @@ with a range on `idx_attempts_user_created` and a `NOT EXISTS` seek on
 `idx_attempts_cu_created` for an earlier answer, instead of grouping all history the way
 `/new-card-estimate` does. The time-to-master sample picks its 500 cards first and then looks
 up each one's first answer; per class, the first-answer seek runs only for learned cards not
-yet mastered. It is fetched only when the sheet opens. On the local development copy (600
+yet mastered. It is fetched only when the settings screen opens. On the local development copy (600
 answers) it answers in 48 ms; it has not been measured on the production account.
 
 - **Kept by triggers, not by route code.** Attempts are written by grading, deleted by
@@ -2319,14 +2320,15 @@ Most study happens on an iPhone, and several decisions are about it:
   place, left the sidebar for the Your Classes toolbar beside Archived, where it also
   shows on a phone (the header had hidden it there).
 - **The hero is Today's band over three equal tiles.** From 480px Today spans the top; from
-  760px its goal sits on the left and Study now with its setting chips beside it, and the
+  760px its goal sits on the left and Study now with its settings line beside it, and the
   streak, the study-time window (Due now on the Dashboard) and the library share one row of
   equal tiles below; between 480 and 760px they go two to a row. The grid has six tracks, so
   two or three tiles divide it evenly and a tile left alone, after the gear hides the others,
   takes its row. A phone stacks them in order. The first try was two columns, Today on the
   left (2026-12-08): the grid stretched it to the right column's height, leaving 300px of
   empty card, and its settings rows ran 1,200px from label to value. The user called that
-  ugly too and picked the band with chips from three previews (2026-12-09). Today's three meters (time studied, new cards, reviews) went: the
+  ugly too and picked the band from three previews (2026-12-09); its setting chips gave way
+  to a line and a settings screen the same day. Today's three meters (time studied, new cards, reviews) went: the
   button already says the new and review counts, and time studied today moved under the
   window's sparkline ("Today 24 min"); with them in, an earlier band with the gear open had a
   tall empty half beside the meters. A met goal reads "61 cards today" over "Goal of 50
