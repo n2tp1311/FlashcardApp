@@ -682,7 +682,7 @@ test("Study now's chip names the top class with new cards and opens the order sh
       out.allDoneChip = grid.querySelector("[data-study-now-classes]").textContent;
       return out;
     });
-    assert.equal(r.chip, "New cards from Deep Learning▾", "a Completed class at the top is passed over");
+    assert.equal(r.chip, "Learn priorityDeep Learning▾", "a Completed class at the top is passed over");
     assert.equal(r.go, "Study now");
     assert.equal(r.counts, "12 to review · 10 new", "reviews from every class, not a picked few");
     assert.equal(r.inSettings, true, "the chip sits in the folded settings while there is something to study");
@@ -692,7 +692,7 @@ test("Study now's chip names the top class with new cards and opens the order sh
     assert.equal(r.closed, true);
     assert.deepEqual(r.sent, [null, 10, null, { skip: [], style: null }],
       "every due card, the day's new-card goal, every class, and every kind of card");
-    assert.equal(r.allDoneChip, "Study order▾");
+    assert.equal(r.allDoneChip, "Learn priority▾");
   });
 });
 
@@ -710,7 +710,7 @@ test("a long class name on Study now's chip is cut short, not widening the page"
       grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
       grid.querySelector("[data-study-now-gear]").click();
-      const label = grid.querySelector(".study-now-classes-btn span");
+      const label = grid.querySelector(".study-now-classes-btn .sn-chip-val");
       return { page: document.documentElement.scrollWidth, cut: label.scrollWidth > label.clientWidth };
     });
     assert.ok(r.page <= 390, "page is " + r.page + "px wide");
@@ -795,7 +795,7 @@ test("the order sheet saves every move as it lands, keeps a Completed class's pl
     // Finished Book keeps the first place it held: new cards synced into it bring it back there.
     assert.deepEqual(r.orders, [["k0", "k3", "k1", "k2"], ["k0", "k3", "k2", "k1"]], "the last ArrowDown hit Completed and changed nothing");
     assert.deepEqual(r.byClass, ["k0", "k3", "k2", "k1"]);
-    assert.equal(r.chip, "New cards from Guide▾");
+    assert.equal(r.chip, "Learn priorityGuide▾");
     await page.click("#home-summary-grid [data-study-now-gear]");
     await page.click("#home-summary-grid [data-study-now-classes]");
     assert.deepEqual(await rows(), ["k3", "k2", "k1", "k0:done"], "the new order is what opens next");

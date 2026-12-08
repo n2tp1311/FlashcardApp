@@ -3541,7 +3541,15 @@ code {
   border: 2px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--text);
   padding: 4px 12px; font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer;
 }
-.study-now-classes-btn span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* "Learn priority" and the class new cards come from next; only the name is cut short. */
+.study-now-classes-btn .sn-chip-lbl { flex: none; }
+.study-now-classes-btn .sn-chip-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--text2); }
+.study-now-classes-btn .sn-chip-val::before { content: "· "; }
+/* In the gear's settings it is a row like Kinds of card: the name on the right, then ›. */
+.study-now-menu .study-now-classes-btn .sn-chip-val { flex: 1; text-align: right; color: var(--text3); }
+.study-now-menu .study-now-classes-btn .sn-chip-val::before { content: none; }
+.study-now-menu .study-now-classes-btn .sn-chip-arrow { display: none; }
+.study-now-menu .study-now-classes-btn::after { content: "›"; color: var(--text3); }
 .study-now-classes-btn:hover { border-color: var(--primary); }
 .study-now-classes-btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 /* The order sheet: a bottom sheet on a phone (from .modal-week-recap), a dialog on a wide screen. */

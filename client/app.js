@@ -1059,8 +1059,7 @@ Object.assign(TRANSLATIONS.en, {
   "studyNow.barNewAt": "New {i}/{n}",
   "studyNow.barTextReview": "Review {i} / {n}",
   "studyNow.barTextNew": "New {i} / {n}",
-  "studyNow.orderTitle": "Study order",
-  "studyNow.orderChip": "New cards from {name}",
+  "studyNow.orderTitle": "Learn priority",
   "studyNow.classesDone": "Done",
   "studyNow.orderHint": "Drag to set the order: new cards come from the top class first. Each move is saved.",
   "studyNow.move": "Move {name}",
@@ -2415,8 +2414,7 @@ Object.assign(TRANSLATIONS.vi, {
   "studyNow.barNewAt": "Học mới {i}/{n}",
   "studyNow.barTextReview": "Ôn {i} / {n}",
   "studyNow.barTextNew": "Học mới {i} / {n}",
-  "studyNow.orderTitle": "Thứ tự học",
-  "studyNow.orderChip": "Thẻ mới từ {name}",
+  "studyNow.orderTitle": "Ưu tiên học",
   "studyNow.classesDone": "Xong",
   "studyNow.orderHint": "Kéo để xếp thứ tự: thẻ mới lấy từ lớp trên cùng trước. Mỗi lần kéo đều được lưu.",
   "studyNow.move": "Di chuyển {name}",
@@ -14602,7 +14600,8 @@ function studyNowOrderChipHtml(est) {
   var next = classes.filter(function(c) { return c.available; })[0];
   return '<div class="study-now-classes">' +
     '<button type="button" class="study-now-classes-btn" data-study-now-classes aria-haspopup="dialog">' +
-      '<span>' + escHtml(next ? t("studyNow.orderChip", { name: next.name }) : t("studyNow.orderTitle")) + '</span><span aria-hidden="true">▾</span></button>' +
+      '<span class="sn-chip-lbl">' + escHtml(t("studyNow.orderTitle")) + '</span>' +
+      (next ? '<span class="sn-chip-val">' + escHtml(next.name) + '</span>' : '') + '<span class="sn-chip-arrow" aria-hidden="true">▾</span></button>' +
     '</div>';
 }
 
