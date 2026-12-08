@@ -1240,14 +1240,16 @@ left (‹ Options, Escape or a click outside), Home fetches the counts again aft
 "Study now" with the time on the right, a bar split by how many reviews and new cards the
 run has (only when it has both), and "77 to review · 61 new" under it; the bar and the dots
 tell the halves apart by lightness, so they read on every palette's fill. Everything else
-sits in rows under the button, inside the tile: Review with and Study order as a label
-with a two-way pill on the right, the Which cards lines, and the class chip ("Learn
-priority  Deep Learning ›"). The user found the old button too busy -- four lines of
+sits under the button, inside the tile: Review with and Study order as two-way switches,
+the Which cards lines, and the class chip ("Learn priority  Deep Learning ›"). In the hero's
+band (480px and up) they are a row of chips, the label small over the value; a two-way
+choice keeps its switch inside its chip, so it still changes in one tap. On a phone each is
+a row, label left and value right. The user found the old button too busy -- four lines of
 dot-joined counts, "624 hidden" and every setting, plus the chip above -- and picked the
 time-first button from previews. The settings first went behind a gear (2026-12-08); with
-it open the tile looked cluttered, and the hero was redone as two columns (below), with the
-settings shown as plain rows and no gear. With nothing to study the chip stays above the
-done state. The cost: the Today column is taller.
+it open the tile looked cluttered, so they were shown as rows with no gear, and then as
+chips when the hero became a band (below). With nothing to study the chip stays above the
+done state.
 
 When nothing is due, the button gives way to "All done for today" with "Learn N more new
 cards" beside it. Its label shares the `flex: 1` of the button's label, whose zero basis
@@ -2316,24 +2318,30 @@ Most study happens on an iPhone, and several decisions are about it:
   and both are rare once classes arrive from KnowledgeApp. Select, a mode rather than a
   place, left the sidebar for the Your Classes toolbar beside Archived, where it also
   shows on a phone (the header had hidden it there).
-- **The hero is two columns: what to do, and how it's going.** From 760px Today (goal ring,
-  Study now and its settings) is the left column and the streak, the study-time window and
-  the library bar stack on the right; from 480px Today is on top and the others share the
-  row below; a phone stacks them in order. The library bar is in the tiles' grid so it can
-  join the right column. Today's three meters (time studied, new cards, reviews) went: the
+- **The hero is Today's band over three equal tiles.** From 480px Today spans the top; from
+  760px its goal sits on the left and Study now with its setting chips beside it, and the
+  streak, the study-time window (Due now on the Dashboard) and the library share one row of
+  equal tiles below; between 480 and 760px they go two to a row. The grid has six tracks, so
+  two or three tiles divide it evenly and a tile left alone, after the gear hides the others,
+  takes its row. A phone stacks them in order. The first try was two columns, Today on the
+  left (2026-12-08): the grid stretched it to the right column's height, leaving 300px of
+  empty card, and its settings rows ran 1,200px from label to value. The user called that
+  ugly too and picked the band with chips from three previews (2026-12-09). Today's three meters (time studied, new cards, reviews) went: the
   button already says the new and review counts, and time studied today moved under the
-  window's sparkline ("Today 24 min"). The user called the earlier layout ugly -- Today as a
-  band across the top, with the gear's settings open, left a tall empty half beside the
-  meters -- and picked the two columns from previews (2026-12-08). The cost: the Dashboard,
+  window's sparkline ("Today 24 min"); with them in, an earlier band with the gear open had a
+  tall empty half beside the meters. A met goal reads "61 cards today" over "Goal of 50
+  met", where "61 of 50 cards today" read like a mistake. The cost: the Dashboard,
   which shows Due now instead of the window, no longer says time studied today.
   `tests/hero-wide-layout.test.js` measures it in a browser.
-- **The hero card ends with progress, not inventory.** Under the Streak, Today and Study
-  time tiles, Home and the Dashboard show one mastery bar over every card in unarchived
-  classes, with "N of T cards mastered" and "M in progress" (Known and Learning). It
+- **The hero card ends with progress, not inventory.** Its last tile, Library, shows the
+  cards mastered as its number ("3739 of 13042 cards mastered"), one mastery bar over every
+  card in unarchived classes, and "M in progress" (Known and Learning) and "N not started".
+  It was a bar under the tiles until 2026-12-09, when it became a tile so the row under
+  Today is three equals. It
   replaced "9 Classes · 31 Lessons · 3003 Cards · 40 Attempts · 0 Sessions", which took two
   lines on a phone, barely moved, and counted the app's own bookkeeping: Sessions only
   finished quizzes. The counts come from `masteryCounts()` as `summary.mastery`; local mode
-  has no memory states, so it shows no row.
+  has no memory states, so it shows no tile.
 - **The Dashboard's Due now tile lists no lessons.** It is the count and one "Review all N
   due" button, which runs Study now with every due card and no new ones. It used to list the
   four lessons with most due, and Needs attention just below listed the same lessons again;

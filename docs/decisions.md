@@ -1,3 +1,9 @@
+## 2026-12-09 — The Home hero is Today's band over three equal tiles
+
+The two columns from yesterday looked wrong on the user's screen: the grid stretched Today to the right column's height and left about 300px of empty card under its settings, the settings rows ran 1,200px from label to value, the Streak tile filled a third of its width, and the library bar floated under one column. Three layouts were previewed (a band with setting chips and three tiles; two columns with a settings grid; Study now first with a slim stats strip). The user chose the band: Today across the top with the goal beside Study now, the settings as a row of chips, and Streak, the study-time window and the Library as equal tiles below. The preview showed the two-way choices as menus costing an extra tap; they keep their switch inside the chip instead, so nothing takes more taps. A met goal now reads "61 cards today" over "Goal of 50 met".
+
+This reverses the two columns of 2026-12-08. The cost: the Library is a whole tile for one number and a bar.
+
 ## 2026-12-09 — A wide inline formula gets its own scrolling line
 
 A Greedy Herding quiz option held an inline argmin whose subscript made one unbreakable piece wider than the option; on a four-column quiz it ran over the next option. Shrinking the font would make every formula harder to read, and turning long inline math into display math by length would guess wrong both ways, so the formula is measured and only one that does not fit leaves the sentence. The check that missed it measured only the page width, with display math; the new test checks each option holds its own formula.
