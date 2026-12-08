@@ -1216,7 +1216,7 @@ a card with no labels (one of the learner's own, or a book not labelled yet) is 
 studied. Left-out cards keep their schedule and wait: a due one stays due until the filter
 is lifted.
 
-**A left-out card is "Not studying", and counts nowhere.** The user asked that these cards
+**A left-out card is "Filtered out", and counts nowhere.** The user asked that these cards
 be treated like deleted ones everywhere, but kept: nothing is stored per card, the state is
 worked out from the card's labels and the saved choice. `studiedSql()` in `lib/labels.js`
 reads the owner's `studyNowFilter` from `users.preferences` inside the query, and
@@ -1226,10 +1226,12 @@ the new-card estimate and the done date, mastery, the 14-day forecast, "due zero
 reminder's due count. Study setup and the lesson's Review due button drop them on the
 client (`inStudy()` mirrors it). A changed choice or a relabelled card is right at once,
 with no migration; the cost is a lookup per labelled card, about 10 ms over 3,800 cards.
-In the lesson's card list they stay, faded, with "Not studying · Proof" in place of the
+In the lesson's card list they stay, faded, with "Filtered out · Proof" in place of the
 difficulty pill and "You are skipping Proof in Study now ⚙" under the text, and the header
-reads "12 cards · 3 not studying"; the user picked this from three previews (that, a small
-label beside the term, or moved to the end of the lesson). `label-counts` still returns how
+reads "12 cards · 3 filtered out"; the user picked this from three previews (that, a small
+label beside the term, or moved to the end of the lesson). It was "Not studying" until
+2026-12-08, which beside "not studied" in KnowledgeApp's Progress bar read as the same
+thing; both apps now say "filtered out". `label-counts` still returns how
 many due and new cards wait, for "5 hidden" on the Kinds of card line and, when they are all
 that is left, the done state's "Show all kinds of card". Ticking keeps the menu open; once it
 closes, Home fetches the counts again after the choice is saved, since the server reads it there.
