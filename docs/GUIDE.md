@@ -2178,6 +2178,14 @@ drag panned the page. On the flashcard a sideways drag that starts on a formula 
 than the card scrolls the formula and does not grade: the two are the same gesture, and
 the formula was graded instead of read.
 
+**An inline formula that does not fit gets its own line** (`.katex-wide`,
+`fitWideInlineMath()`). KaTeX lets inline math break only between its top-level pieces, so
+one wide piece -- an argmin with a long subscript -- ran out of its quiz option into the next
+column (2026-12-09). Such a formula now leaves the sentence and scrolls inside itself, as a
+display formula does; one that fits stays in the line. It is measured after layout and again
+when KaTeX's fonts finish loading, since before then the same formula measured 44px narrower
+and fitted. The cost: it is not re-checked when the window is resized.
+
 ### i18n
 
 `TRANSLATIONS.en` and `TRANSLATIONS.vi` are plain dictionaries; `t(key, vars)` looks a key

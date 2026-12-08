@@ -1,3 +1,7 @@
+## 2026-12-09 — A wide inline formula gets its own scrolling line
+
+A Greedy Herding quiz option held an inline argmin whose subscript made one unbreakable piece wider than the option; on a four-column quiz it ran over the next option. Shrinking the font would make every formula harder to read, and turning long inline math into display math by length would guess wrong both ways, so the formula is measured and only one that does not fit leaves the sentence. The check that missed it measured only the page width, with display math; the new test checks each option holds its own formula.
+
 ## 2026-12-08 — The Home hero is two columns; Study now's settings are always shown
 
 The user called the Today tile with the gear menu open ugly. Today was a band across the top: goal and button on the left, three meters on the right, and the settings the gear unfolded made the left half tall and the right half empty. Layouts were previewed, and the user chose two columns: Today (goal, Study now and its settings as rows, with no gear) on the left, and the streak, the study-time window and the library bar on the right. The three meters went, since the button already gives the new and review counts; time studied today moved under the sparkline.
