@@ -3920,6 +3920,15 @@ button.leech-pill:hover { filter: brightness(0.96); }
 
 .katex { font-size: 1.05em; }
 
+.katex-wide {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding: 4px 0;
+  touch-action: pan-x pan-y;
+}
+
 .quiz-opt .katex-display { margin: 3px 0; }
 
 .fc-back .katex { color: var(--card-back-text); }

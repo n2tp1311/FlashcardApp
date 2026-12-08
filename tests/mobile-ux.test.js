@@ -161,6 +161,32 @@ test("a wide formula or a long URL in a quiz scrolls inside itself; the page nev
   }, { webkit: true });
 });
 
+// Inline math has no scroll of its own, and the page check above cannot see a formula that
+// runs out of one quiz option into the next: each option must hold its own.
+const INLINE = "At step $k$, Herding selects the sample: $p_k = \\operatorname*{arg\\,min}_{x \\in X_y \\setminus \\{p_1, \\ldots, p_{k-1}\\}} \\left\\| \\mu_y - \\frac{1}{k} \\left( \\phi(x) + \\sum_{j=1}^{k-1} \\phi(p_j) \\right) \\right\\|_2^2$, where $\\mu_y$ is the prototype.";
+test("a wide inline formula in a quiz option stays inside that option; a short one stays in the line", async function() {
+  await withApp(async function(page) {
+    await page.waitForFunction(() => typeof katex !== "undefined");
+    await page.evaluate(function(text) {
+      state.currentLesson = { id: "l1", title: "Herding", format: "mcq" };
+      state.quizCards = [{ id: "h1", lesson_id: "l1", format: "mcq", data: { question: "Greedy Herding selection rule", correct: text, distractors: ["A", "B", "C"] } }];
+      startQuiz();
+    }, INLINE);
+    await page.waitForTimeout(100);
+    const r = await page.evaluate(() => [...document.querySelectorAll(".quiz-opt .katex")].map((k) => {
+      const wrap = k.parentElement, opt = k.closest(".quiz-opt").getBoundingClientRect();
+      // What shows: a wide one's own scrolling line, else the formula itself.
+      const b = (wrap.classList.contains("katex-wide") ? wrap : k).getBoundingClientRect();
+      return { inside: b.right <= opt.right + 1, wide: wrap.classList.contains("katex-wide"), scrolls: wrap.scrollWidth > wrap.clientWidth, w: Math.round(b.width) };
+    }));
+    assert.equal(r.length, 3, "the options are shuffled, so they are told apart by width");
+    r.sort((x, y) => x.w - y.w);
+    assert.ok(r.every((x) => x.inside), JSON.stringify(r));
+    assert.deepEqual(r.map((x) => x.wide), [false, false, true], "only the wide one leaves the sentence: " + JSON.stringify(r));
+    assert.equal(r[2].scrolls, true, "it scrolls inside its own line");
+  });
+});
+
 test("a sideways drag on a formula wider than the card scrolls it instead of grading the card", async function() {
   await withApp(async function(page) {
     await page.waitForFunction(() => typeof katex !== "undefined");

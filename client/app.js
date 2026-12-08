@@ -3377,11 +3377,29 @@ function renderLatex(text, el) {
       } catch (e) {
         span.textContent = part.raw;
       }
+      span.className = "katex-inline";
       el.appendChild(span);
     } else {
       el.appendChild(document.createTextNode(part.content));
     }
   });
+  if (el.querySelector(".katex-inline")) requestAnimationFrame(function() { fitWideInlineMath(el); });
+}
+
+// Inline math breaks only between its top-level pieces, so one wide piece (an argmin with a
+// long subscript) ran out of a quiz option into the next. One that does not fit gets its own
+// line and scrolls inside itself, as display math does. Measured after layout, and again when
+// KaTeX's fonts finish loading: before then the formula measured 44px narrower and fitted.
+// shortcut: not re-checked on a resize; a ResizeObserver on the box if that ever matters.
+function fitWideInlineMath(root) {
+  root.querySelectorAll(".katex-inline:not(.katex-wide)").forEach(function(span) {
+    var box = span.parentElement, math = span.firstElementChild || span;
+    // The .katex, not the span: the span's box ends with the line; the piece runs past it.
+    if (box && math.getBoundingClientRect().right > box.getBoundingClientRect().right + 1) span.classList.add("katex-wide");
+  });
+}
+if (document.fonts && document.fonts.addEventListener) {
+  document.fonts.addEventListener("loadingdone", function() { fitWideInlineMath(document); });
 }
 
 function splitLatex(text) {
