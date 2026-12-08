@@ -1138,8 +1138,8 @@ then never-answered cards in course order (class, lesson, card). **The server pi
 cards** (`POST /api/cards/study-now`): building the session in the browser would mean
 downloading every card of every lesson, thousands for a library made from whole books,
 to use a few dozen. **The client says how many of each**, because it already holds the
-review cap, today's reviews and the new-card estimate the Today meters show, and the
-button must promise the numbers those meters show. `reviews: null` means no cap.
+review cap, today's reviews and the new-card estimate, and the button must promise the
+numbers it shows. `reviews: null` means no cap.
 
 Due cards come first and are not mixed with new ones: overdue reviews are what a missed
 day costs, new cards are optional. New cards keep course order, because a book's
@@ -1160,8 +1160,8 @@ from four is easier than recalling it and should not push the recall card furthe
 Study now a new scenario is offered only once the concept card's stability is 21 days
 (`SIBLING_STABILITY_DAYS`); a scenario waits while its concept is due or was answered today
 (UTC); and a concept waits for the rest of the day after its scenario was answered. Seeing one
-just before the other would answer it. The Today meters still count waiting cards, so the
-button can offer fewer than they show. Opening the lesson is not restricted. A scenario whose
+just before the other would answer it. The library and class counts still include waiting
+cards, so the button can offer fewer than they suggest. Opening the lesson is not restricted. A scenario whose
 concept card was deleted is not held.
 
 **A new card waits for what it builds on.** If a card it names in `cards.needs` (§ on
@@ -1183,7 +1183,7 @@ menu chooses (Flashcards or Quiz, remembered in the account's preferences as
 `studyNowMode` because it is a habit, not a property of one phone), and holds the new cards
 back. The reviews' summary then offers "Learn N new cards", which starts them as
 flashcards; Back to Home drops them. With nothing due the button goes straight to the new
-cards and the gear is hidden, since it has nothing to decide. The cards are fetched once,
+cards and Study order is not shown, since it has nothing to decide. The cards are fetched once,
 when the button is pressed, and split by whether they have a due date, so the second
 session costs no request. The cost: a learner who wants to quiz new cards has to go
 through Study Setup.
@@ -1200,10 +1200,10 @@ cost: Back to Home after the new cards skips the reviews, the ones that cannot w
 
 **Which cards: a kind of card or a style can be left out.** KnowledgeApp labels each card
 with what it asks (Definition, Use case, Proof...) and how it is written (Intuitive or
-Formal), in `cards.labels` (`POST /api/integrations/knowledge/labels`). The gear menu has a
-third group, *Which cards*, of two lines that say what is set ("Kinds of card: skip Proof,
+Formal), in `cards.labels` (`POST /api/integrations/knowledge/labels`). The settings under the
+button have a third group, *Which cards*, of two lines that say what is set ("Kinds of card: skip Proof,
 Formula ›", "Written as: Intuitive ›"); each opens its list, with ticks and the cards each
-label holds, in the same menu, with ‹ Options to go back. The user picked this from three
+label holds, in place of the settings, with ‹ Options to go back. The user picked this from three
 previews (a long tick list in the menu, four groups of kinds, the two lines), so the menu
 does not grow with the number of kinds and a kind KnowledgeApp adds later shows up by
 itself: the names come from `POST /api/cards/label-counts`, never from a list here. It is
@@ -1233,24 +1233,21 @@ label beside the term, or moved to the end of the lesson). It was "Not studying"
 2026-12-08, which beside "not studied" in KnowledgeApp's Progress bar read as the same
 thing; both apps now say "filtered out". `label-counts` still returns how
 many due and new cards wait, for "5 hidden" on the Kinds of card line and, when they are all
-that is left, the done state's "Show all kinds of card". Ticking keeps the menu open; once it
-closes, Home fetches the counts again after the choice is saved, since the server reads it there.
+that is left, the done state's "Show all kinds of card". Ticking keeps the list open; once it is
+left (‹ Options, Escape or a click outside), Home fetches the counts again after the choice is saved, since the server reads it there.
 
-**The button says the time; the settings stay folded behind its gear.** The button reads
+**The button says the time; its settings are always shown under it.** The button reads
 "Study now" with the time on the right, a bar split by how many reviews and new cards the
 run has (only when it has both), and "77 to review · 61 new" under it; the bar and the dots
 tell the halves apart by lightness, so they read on every palette's fill. Everything else
-sits in the settings the gear unfolds under the button, inside the tile: Review with and
-Study order as two-way switches, the Which cards lines, and the class chip (a row, "Learn
-priority  Deep Learning ›"), which used to sit on its own row above the button. A pick leaves them open; the gear,
-or a click outside, folds them, and every render starts folded. The user found the old
-button too busy -- four lines of dot-joined counts, "624 hidden" and every setting, plus
-the chip above -- and picked this from previews (one line; setting pills; time first with
-four ways to reach the settings), asking for the settings to appear only on the gear. The
-gear shares the button's grid cell rather than sitting inside it: a button in a button is
-invalid, and a tap on it would also start the session. With nothing to study the chip
-stays above the done state, which has no gear. The cost: how the session is set is hidden
-until the gear is opened.
+sits in rows under the button, inside the tile: Review with and Study order as a label
+with a two-way pill on the right, the Which cards lines, and the class chip ("Learn
+priority  Deep Learning ›"). The user found the old button too busy -- four lines of
+dot-joined counts, "624 hidden" and every setting, plus the chip above -- and picked the
+time-first button from previews. The settings first went behind a gear (2026-12-08); with
+it open the tile looked cluttered, and the hero was redone as two columns (below), with the
+settings shown as plain rows and no gear. With nothing to study the chip stays above the
+done state. The cost: the Today column is taller.
 
 When nothing is due, the button gives way to "All done for today" with "Learn N more new
 cards" beside it. Its label shares the `flex: 1` of the button's label, whose zero basis
@@ -2274,14 +2271,14 @@ Most study happens on an iPhone, and several decisions are about it:
   only while there is somewhere in-app to go back to (`syncBackTrap`).
 - **A thumb gets 44×44 without the toolbar growing.** On a touchscreen (`pointer: coarse`)
   icon buttons are 44px boxes, which does not show since they have no border. Bordered
-  chips would show it, so the Study now class picker and gear, Archived and the class
+  chips would show it, so the Study now class picker, Archived and the class
   screen's filter pills keep their size and an invisible `::after` takes the tap out to
   44×44. A select takes no pseudo-element, so the sort selects grow to 44px, and so does
   the grid/list pair: its two 36px buttons touch and their tap areas would overlap.
   The `::after` is sized from its positioned ancestor, so each chip must be positioned
-  itself: when the Study now gear became a static grid item, its tap area grew to the whole
-  button box and took every tap on the settings open beneath it (2026-12-08), and the test
-  now taps a settings row too. For the same reason nothing else may use those chips' `::after`.
+  itself: when Study now's gear (since removed) became a static grid item, its tap area grew
+  to the whole button box and took every tap on the settings beneath it (2026-12-08), and the
+  test still taps a settings row. For the same reason nothing else may use those chips' `::after`.
   Chromium's emulated touch does not match `pointer: coarse`, so
   `tests/touch-targets.test.js` sets the pointer type at launch.
 - **A due lesson row says it once.** Its "N due" badge stands alone; the line under it
@@ -2311,6 +2308,17 @@ Most study happens on an iPhone, and several decisions are about it:
   and both are rare once classes arrive from KnowledgeApp. Select, a mode rather than a
   place, left the sidebar for the Your Classes toolbar beside Archived, where it also
   shows on a phone (the header had hidden it there).
+- **The hero is two columns: what to do, and how it's going.** From 760px Today (goal ring,
+  Study now and its settings) is the left column and the streak, the study-time window and
+  the library bar stack on the right; from 480px Today is on top and the others share the
+  row below; a phone stacks them in order. The library bar is in the tiles' grid so it can
+  join the right column. Today's three meters (time studied, new cards, reviews) went: the
+  button already says the new and review counts, and time studied today moved under the
+  window's sparkline ("Today 24 min"). The user called the earlier layout ugly -- Today as a
+  band across the top, with the gear's settings open, left a tall empty half beside the
+  meters -- and picked the two columns from previews (2026-12-08). The cost: the Dashboard,
+  which shows Due now instead of the window, no longer says time studied today.
+  `tests/hero-wide-layout.test.js` measures it in a browser.
 - **The hero card ends with progress, not inventory.** Under the Streak, Today and Study
   time tiles, Home and the Dashboard show one mastery bar over every card in unarchived
   classes, with "N of T cards mastered" and "M in progress" (Known and Learning). It

@@ -1,3 +1,9 @@
+## 2026-12-08 — The Home hero is two columns; Study now's settings are always shown
+
+The user called the Today tile with the gear menu open ugly. Today was a band across the top: goal and button on the left, three meters on the right, and the settings the gear unfolded made the left half tall and the right half empty. Layouts were previewed, and the user chose two columns: Today (goal, Study now and its settings as rows, with no gear) on the left, and the streak, the study-time window and the library bar on the right. The three meters went, since the button already gives the new and review counts; time studied today moved under the sparkline.
+
+This reverses the earlier entry today that kept the settings folded behind the gear. The cost: the Today column is taller, and the Dashboard, whose third tile is Due now, no longer shows time studied today.
+
 ## 2026-12-08 — "Not studying" is now "Filtered out"
 
 Beside "not studied", "not studying" read as the same thing, though one card is waiting for you and the other is never shown. The user picked "filtered out" in KnowledgeApp, and FlashcardApp follows so both apps use one name: "Filtered out · Proof" on the card and "12 cards · 3 filtered out" in the lesson header; in Vietnamese "Bị lọc ra". Only the words changed.
