@@ -49,6 +49,7 @@ var ICON_ARROW_LEFT   = svgIcon('<line x1="19" y1="12" x2="5" y2="12"/><polyline
 var ICON_ARROW_RIGHT  = svgIcon('<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>');
 var ICON_ARROW_RIGHT_LG = svgIcon('<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>', 18);
 var ICON_CHECK_LG = svgIcon('<polyline points="20 6 9 17 4 12"/>', 18);
+var ICON_TO_TOP = svgIcon('<path d="M5 4h14"/><path d="M12 20V9"/><path d="M7 13l5-5 5 5"/>', 18);
 var ICON_GRIP = svgIcon('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>', 18);
 var ICON_LIGHTBULB    = svgIcon('<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2Z"/>');
 
@@ -1063,6 +1064,7 @@ Object.assign(TRANSLATIONS.en, {
   "studyNow.classesDone": "Done",
   "studyNow.orderHint": "Drag to set the order: new cards come from the top class first. Each move is saved.",
   "studyNow.move": "Move {name}",
+  "studyNow.toTop": "Move {name} to the top",
   "studyNow.completed": "Completed",
   "studyNow.newLeft": "{n} new left",
   "studyNow.etaDone": "done {date}",
@@ -2418,6 +2420,7 @@ Object.assign(TRANSLATIONS.vi, {
   "studyNow.classesDone": "Xong",
   "studyNow.orderHint": "Kéo để xếp thứ tự: thẻ mới lấy từ lớp trên cùng trước. Mỗi lần kéo đều được lưu.",
   "studyNow.move": "Di chuyển {name}",
+  "studyNow.toTop": "Đưa {name} lên đầu",
   "studyNow.completed": "Đã học xong",
   "studyNow.newLeft": "Còn {n} thẻ mới",
   "studyNow.etaDone": "xong {date}",
@@ -14612,7 +14615,9 @@ function studyOrderListHtml(classes, etas) {
       (done ? '<span class="sn-handle" aria-hidden="true"></span>' :
         '<button type="button" class="sn-handle" data-sn-handle aria-label="' + escHtml(t("studyNow.move", { name: c.name })) + '">' + ICON_GRIP + '</button>') +
       '<span class="sn-name">' + escHtml(c.name) + '</span>' +
-      '<small>' + studyOrderEtaText(c, etas && etas[c.id], memoryDate) + '</small></li>';
+      '<small>' + studyOrderEtaText(c, etas && etas[c.id], memoryDate) + '</small>' +
+      (done ? '' : '<button type="button" class="sn-top" data-sn-top aria-label="' + escHtml(t("studyNow.toTop", { name: c.name })) + '" title="' + escHtml(t("studyNow.toTop", { name: c.name })) + '">' + ICON_TO_TOP + '</button>') +
+      '</li>';
   };
   return classes.filter(function(c) { return c.available; }).map(row).join("") +
     classes.filter(function(c) { return !c.available; }).map(row).join("");
@@ -14713,6 +14718,15 @@ function studyOrderMerged(byClass, active) {
 
 document.addEventListener("click", function(e) {
   if (e.target.closest("[data-study-now-classes]")) openStudyOrder();
+  // A class far down a long list would take a long drag to reach the top.
+  var top = e.target.closest("[data-sn-top]");
+  if (top) {
+    var li = top.closest("li"), list = li.parentNode;
+    list.insertBefore(li, list.firstElementChild);
+    saveStudyOrder(list);
+    li.querySelector("[data-sn-handle]").focus({ preventScroll: true });
+    li.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
 });
 
 // Every move is saved as it lands, so closing the screen any way keeps the order. Saves

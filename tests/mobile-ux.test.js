@@ -718,6 +718,35 @@ test("a long class name on Study now's chip is cut short, not widening the page"
   });
 });
 
+test("the order sheet's top button moves a class to the top and saves it", async function() {
+  await withApp(async function(page) {
+    await page.evaluate(function() {
+      const today = { count: 0, activity: { studyMs: 0, newCards: 0, reviews: 0 }, medianMs: {} };
+      const est = { estimatedNewCards: 10, availableNewCards: 30, byClass: [
+        { id: "k0", name: "Finished Book", available: 0 }, { id: "k1", name: "Deep Learning", available: 25 },
+        { id: "k2", name: "Statistics", available: 5 }, { id: "k3", name: "Guide", available: 2 }] };
+      state.studyNowDue = 0;
+      state.studyNowDueLessons = [];
+      state._dashHeroData = { summary: { cards: 40 }, newCardEstimate: est, today: today };
+      window.__orders = [];
+      store.setClassOrder = (ids) => { window.__orders.push(ids); return Promise.resolve({ ok: true }); };
+      showScreen("home");
+      openStudyOrder();
+    });
+    const rows = () => page.evaluate(() => [...document.querySelectorAll("#study-order-list li")].map((li) => li.dataset.classId));
+    const shown = () => page.evaluate(() => [...document.querySelectorAll("#study-order-list li")].map((li) => {
+      const b = li.querySelector("[data-sn-top]");
+      return b ? getComputedStyle(b).visibility : "none";
+    }));
+    assert.deepEqual(await shown(), ["hidden", "visible", "visible", "none"], "not on the first class, nor on a Completed one");
+    await page.click('#study-order-list li[data-class-id="k3"] [data-sn-top]');
+    assert.deepEqual(await rows(), ["k3", "k1", "k2", "k0"]);
+    assert.deepEqual(await page.evaluate(() => window.__orders), [["k0", "k3", "k1", "k2"]], "saved, Completed keeping its place");
+    assert.equal(await page.evaluate(() => document.activeElement.closest("li").dataset.classId), "k3", "focus stays on the moved class");
+    assert.equal(await page.getAttribute('#study-order-list li[data-class-id="k3"] [data-sn-top]', "aria-label"), "Move Guide to the top");
+  }, { isMobile: false, hasTouch: false });
+});
+
 test("the order sheet saves every move as it lands, keeps a Completed class's place, and reopens in the saved order", async function() {
   await withApp(async function(page) {
     await page.evaluate(function() {
@@ -823,7 +852,7 @@ test("the order sheet shows when each class should be done and mastered, and a m
       const head = document.querySelector("#modal-study-order .study-order-head");
       return { head: getComputedStyle(head).display, mast: new Set(right(".sn-mast")).size, n: new Set(right(".sn-n")).size,
         cell: document.querySelector('#study-order-list li[data-class-id="k1"] .sn-done').innerText,
-        heads: [...head.children].slice(2).map((x) => Math.round(x.getBoundingClientRect().right)),
+        heads: [...head.children].slice(2, 5).map((x) => Math.round(x.getBoundingClientRect().right)),
         cells: [right(".sn-n")[0], right(".sn-done")[0], right(".sn-mast")[0]] };
     });
     assert.equal(table.head, "grid");

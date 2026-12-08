@@ -3563,6 +3563,12 @@ code {
 .sn-handle { width: 36px; height: 44px; flex: none; display: grid; place-items: center; border: 0; background: none; color: var(--text2); cursor: grab; touch-action: none; border-radius: 8px; }
 .sn-handle:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
 .study-now-pick.is-dragging .sn-handle { cursor: grabbing; }
+/* Move to the top: on every class still being learnt, kept but invisible on the first so the
+   column stays lined up. */
+.sn-top { width: 32px; height: 44px; flex: none; display: grid; place-items: center; border: 0; background: none; color: var(--text2); cursor: pointer; border-radius: 8px; }
+.sn-top:hover { color: var(--primary); background: var(--surface2); }
+.sn-top:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+.study-now-pick:first-child .sn-top { visibility: hidden; }
 .study-now-box { position: relative; }
 .study-now-box.has-gear .study-now { padding-right: 56px; }
 /* The time is the headline number; the bar and the dots tell reviews from new cards by
@@ -3768,7 +3774,7 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .study-order-head { display: none; }
 @media (min-width: 768px) {
   .modal-week-recap.modal-study-order { max-width: 760px; }
-  .study-now-pick, .study-order-head { display: grid; grid-template-columns: 36px minmax(0, 1fr) 5rem 6.5rem 7rem; column-gap: 16px; align-items: center; }
+  .study-now-pick, .study-order-head { display: grid; grid-template-columns: 36px minmax(0, 1fr) 5rem 6.5rem 7rem 36px; column-gap: 16px; align-items: center; }
   .modal-study-order .modal-body:has(.sn-eta) .study-order-head { display: grid; }
   .study-order-head { padding: 0 8px 0 0; font-size: 0.75rem; font-weight: 600; color: var(--text3); text-align: right; }
   .study-now-pick small { display: contents; }
@@ -3776,6 +3782,7 @@ button.leech-pill:hover { filter: brightness(0.96); }
   .study-now-pick .sn-n, .study-now-pick .sn-eta { grid-column: 3; text-align: right; white-space: nowrap; font-size: 0.75rem; }
   .study-now-pick .sn-done { grid-column: 4; }
   .study-now-pick .sn-mast { grid-column: 5; }
+  .study-now-pick .sn-top { grid-column: 6; }
 }
 .sheet-grab { display: none; }
 .recap-title { font-size: 1.15rem; font-weight: 700; text-wrap: balance; }
