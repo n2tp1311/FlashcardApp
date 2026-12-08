@@ -31,7 +31,7 @@ function load(goal) {
     "function resumeSessionHtml() { return ''; }" +
     "var STUDY_NOW_MODES = ['flashcard', 'quiz'];" +
     ["dailyGoalRing", "libraryProgressHtml", "weekdayLabel", "heroWeekHtml", "streakTimeHeroCard", "heroStreakTile", "heroTodayTile",
-     "heroStudyTimeTile", "studySparkline", "heroAboveAvgHtml", "studyNowMode", "studyNowModeHtml", "studyNowFirst", "studyNowFirstHtml", "studyNowMenuHtml", "hasCardLabels", "studyNowFilter", "studyNowFilterRowsHtml", "studyNowPlan", "studyNowHtml", "studyNowOrderChipHtml", "dueTotal"].map(extract).join(""), ctx);
+     "heroStudyTimeTile", "studySparkline", "heroAboveAvgHtml", "studyNowMode", "studyNowFirst", "hasCardLabels", "studyNowFilter", "studyNowKindsText", "studyNowSettingsLinkHtml", "studyNowPlan", "studyNowHtml", "dueTotal"].map(extract).join(""), ctx);
   return ctx;
 }
 

@@ -283,6 +283,25 @@
 </div>
 
 <!-- ===== SCREEN: My plan ===== -->
+<div id="screen-study-settings" class="screen">
+  <header class="app-header">
+    <button class="btn btn-ghost back-btn" id="btn-study-settings-back" data-i18n="common.back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
+    <h2 class="screen-title" data-i18n="studyNow.settingsTitle">Study now settings</h2>
+  </header>
+  <div class="study-settings-page">
+    <div id="study-settings-body"></div>
+    <section id="study-settings-order" class="study-settings-order" aria-labelledby="study-order-title">
+      <h5 class="pref-sec" id="study-order-title" data-i18n="studyNow.orderTitle">Learn priority</h5>
+      <div class="study-settings-list">
+        <p class="pref-hint" data-i18n="studyNow.orderHint">Drag to set the order: new cards come from the top class first. Each move is saved.</p>
+        <div class="study-order-head" aria-hidden="true"><span></span><span></span><span data-i18n="studyNow.colNew">New left</span><span data-i18n="studyNow.colDone">Done</span><span data-i18n="studyNow.colMastered">Mastered</span><span></span></div>
+        <ol class="study-now-order" id="study-order-list"></ol>
+        <span class="study-order-saved" id="study-order-saved" aria-live="polite"></span>
+      </div>
+    </section>
+  </div>
+</div>
+
 <div id="screen-plan" class="screen">
   <header class="app-header">
     <button class="btn btn-ghost back-btn" id="btn-plan-back" data-i18n="common.back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
@@ -1424,22 +1443,6 @@
     <div class="modal-body" id="week-recap-body"></div>
     <div class="modal-footer">
       <button type="button" class="btn btn-primary" data-modal="week-recap" data-i18n="recap.start">Start the new week</button>
-    </div>
-  </div>
-
-  <div id="modal-study-order" class="modal modal-week-recap modal-study-order hidden" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="study-order-title">
-    <span class="sheet-grab" aria-hidden="true"></span>
-    <div class="modal-header">
-      <h3 id="study-order-title" data-i18n="studyNow.orderTitle">Learn priority</h3>
-    </div>
-    <div class="modal-body">
-      <p class="study-now-hint" data-i18n="studyNow.orderHint">Drag to set the order: new cards come from the top class first. Each move is saved.</p>
-      <div class="study-order-head" aria-hidden="true"><span></span><span></span><span data-i18n="studyNow.colNew">New left</span><span data-i18n="studyNow.colDone">Done</span><span data-i18n="studyNow.colMastered">Mastered</span><span></span></div>
-      <ol class="study-now-order" id="study-order-list"></ol>
-    </div>
-    <div class="modal-footer">
-      <span class="study-order-saved" id="study-order-saved" aria-live="polite"></span>
-      <button type="button" class="btn btn-primary" data-modal="study-order" data-i18n="studyNow.classesDone">Done</button>
     </div>
   </div>
 

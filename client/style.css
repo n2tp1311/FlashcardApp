@@ -1241,7 +1241,7 @@ body[data-nav="page"] #sidebar-select-link { display: none; }
    a solid fill here outranked the screen's actual action. Hover is a neutral wash, since
    making it look selected told the pointer it had already chosen. */
 .pill:hover { background: var(--surface2); }
-.pill.active {
+.pill[aria-checked="true"], .pill.active {
   background: var(--primary-light);
   color: var(--primary);
   border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
@@ -3521,30 +3521,13 @@ code {
   padding: 6px 12px; font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
 .study-now-more:hover { border-color: var(--primary); }
-/* Sized by its column, never by the chip: a long class name otherwise widened the whole page. */
-.study-now-classes { position: relative; contain: inline-size; }
-.study-now-classes-btn {
-  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 36px;
-  border: 2px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--text);
-  padding: 4px 12px; font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer;
-}
-/* "Learn priority" and the class new cards come from next; only the name is cut short. */
-.study-now-classes-btn .sn-chip-lbl { flex: none; }
-.study-now-classes-btn .sn-chip-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--text2); }
-.study-now-classes-btn .sn-chip-val::before { content: "· "; }
-/* In the gear's settings it is a row like Kinds of card: the name on the right, then ›. */
-.study-now-menu .study-now-classes-btn .sn-chip-val { flex: 1; text-align: right; color: var(--text3); }
-.study-now-menu .study-now-classes-btn .sn-chip-val::before { content: none; }
-.study-now-menu .study-now-classes-btn .sn-chip-arrow { display: none; }
-/* Not ::after: on touch screens that is the chip's invisible tap area. */
-.study-now-menu .study-now-classes-btn .sn-chip-val::after { content: " ›"; }
-.study-now-classes-btn:hover { border-color: var(--primary); }
-.study-now-classes-btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-/* The order sheet: a bottom sheet on a phone (from .modal-week-recap), a dialog on a wide screen. */
-.modal-study-order { max-height: 85vh; }
-.modal-study-order .modal-body { gap: 8px; padding-top: 8px; overflow-y: auto; min-height: 0; }
-.modal-study-order .modal-footer { align-items: center; justify-content: space-between; }
-.modal-study-order .modal-footer .btn { flex: none; }
+/* Study now settings: one column, as wide as a Preferences page. */
+.study-settings-page { max-width: 720px; margin: 0 auto; padding: 8px 16px 40px; }
+/* The class list goes without a card's border and padding: on a phone the names need the width. */
+.study-settings-list { display: grid; gap: 8px; }
+/* Stacked, the label's 140px basis would be its height. */
+.study-settings-page .pref-row-wrap .pref-label { flex: none; }
+@media (max-width: 480px) { .study-settings-page { padding-left: 8px; padding-right: 8px; } }
 .study-order-saved { font-size: 0.8125rem; font-weight: 600; color: var(--success); }
 .study-now-hint { margin: 0; font-size: 0.8125rem; color: var(--text2); }
 .study-now-order { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -3576,27 +3559,11 @@ code {
 .study-now-split .sn-n, .study-now-sub .sn-n::before { background: rgba(255, 255, 255, 0.45); }
 .study-now-sub { display: flex; flex-wrap: wrap; column-gap: 12px; }
 .study-now-sub span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
-/* The settings: a tick list (Kinds of card, Written as) opens in a box in their place. */
-.study-now-menu { margin-top: 8px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.study-now-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.study-now-seg .study-now-menu-h { grid-column: 1 / -1; }
-.study-now-menu .study-now-seg button { justify-content: center; text-align: center; background: var(--surface2); }
-.study-now-menu .study-now-seg button[role="radio"]::before { content: none; }
-.study-now-menu .study-now-menu-link > span:first-child { flex: none; }
-.study-now-menu .study-now-menu-link > .study-now-menu-val { flex: 1; min-width: 0; text-align: right; }
-.study-now-menu .study-now-seg button[aria-checked="true"] { background: var(--primary-fill); color: #fff; font-weight: 600; }
-.study-now-menu .study-now-classes { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
-.study-now-menu-grp + .study-now-menu-grp { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
-.study-now-menu-h { padding: 6px 10px 2px; font-size: 0.75rem; font-weight: 700; color: var(--text2); }
-/* "Which cards": a row that says what is set and opens its list in the same menu. */
-.study-now-menu-link > span:first-child, .study-now-menu [data-sn-kind] > span:first-child, .study-now-menu [data-sn-style] > span:first-child { flex: 1; min-width: 0; }
-.study-now-menu-val, .study-now-menu-n { color: var(--text3); font-variant-numeric: tabular-nums; }
-.study-now-menu .study-now-menu-back { color: var(--primary); font-size: 0.85rem; }
-.study-now-menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 0.9375rem; text-align: left; cursor: pointer; }
-.study-now-menu button:hover { background: var(--surface2); }
-.study-now-menu button::before { content: ""; width: 14px; flex: none; text-align: center; font-weight: 800; color: var(--primary); }
-.study-now-menu button[aria-checked="true"]::before { content: "✓"; }
-.study-now-menu button:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+/* Under the button: what is set, in a line, and the way to the settings screen. */
+.study-now-set { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; margin-top: 4px; font-size: 0.8125rem; color: var(--text2); }
+.study-now-set-link { min-height: 40px; padding: 4px 0; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; }
+.study-now-set-link:hover { text-decoration: underline; }
+.study-now-set-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
 .study-now-drop { justify-self: center; align-self: center; border: 0; background: none; color: var(--primary); font: inherit; font-size: 0.8125rem; font-weight: 700; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
 .study-now-drop:hover { background: var(--surface2); }
 @media (prefers-reduced-motion: reduce) { .study-now:active { transform: none; } }
@@ -3761,9 +3728,8 @@ button.leech-pill:hover { filter: brightness(0.96); }
    each, so they line up from row to row. The words go to the heading; a phone keeps them inline. */
 .study-order-head { display: none; }
 @media (min-width: 768px) {
-  .modal-week-recap.modal-study-order { max-width: 760px; }
   .study-now-pick, .study-order-head { display: grid; grid-template-columns: 36px minmax(0, 1fr) 5rem 6.5rem 7rem 36px; column-gap: 16px; align-items: center; }
-  .modal-study-order .modal-body:has(.sn-eta) .study-order-head { display: grid; }
+  .study-settings-order:has(.sn-eta) .study-order-head { display: grid; }
   .study-order-head { padding: 0 8px 0 0; font-size: 0.75rem; font-weight: 600; color: var(--text3); text-align: right; }
   .study-now-pick small { display: contents; }
   .study-now-pick .sn-lbl { display: none; }
@@ -5474,8 +5440,8 @@ button.leech-pill:hover { filter: brightness(0.96); }
      ::after takes the tap out to 44x44 instead. A select draws its own box and takes no
      pseudo-element, so it grows; so does the grid/list pair, whose 36px buttons touch, and
      two 44px tap areas on them would overlap. */
-  .study-now-classes-btn, #btn-toggle-archived, #btn-select-classes, .slicer-bar .pill, .dash-ldue { position: relative; }
-  .study-now-classes-btn::after, #btn-toggle-archived::after, #btn-select-classes::after, .slicer-bar .pill::after, .dash-ldue::after {
+  #btn-toggle-archived, #btn-select-classes, .slicer-bar .pill, .dash-ldue { position: relative; }
+  #btn-toggle-archived::after, #btn-select-classes::after, .slicer-bar .pill::after, .dash-ldue::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
   .sort-select { min-height: 44px; }
@@ -6390,40 +6356,3 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .admin-act-restore { background: var(--success-light); color: var(--success); }
 .admin-when { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-/* Study now's settings at rest: a row each under the button, with no box, no headings and no
-   check slot, so every label starts on one line. A two-way choice is a small switch on the
-   right instead of two half-width slabs in the button's own fill. */
-.study-now-menu:not([data-view]) { margin-top: 4px; padding: 0; border: 0; background: none; }
-.study-now-menu:not([data-view]) :is(.study-now-menu-grp + .study-now-menu-grp, .study-now-classes) { margin: 0; padding: 0; border: 0; }
-.study-now-menu:not([data-view]) .study-now-menu-h { display: none; }
-.study-now-menu:not([data-view]) button::before { content: none; }
-.study-now-menu:not([data-view]) button { min-height: 38px; padding: 6px 10px; }
-.study-now-menu:not([data-view]) .study-now-seg { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0; align-items: center; padding: 3px 0; }
-.study-now-menu:not([data-view]) .study-now-seg .study-now-menu-h { display: block; grid-column: auto; padding: 0 10px; font-size: 0.9375rem; font-weight: 400; color: var(--text); }
-.study-now-menu:not([data-view]) .study-now-seg button { width: auto; min-height: 32px; padding: 4px 12px; border-radius: 0; background: var(--surface2); color: var(--text2); font-size: 0.8125rem; }
-.study-now-menu:not([data-view]) .study-now-seg button:nth-child(2) { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
-.study-now-menu:not([data-view]) .study-now-seg button:last-child { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
-.study-now-menu:not([data-view]) .study-now-seg button[aria-checked="true"] { background: var(--text); color: var(--surface); font-weight: 600; }
-
-/* In the hero's band (480px and up) the settings are a row of chips under the button: the
-   label small on top, the value under it, and a two-way choice as a small switch inside its
-   chip, so it still changes in one tap. Rows of label and value 1,200px apart were a long
-   eye jump; the user picked chips from three previews (2026-12-09). A phone keeps the rows. */
-@container (min-width: 480px) {
-  .is-today .study-now-menu:not([data-view]) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .is-today .study-now-menu:not([data-view]) :is(.study-now-menu-grp:not(.study-now-seg), .study-now-classes) { display: contents; }
-  .is-today .study-now-menu:not([data-view]) :is(.study-now-seg, .study-now-menu-link, .study-now-classes-btn) {
-    display: grid; align-content: start; gap: 3px; width: auto; max-width: 100%; min-height: 0; margin: 0; padding: 6px 12px;
-    border: 1.5px solid var(--border); border-radius: 12px; background: var(--surface); text-align: left; font-size: 0.8125rem;
-  }
-  .is-today .study-now-menu:not([data-view]) :is(.study-now-menu-link, .study-now-classes-btn):hover { border-color: var(--primary); background: var(--surface); }
-  .is-today .study-now-menu:not([data-view]) :is(.study-now-seg .study-now-menu-h, .study-now-menu-link > span:first-child, .sn-chip-lbl) {
-    padding: 0; font-size: 0.6875rem; font-weight: 400; color: var(--text2);
-  }
-  .is-today .study-now-menu:not([data-view]) :is(.study-now-menu-val, .sn-chip-val) {
-    text-align: left; color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .is-today .study-now-menu:not([data-view]) .study-now-seg { grid-template-columns: auto auto; justify-content: start; }
-  .is-today .study-now-menu:not([data-view]) .study-now-seg .study-now-menu-h { grid-column: 1 / -1; }
-  .is-today .study-now-menu:not([data-view]) .study-now-seg button { min-height: 24px; padding: 2px 10px; font-size: 0.8125rem; }
-}

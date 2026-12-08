@@ -85,36 +85,23 @@ test("Today's tile is the goal and Study now as the band's two groups, and the p
   assert.match(fn("homeHeroSkeleton"), /tile \+ '<section class="dash-tile is-today">' \+ bars \+ '<\/section>' \+ tile \+ tile \+/);
 });
 
-// The settings as the builders write them: a two-way switch, the Which cards group of two rows,
-// and the Learn priority chip.
-const menu = '<div class="study-now-menu">' +
-  '<div class="study-now-menu-grp study-now-seg" role="radiogroup"><div class="study-now-menu-h">Review with</div>' +
-  '<button type="button" role="radio" aria-checked="false">Flashcards</button><button type="button" role="radio" aria-checked="true">Quiz</button></div>' +
-  '<div class="study-now-menu-grp" role="group"><div class="study-now-menu-h">Which cards</div>' +
-  '<button type="button" class="study-now-menu-link"><span>Kinds of card</span><span class="study-now-menu-val">skip 3 kinds ›</span></button>' +
-  '<button type="button" class="study-now-menu-link"><span>Written as</span><span class="study-now-menu-val">Intuitive ›</span></button></div>' +
-  '<div class="study-now-classes"><button type="button" class="study-now-classes-btn"><span class="sn-chip-lbl">Learn priority</span><span class="sn-chip-val">English Vocabulary</span></button></div></div>';
-const todayWithMenu = '<section class="dash-tile is-today"><h3 class="dash-tile-h">Today</h3><div class="dash-today-main">' +
-  '<div class="dash-goal">goal</div><div class="dash-today-act"><div class="study-now-box">' + menu + '</div></div></div></section>';
+// Under the button the settings are one line, as studyNowSettingsLinkHtml writes it: what is
+// set, then the way to the settings screen.
+const todayWithSet = '<section class="dash-tile is-today"><h3 class="dash-tile-h">Today</h3><div class="dash-today-main">' +
+  '<div class="dash-goal">goal</div><div class="dash-today-act"><div class="study-now-box"><button class="study-now">Study now</button>' +
+  '<div class="study-now-set"><span>Quiz · Review first · skip 3 kinds · Intuitive</span><button type="button" class="study-now-set-link" data-sn-settings>Study settings ›</button></div>' +
+  '</div></div></div></section>';
 
-async function chips(width) {
-  const p = await browser.newPage({ viewport: { width, height: 900 } });
-  await p.setContent("<!doctype html><body style='margin:0;padding:16px'>" + card(tile("", 120) + todayWithMenu + tile("", 120)) + "</body>");
+test("under the button the settings are one quiet line and a link, with no chips or rows in the hero", async () => {
+  const p = await browser.newPage({ viewport: { width: 1240, height: 900 } });
+  await p.setContent("<!doctype html><body style='margin:0;padding:16px'>" + card(tile("", 120) + todayWithSet + tile("", 120)) + "</body>");
   await p.addStyleTag({ path: path.join(root, "client", "style.css") });
-  const r = await p.evaluate(() => [".study-now-seg", ".study-now-menu-link", ".study-now-menu-link:last-child", ".study-now-classes-btn"].map((s) => {
-    const el = document.querySelector(s), b = el.getBoundingClientRect(), label = el.firstElementChild.getBoundingClientRect();
-    return { y: Math.round(b.top), w: Math.round(b.width), labelOnTop: Math.round(label.bottom) <= Math.round(el.lastElementChild.getBoundingClientRect().top) + 1 };
-  }));
+  const r = await p.evaluate(() => {
+    const line = document.querySelector(".study-now-set span").getBoundingClientRect(), link = document.querySelector(".study-now-set-link").getBoundingClientRect();
+    return { same: Math.abs((line.top + line.bottom) / 2 - (link.top + link.bottom) / 2) < 2, lineH: line.height, linkH: link.height };
+  });
   await p.close();
-  return r;
-}
-
-test("in the band the settings are a row of chips, label over value; a phone keeps the rows", async () => {
-  const wide = await chips(1240);
-  assert.equal(new Set(wide.map((c) => c.y)).size, 1, "one row: " + JSON.stringify(wide));
-  assert.ok(wide.every((c) => c.w < 400), "each chip is as wide as its words");
-  assert.ok(wide.slice(1).every((c) => c.labelOnTop), "the label sits above the value");
-  const phone = await chips(390);
-  assert.ok(phone[1].y > phone[0].y && phone[2].y > phone[1].y, "rows on a phone");
-  assert.ok(phone[1].w > 300, "a phone row spans the tile");
+  assert.ok(r.same, "the link sits on the line it follows: " + JSON.stringify(r));
+  assert.ok(r.lineH < 24, "one line: " + r.lineH);
+  assert.doesNotMatch(fn("studyNowHtml"), /study-now-menu|data-study-now-mode/, "the choices live on the settings screen");
 });

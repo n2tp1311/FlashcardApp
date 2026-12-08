@@ -1024,15 +1024,20 @@ Object.assign(TRANSLATIONS.en, {
   "studyNow.learnNew": "Learn {n} new cards",
   "studyNow.reviewNext": "Review {n} cards",
   "studyNow.orderLabel": "Study order",
-  "studyNow.options": "Study now options",
   "studyNow.whichCards": "Which cards",
   "studyNow.kinds": "Kinds of card",
   "studyNow.style": "Written as",
+  "studyNow.settings": "Study settings",
+  "studyNow.settingsTitle": "Study now settings",
+  "studyNow.secHow": "How you study",
+  "studyNow.modeHint": "For reviews. New cards are always learnt as flashcards.",
+  "studyNow.firstHint": "Which half of the session comes first: due reviews or new cards.",
+  "studyNow.styleHint": "Which wording of each card you study.",
+  "studyNow.kindsHint": "Untick a kind to leave its cards out of Study now.",
   "studyNow.allKinds": "All",
   "studyNow.bothStyles": "Both",
   "studyNow.skipKinds": "skip {names}",
   "studyNow.skipCount": "skip {n} kinds",
-  "studyNow.back": "Options",
   "studyNow.hidden": "{n} hidden",
   "studyNow.clearFilter": "Show all kinds of card",
   "studyNow.reviewFirst": "Review first",
@@ -2385,15 +2390,20 @@ Object.assign(TRANSLATIONS.vi, {
   "studyNow.learnNew": "Học {n} thẻ mới",
   "studyNow.reviewNext": "Ôn {n} thẻ",
   "studyNow.orderLabel": "Thứ tự học",
-  "studyNow.options": "Tuỳ chọn Học ngay",
   "studyNow.whichCards": "Thẻ nào",
   "studyNow.kinds": "Loại thẻ",
   "studyNow.style": "Văn phong",
+  "studyNow.settings": "Cài đặt học",
+  "studyNow.settingsTitle": "Cài đặt Học ngay",
+  "studyNow.secHow": "Cách học",
+  "studyNow.modeHint": "Cho thẻ ôn. Thẻ mới luôn học bằng thẻ ghi nhớ.",
+  "studyNow.firstHint": "Nửa nào của buổi học đến trước: thẻ cần ôn hay thẻ mới.",
+  "studyNow.styleHint": "Học thẻ theo cách viết nào.",
+  "studyNow.kindsHint": "Bỏ chọn một loại để Học ngay không đưa thẻ loại đó vào.",
   "studyNow.allKinds": "Tất cả",
   "studyNow.bothStyles": "Cả hai",
   "studyNow.skipKinds": "bỏ {names}",
   "studyNow.skipCount": "bỏ {n} loại",
-  "studyNow.back": "Tuỳ chọn",
   "studyNow.hidden": "{n} đang ẩn",
   "studyNow.clearFilter": "Học mọi loại thẻ",
   "studyNow.reviewFirst": "Ôn trước",
@@ -14319,7 +14329,7 @@ function heroTodayTile(today, newCardEstimate, studyTime, summary) {
     '<h3 class="dash-tile-h">' + escHtml(t("hero.today")) + '</h3>' +
     '<div class="dash-today-main">' + head +
       '<div class="dash-today-act">' +
-        (resumeSessionHtml(today) || studyNowHtml(state.studyNowDue == null ? null : studyNowPlan(today, newCardEstimate, state.studyNowDue), today, !!summary && summary.cards === 0, studyNowOrderChipHtml(newCardEstimate))) +
+        (resumeSessionHtml(today) || studyNowHtml(state.studyNowDue == null ? null : studyNowPlan(today, newCardEstimate, state.studyNowDue), today, !!summary && summary.cards === 0)) +
       '</div>' +
     '</div>' +
   '</section>';
@@ -14461,18 +14471,26 @@ var STUDY_NOW_MODES = ["flashcard", "quiz"];
 
 function studyNowMode() { return state.studyNowMode === "quiz" ? "quiz" : "flashcard"; }
 
+// One setting on the Study now settings screen: its name, a line on what it does, and its
+// choices as pills, in the Preferences screen's own rows.
+function studyNowPillsHtml(attr, role, label, hint, items) {
+  // A two-way choice sits beside its label; a long list of kinds goes under it.
+  return '<div class="pref-row' + (items.length > 3 ? ' pref-row-wrap' : '') + '"><div class="pref-label"><span class="form-label">' + escHtml(label) + '</span>' +
+      (hint ? '<p class="pref-hint">' + escHtml(hint) + '</p>' : '') + '</div>' +
+    '<div class="pill-group" role="' + (role === "checkbox" ? "group" : "radiogroup") + '" aria-label="' + escHtml(label) + '">' +
+    items.map(function(it) {
+      return '<button type="button" class="pill" role="' + role + '" ' + attr + '="' + escHtml(it[0]) + '" aria-checked="' + !!it[2] + '">' +
+        escHtml(it[1]) + (it[3] == null ? '' : ' <span class="pill-badge">' + it[3] + '</span>') + '</button>';
+    }).join("") + '</div></div>';
+}
+
 function studyNowModeHtml(mode) {
-  return '<div class="study-now-menu-grp study-now-seg" role="radiogroup" aria-label="' + escHtml(t("studyNow.modeLabel")) + '">' +
-    '<div class="study-now-menu-h" aria-hidden="true">' + escHtml(t("studyNow.modeLabel")) + '</div>' +
-    STUDY_NOW_MODES.map(function(m) {
-      return '<button type="button" role="radio" data-study-now-mode="' + m + '" aria-checked="' + (m === mode) + '">' + escHtml(t("studyNow." + m)) + '</button>';
-    }).join("") + '</div>';
+  return studyNowPillsHtml("data-study-now-mode", "radio", t("studyNow.modeLabel"), t("studyNow.modeHint"),
+    STUDY_NOW_MODES.map(function(m) { return [m, t("studyNow." + m), m === mode]; }));
 }
 
 // "Which cards": the kinds of card (Definition, Proof...) and the style (Intuitive, Formal)
-// KnowledgeApp labels its cards with. Two lines in the gear menu say what is set; each opens
-// its own list in the same menu, so the menu does not grow with the number of kinds. The
-// names come from the cards, so a kind KnowledgeApp adds later shows up by itself.
+// KnowledgeApp labels its cards with, set on the Study now settings screen.
 function studyNowFilter() { return state.studyNowFilter || { skip: [], style: null }; }
 
 // The names a card is left out of study for by the Which cards choice ("Filtered out"): its
@@ -14491,49 +14509,26 @@ function notStudyingNames(card) {
 
 function hasCardLabels() { return !!(state.cardLabels && state.cardLabels.kinds && state.cardLabels.kinds.length); }
 
-function studyNowFilterRowsHtml() {
-  var f = studyNowFilter();
-  var row = function(view, label, value) {
-    return '<button type="button" class="study-now-menu-link" data-sn-view="' + view + '">' +
-      '<span>' + escHtml(label) + '</span><span class="study-now-menu-val">' + escHtml(value) + ' ›</span></button>';
-  };
-  var kinds = f.skip.length ? (f.skip.length <= 2 ? t("studyNow.skipKinds", { names: f.skip.join(", ") }) : t("studyNow.skipCount", { n: f.skip.length })) : t("studyNow.allKinds");
-  // How many cards the choice leaves out is said here, next to the choice, not on the button.
-  var hidden = state.studyNowPlan && state.studyNowPlan.hidden;
-  if (hidden) kinds += " · " + t("studyNow.hidden", { n: hidden });
-  return '<div class="study-now-menu-grp" role="group" aria-label="' + escHtml(t("studyNow.whichCards")) + '">' +
-    '<div class="study-now-menu-h" aria-hidden="true">' + escHtml(t("studyNow.whichCards")) + '</div>' +
-    row("kinds", t("studyNow.kinds"), kinds) + row("style", t("studyNow.style"), f.style || t("studyNow.bothStyles")) + '</div>';
+function studyNowKindsText(f) {
+  return f.skip.length ? (f.skip.length <= 2 ? t("studyNow.skipKinds", { names: f.skip.join(", ") }) : t("studyNow.skipCount", { n: f.skip.length })) : t("studyNow.allKinds");
 }
 
-function studyNowFilterListHtml(view) {
+// The settings screen. Every choice is on it at once, so no list opens inside another; the
+// kinds and styles come from the cards, so a kind KnowledgeApp adds later shows up by itself.
+function studyNowSettingsHtml() {
   var f = studyNowFilter(), labels = state.cardLabels || { kinds: [], styles: [] };
-  var item = function(attr, value, label, n, on) {
-    return '<button type="button" role="' + (attr === "data-sn-kind" ? "checkbox" : "radio") + '" ' + attr + '="' + escHtml(value) + '" aria-checked="' + on + '">' +
-      '<span>' + escHtml(label) + '</span>' + (n == null ? '' : '<span class="study-now-menu-n">' + n + '</span>') + '</button>';
-  };
-  var list = view === "kinds"
-    ? labels.kinds.map(function(k) { return item("data-sn-kind", k.name, k.name, k.n, f.skip.indexOf(k.name) < 0); })
-    : [item("data-sn-style", "", t("studyNow.bothStyles"), null, !f.style)].concat(
-        labels.styles.map(function(s) { return item("data-sn-style", s.name, s.name, s.n, f.style === s.name); }));
-  return '<button type="button" class="study-now-menu-back" data-sn-back>‹ ' + escHtml(t("studyNow.back")) + '</button>' +
-    '<div class="study-now-menu-grp" role="group" aria-label="' + escHtml(t(view === "kinds" ? "studyNow.kinds" : "studyNow.style")) + '">' +
-    '<div class="study-now-menu-h" aria-hidden="true">' + escHtml(t(view === "kinds" ? "studyNow.kinds" : "studyNow.style")) + '</div>' + list.join("") + '</div>';
-}
-
-function studyNowMenuHtml(plan) {
-  var both = !!(plan.reviews && plan.newCards);
-  return (plan.reviews ? studyNowModeHtml(studyNowMode()) : '') +
-    (both ? studyNowFirstHtml(studyNowFirst()) : '') + (hasCardLabels() ? studyNowFilterRowsHtml() : '') +
-    (state.studyNowClassesHtml || '');
-}
-
-// The menu stays open while ticking; Home's counts are fetched again once it closes.
-function showStudyNowMenuView(menu, view) {
-  menu.innerHTML = view ? studyNowFilterListHtml(view) : studyNowMenuHtml(state.studyNowPlan);
-  if (view) menu.dataset.view = view; else delete menu.dataset.view;
-  var first = menu.querySelector("button");
-  if (first) first.focus();
+  var hidden = state.studyNowPlan && state.studyNowPlan.hidden;
+  var which = hasCardLabels()
+    ? '<h5 class="pref-sec">' + escHtml(t("studyNow.whichCards") + (hidden ? " · " + t("studyNow.hidden", { n: hidden }) : "")) + '</h5>' +
+      '<div class="pref-card">' +
+        studyNowPillsHtml("data-sn-style", "radio", t("studyNow.style"), t("studyNow.styleHint"),
+          [["", t("studyNow.bothStyles"), !f.style]].concat(labels.styles.map(function(x) { return [x.name, x.name, f.style === x.name, x.n]; }))) +
+        studyNowPillsHtml("data-sn-kind", "checkbox", t("studyNow.kinds"), t("studyNow.kindsHint"),
+          labels.kinds.map(function(k) { return [k.name, k.name, f.skip.indexOf(k.name) < 0, k.n]; })) +
+      '</div>'
+    : '';
+  return '<h5 class="pref-sec">' + escHtml(t("studyNow.secHow")) + '</h5>' +
+    '<div class="pref-card">' + studyNowModeHtml(studyNowMode()) + studyNowFirstHtml(studyNowFirst()) + '</div>' + which;
 }
 
 function setStudyNowFilter(filter) {
@@ -14542,17 +14537,12 @@ function setStudyNowFilter(filter) {
   state.studyNowFilterChanged = saveStudyNowPref("studyNowFilter", filter);
 }
 
-// Leaving a tick list (Back, Esc, a click outside) shows the rows again, and Home's counts
-// are fetched once the new choice is saved.
-function studyNowMenuDone() {
-  document.querySelectorAll(".study-now-menu").forEach(function(menu) {
-    if (menu.dataset.view) showStudyNowMenuView(menu, null);
-  });
-  if (state.studyNowFilterChanged) {
-    var saved = state.studyNowFilterChanged;
-    state.studyNowFilterChanged = null;
-    saved.then(function() { renderHomeCharts(); });
-  }
+// Home's counts read the saved choice, so they are fetched again once it is saved.
+function studyNowFilterApplied() {
+  var saved = state.studyNowFilterChanged;
+  state.studyNowFilterChanged = null;
+  if (saved) saved.then(function() { renderHomeCharts(); });
+  return !!saved;
 }
 
 function setStudyNowMode(mode) {
@@ -14574,12 +14564,8 @@ var STUDY_NOW_FIRSTS = ["review", "new"];
 function studyNowFirst() { return state.studyNowFirst === "new" ? "new" : "review"; }
 
 function studyNowFirstHtml(first) {
-  return '<div class="study-now-menu-grp study-now-seg" role="radiogroup" aria-label="' + escHtml(t("studyNow.orderLabel")) + '">' +
-    '<div class="study-now-menu-h" aria-hidden="true">' + escHtml(t("studyNow.orderLabel")) + '</div>' +
-    STUDY_NOW_FIRSTS.map(function(f) {
-      return '<button type="button" role="radio" data-study-now-first="' + f + '" aria-checked="' + (f === first) + '">' +
-        escHtml(t(f === "new" ? "studyNow.newFirst" : "studyNow.reviewFirst")) + '</button>';
-    }).join("") + '</div>';
+  return studyNowPillsHtml("data-study-now-first", "radio", t("studyNow.orderLabel"), t("studyNow.firstHint"),
+    STUDY_NOW_FIRSTS.map(function(f) { return [f, t(f === "new" ? "studyNow.newFirst" : "studyNow.reviewFirst"), f === first]; }));
 }
 
 function setStudyNowFirst(first) {
@@ -14610,17 +14596,32 @@ function saveStudyNowPref(key, value) {
   return Promise.resolve();
 }
 
-// Study now takes every class: reviews from all of them, new cards from the top of the
-// study order. The chip names that class and opens the order screen.
-function studyNowOrderChipHtml(est) {
-  var classes = (est && est.byClass) || [];
-  if (classes.length < 2) return "";
-  var next = classes.filter(function(c) { return c.available; })[0];
-  return '<div class="study-now-classes">' +
-    '<button type="button" class="study-now-classes-btn" data-study-now-classes aria-haspopup="dialog">' +
-      '<span class="sn-chip-lbl">' + escHtml(t("studyNow.orderTitle")) + '</span>' +
-      (next ? '<span class="sn-chip-val">' + escHtml(next.name) + '</span>' : '') + '<span class="sn-chip-arrow" aria-hidden="true">▾</span></button>' +
-    '</div>';
+// Under Study now: what is set, in one line, and the way to the settings screen.
+function studyNowSettingsLinkHtml(plan) {
+  var f = studyNowFilter(), parts = [];
+  if (plan.reviews) parts.push(t("studyNow." + studyNowMode()));
+  if (plan.reviews && plan.newCards) parts.push(t(studyNowFirst() === "new" ? "studyNow.newFirst" : "studyNow.reviewFirst"));
+  if (hasCardLabels() && f.skip.length) parts.push(studyNowKindsText(f));
+  if (f.style) parts.push(f.style);
+  return '<div class="study-now-set">' + (parts.length ? '<span>' + escHtml(parts.join(" · ")) + '</span>' : '') +
+    '<button type="button" class="study-now-set-link" data-sn-settings>' + escHtml(t("studyNow.settings")) + ' ›</button></div>';
+}
+
+// The settings are a screen of their own: in the hero they pushed the card down, and as
+// chips they wrapped into a ragged second row. Learn priority is on it as the list itself.
+function openStudySettings() {
+  state.studySettingsFrom = getActiveScreen();
+  document.getElementById("study-settings-body").innerHTML = studyNowSettingsHtml();
+  var est = state._dashHeroData && state._dashHeroData.newCardEstimate;
+  var many = !!(est && est.byClass && est.byClass.length > 1);
+  document.getElementById("study-settings-order").classList.toggle("hidden", !many);
+  showScreen("study-settings");
+  if (many) fillStudyOrder(est);
+}
+
+function closeStudySettings() {
+  showScreen(state.studySettingsFrom || "home");
+  if (!studyNowFilterApplied()) _refreshDashHeroCards();
 }
 
 // A class with no new cards left is Completed and sinks below the rest, out of the drag:
@@ -14640,11 +14641,9 @@ function studyOrderListHtml(classes, etas) {
     classes.filter(function(c) { return !c.available; }).map(row).join("");
 }
 
-function openStudyOrder() {
-  var est = state._dashHeroData && state._dashHeroData.newCardEstimate;
-  if (!est || !est.byClass) return;
+function fillStudyOrder(est) {
   document.getElementById("study-order-list").innerHTML = studyOrderListHtml(est.byClass);
-  openModal("study-order");
+  document.getElementById("study-order-saved").textContent = "";
   if (!IS_SERVER || !store.getClassEta) return;
   // Pace and time to master barely move within a sitting; the sheet is often opened a few times
   // while deciding, and the request seeks once per card.
@@ -14654,7 +14653,7 @@ function openStudyOrder() {
   var token = state._studyOrderEtaReq = (state._studyOrderEtaReq || 0) + 1;
   store.getClassEta().catch(function() { return null; }).then(function(eta) {
     if (!eta || token !== state._studyOrderEtaReq) return;
-    if (document.getElementById("modal-study-order").classList.contains("hidden")) return;
+    if (getActiveScreen() !== "study-settings") return;
     state._studyOrderEta = eta;
     state._studyOrderEtaAt = Date.now();
     refreshStudyOrderEtas();
@@ -14734,7 +14733,8 @@ function studyOrderMerged(byClass, active) {
 }
 
 document.addEventListener("click", function(e) {
-  if (e.target.closest("[data-study-now-classes]")) openStudyOrder();
+  if (e.target.closest("[data-sn-settings]")) openStudySettings();
+  if (e.target.closest("#btn-study-settings-back")) closeStudySettings();
   // A class far down a long list would take a long drag to reach the top.
   var top = e.target.closest("[data-sn-top]");
   if (top) {
@@ -14824,9 +14824,8 @@ document.addEventListener("keydown", function(e) {
   saveStudyOrder(li.parentNode);
 });
 
-function studyNowHtml(plan, today, noCards, classesHtml) {
+function studyNowHtml(plan, today, noCards) {
   if (!plan) return '';
-  classesHtml = classesHtml || '';
   var n = plan.reviews + plan.newCards;
   // A new account has nothing due because it has nothing at all; "All done for today ✓"
   // told someone who had not started that they had finished.
@@ -14852,12 +14851,7 @@ function studyNowHtml(plan, today, noCards, classesHtml) {
       times[mode] = ms < 60000 ? t("studyNow.underMinute") : t("studyNow.minutes", { n: Math.round(ms / 60000) });
     });
     var both = !!(plan.reviews && plan.newCards);
-    // The class-order chip moves into the settings with the rest; the menu is rebuilt from state.
     state.studyNowPlan = plan;
-    state.studyNowClassesHtml = classesHtml;
-    var menu = plan.reviews || hasCardLabels() || classesHtml;
-    // The settings are always shown under the button, a row each: behind a gear they opened
-    // inside the hero and pushed the whole card down, and two of them change most sessions.
     return '<div class="study-now-box">' +
       '<button type="button" class="study-now" data-study-now="' + (plan.uncapped ? "all" : plan.reviews) + ',' + plan.newCards + '"' +
         ' data-time-flashcard="' + escHtml(times.flashcard) + '" data-time-quiz="' + escHtml(times.quiz) + '">' +
@@ -14866,17 +14860,18 @@ function studyNowHtml(plan, today, noCards, classesHtml) {
         '<span class="study-now-time">' + escHtml(times[studyNowMode()]) + '</span></span>' +
         (both ? '<span class="study-now-split" aria-hidden="true"><i class="sn-r" style="flex:' + plan.reviews + '"></i><i class="sn-n" style="flex:' + plan.newCards + '"></i></span>' : '') +
         '<small class="study-now-sub">' + counts.join(" ") + '</small></span></button>' +
-      (menu ? '<div class="study-now-menu" role="group" aria-label="' + escHtml(t("studyNow.options")) + '">' + studyNowMenuHtml(plan) + '</div>' : '') +
+      studyNowSettingsLinkHtml(plan) +
     '</div>';
   }
   var capped = plan.dueLeft > 0;
-  return classesHtml + '<div class="study-now-done">' +
+  state.studyNowPlan = plan;
+  return '<div class="study-now-done">' +
     '<span class="study-now-tick" aria-hidden="true">✓</span>' +
     '<span class="study-now-lbl"><b>' + escHtml(t(capped ? "studyNow.capTitle" : "studyNow.doneTitle")) + '</b>' +
       '<small>' + escHtml(capped ? t("studyNow.capSub", { n: plan.dueLeft }) : t("studyNow.doneSub")) + '</small></span>' +
     (!capped && plan.extra > 0 ? '<button type="button" class="study-now-more" data-study-now="0,' + plan.extra + '">' + escHtml(t("studyNow.more", { n: plan.extra })) + '</button>' : '') +
     (plan.hidden ? '<button type="button" class="study-now-more" data-sn-clear>' + escHtml(t("studyNow.clearFilter")) + ' (' + escHtml(t("studyNow.hidden", { n: plan.hidden })) + ')</button>' : '') +
-  '</div>';
+  '</div>' + studyNowSettingsLinkHtml(plan);
 }
 
 // The session skips Study Setup. It runs in two halves: reviews, most overdue first, in the
@@ -14953,20 +14948,11 @@ function setLearnNewButton(prefix) {
   });
 });
 
-document.addEventListener("keydown", function(e) {
-  if (e.key !== "Escape") return;
-  if (document.querySelector(".study-now-menu[data-view]")) studyNowMenuDone();
-});
-
 document.addEventListener("click", function(e) {
   var modeBtn = e.target.closest("[data-study-now-mode]");
   if (modeBtn) { setStudyNowMode(modeBtn.dataset.studyNowMode); return; }
   var firstBtn = e.target.closest("[data-study-now-first]");
   if (firstBtn) { setStudyNowFirst(firstBtn.dataset.studyNowFirst); return; }
-  var menu = e.target.closest(".study-now-menu");
-  var view = e.target.closest("[data-sn-view]");
-  if (view) { showStudyNowMenuView(menu, view.dataset.snView); return; }
-  if (e.target.closest("[data-sn-back]")) { studyNowMenuDone(); return; }
   var kind = e.target.closest("[data-sn-kind]");
   if (kind) {
     var f = studyNowFilter(), name = kind.dataset.snKind;
@@ -14978,15 +14964,14 @@ document.addEventListener("click", function(e) {
   var style = e.target.closest("[data-sn-style]");
   if (style) {
     setStudyNowFilter({ skip: studyNowFilter().skip, style: style.dataset.snStyle || null });
-    menu.querySelectorAll("[data-sn-style]").forEach(function(b) { b.setAttribute("aria-checked", String(b === style)); });
+    style.parentNode.querySelectorAll("[data-sn-style]").forEach(function(b) { b.setAttribute("aria-checked", String(b === style)); });
     return;
   }
   if (e.target.closest("[data-sn-clear]")) {
     setStudyNowFilter({ skip: [], style: null });
-    studyNowMenuDone();
+    studyNowFilterApplied();
     return;
   }
-  if (!e.target.closest(".study-now-menu")) studyNowMenuDone();
   var btn = e.target.closest("[data-study-now]");
   if (btn) { startStudyNow(btn); return; }
   if (e.target.closest("[data-new-class]")) document.getElementById("btn-new-class").click();
@@ -20551,6 +20536,7 @@ var SCREEN_BACK_BTN = {
   vocabulary: "btn-vocabulary-back",
   achievements: "btn-achievements-back",
   plan:      "btn-plan-back",
+  "study-settings": "btn-study-settings-back",
   books:     "btn-books-back",
   admin:     "btn-admin-back",
   "flashcard-summary": "btn-summary-back",

@@ -675,7 +675,7 @@ test("Study now reviews first in the chosen mode, then offers the new cards as f
   });
 });
 
-test("Study now's chip names the top class with new cards and opens the order sheet; Study now takes every class", async function() {
+test("Study settings opens a screen of its own with Learn priority on it; Study now takes every class", async function() {
   await withApp(async function(page) {
     const r = await page.evaluate(async function() {
       const today = { count: 0, activity: { studyMs: 0, newCards: 0, reviews: 0 }, medianMs: {} };
@@ -688,41 +688,50 @@ test("Study now's chip names the top class with new cards and opens the order sh
       const grid = document.getElementById("home-summary-grid");
       grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
-      const out = { chip: grid.querySelector("[data-study-now-classes]").textContent, go: grid.querySelector(".study-now b").textContent,
+      const out = { link: grid.querySelector("[data-sn-settings]").textContent, go: grid.querySelector(".study-now b").textContent,
         counts: [...grid.querySelectorAll(".study-now-sub span")].map((s) => s.textContent).join(" · "),
-        inSettings: !!grid.querySelector(".study-now-menu [data-study-now-classes]") };
-      grid.querySelector("[data-study-now-classes]").click();
-      const sheet = document.getElementById("modal-study-order");
-      out.open = !sheet.classList.contains("hidden");
-      out.checkboxes = sheet.querySelectorAll("input").length;
-      out.tap = sheet.querySelector(".study-now-pick").getBoundingClientRect().height;
+        choicesInHero: grid.querySelectorAll("[data-study-now-mode], [data-sn-kind], #study-order-list").length };
+      grid.querySelector("[data-sn-settings]").click();
+      const screen = document.getElementById("screen-study-settings");
+      out.screen = getActiveScreen();
+      out.title = screen.querySelector(".screen-title").textContent;
+      out.order = !document.getElementById("study-settings-order").classList.contains("hidden");
+      out.rows = [...screen.querySelectorAll("#study-order-list li")].map((li) => li.dataset.classId);
+      out.modes = screen.querySelectorAll("[data-study-now-mode]").length;
+      out.checkboxes = screen.querySelectorAll("#study-order-list input").length;
+      out.tap = screen.querySelector(".study-now-pick").getBoundingClientRect().height;
       let sent = null;
       store.getStudyNowCards = function() { sent = [].slice.call(arguments); return Promise.resolve({ cards: [], lessons: [] }); };
-      sheet.querySelector('[data-modal="study-order"]').click();
-      out.closed = sheet.classList.contains("hidden");
-      startStudyNow(grid.querySelector(".study-now"));
+      document.getElementById("btn-study-settings-back").click();
+      out.back = getActiveScreen();
+      startStudyNow(document.querySelector("#home-summary-grid .study-now"));
       await new Promise((r) => setTimeout(r, 20));
       out.sent = sent;
-      est.byClass.forEach((c) => { c.available = 0; });
-      grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
-      out.allDoneChip = grid.querySelector("[data-study-now-classes]").textContent;
+      // One class: nothing to put in order, so the screen has no Learn priority.
+      est.byClass = [{ id: "k1", name: "Deep Learning", available: 25 }];
+      openStudySettings();
+      out.oneClass = document.getElementById("study-settings-order").classList.contains("hidden");
       return out;
     });
-    assert.equal(r.chip, "Learn priorityDeep Learning▾", "a Completed class at the top is passed over");
+    assert.equal(r.link, "Study settings ›");
     assert.equal(r.go, "Study now");
     assert.equal(r.counts, "12 to review · 10 new", "reviews from every class, not a picked few");
-    assert.equal(r.inSettings, true, "the chip sits in the folded settings while there is something to study");
-    assert.equal(r.open, true);
-    assert.equal(r.checkboxes, 0, "the sheet orders classes; it does not pick them");
+    assert.equal(r.choicesInHero, 0, "the hero holds a line and a link, not the settings");
+    assert.equal(r.screen, "study-settings");
+    assert.equal(r.title, "Study now settings");
+    assert.equal(r.order, true);
+    assert.deepEqual(r.rows, ["k1", "k2", "k0"], "a Completed class sinks below the rest");
+    assert.equal(r.modes, 2);
+    assert.equal(r.checkboxes, 0, "the list orders classes; it does not pick them");
     assert.ok(r.tap >= 44, "rows are a thumb's height: " + r.tap);
-    assert.equal(r.closed, true);
+    assert.equal(r.back, "home");
     assert.deepEqual(r.sent, [null, 10, null, { skip: [], style: null }],
       "every due card, the day's new-card goal, every class, and every kind of card");
-    assert.equal(r.allDoneChip, "Learn priority▾");
+    assert.equal(r.oneClass, true);
   });
 });
 
-test("a long class name on Study now's chip is cut short, not widening the page", async function() {
+test("a long class name on the settings screen wraps, not widening the page", async function() {
   await withApp(async function(page) {
     const r = await page.evaluate(function() {
       const today = { count: 0, activity: { studyMs: 0, newCards: 0, reviews: 0 }, medianMs: {} };
@@ -731,15 +740,10 @@ test("a long class name on Study now's chip is cut short, not widening the page"
       state.studyNowDue = 3;
       state.studyNowDueLessons = [];
       state._dashHeroData = { summary: { cards: 40 }, newCardEstimate: est, today: today };
-      showScreen("home");
-      const grid = document.getElementById("home-summary-grid");
-      grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
-      for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
-      const label = grid.querySelector(".study-now-classes-btn .sn-chip-val");
-      return { page: document.documentElement.scrollWidth, cut: label.scrollWidth > label.clientWidth };
+      openStudySettings();
+      return { page: document.documentElement.scrollWidth };
     });
     assert.ok(r.page <= 390, "page is " + r.page + "px wide");
-    assert.equal(r.cut, true);
   });
 });
 
@@ -755,8 +759,7 @@ test("the order sheet's top button moves a class to the top and saves it", async
       state._dashHeroData = { summary: { cards: 40 }, newCardEstimate: est, today: today };
       window.__orders = [];
       store.setClassOrder = (ids) => { window.__orders.push(ids); return Promise.resolve({ ok: true }); };
-      showScreen("home");
-      openStudyOrder();
+      openStudySettings();
     });
     const rows = () => page.evaluate(() => [...document.querySelectorAll("#study-order-list li")].map((li) => li.dataset.classId));
     const shown = () => page.evaluate(() => [...document.querySelectorAll("#study-order-list li")].map((li) => {
@@ -788,7 +791,7 @@ test("the order sheet saves every move as it lands, keeps a Completed class's pl
       const grid = document.getElementById("home-summary-grid");
       grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
-      grid.querySelector("[data-study-now-classes]").click();
+      grid.querySelector("[data-sn-settings]").click();
     });
     const rows = () => page.evaluate(() => [...document.querySelectorAll("#study-order-list li")].map((li) => li.dataset.classId + (li.classList.contains("is-done") ? ":done" : "")));
     assert.deepEqual(await rows(), ["k1", "k2", "k3", "k0:done"], "a class with no new cards left sinks to the bottom");
@@ -811,17 +814,15 @@ test("the order sheet saves every move as it lands, keeps a Completed class's pl
     assert.deepEqual(await rows(), ["k3", "k2", "k1", "k0:done"]);
     await page.waitForFunction(() => document.getElementById("study-order-saved").textContent === "Saved ✓");
 
-    // Closed without Done: the order is already saved.
-    await page.keyboard.press("Escape");
+    // Back: the order is already saved.
+    await page.click("#btn-study-settings-back");
     const r = await page.evaluate(() => ({ orders: window.__orders, byClass: state._dashHeroData.newCardEstimate.byClass.map((c) => c.id),
-      hidden: document.getElementById("modal-study-order").classList.contains("hidden"),
-      chip: document.querySelector("#home-summary-grid [data-study-now-classes]").textContent }));
-    assert.equal(r.hidden, true);
+      screen: getActiveScreen() }));
+    assert.equal(r.screen, "home");
     // Finished Book keeps the first place it held: new cards synced into it bring it back there.
     assert.deepEqual(r.orders, [["k0", "k3", "k1", "k2"], ["k0", "k3", "k2", "k1"]], "the last ArrowDown hit Completed and changed nothing");
     assert.deepEqual(r.byClass, ["k0", "k3", "k2", "k1"]);
-    assert.equal(r.chip, "Learn priorityGuide▾");
-    await page.click("#home-summary-grid [data-study-now-classes]");
+    await page.click("#home-summary-grid [data-sn-settings]");
     assert.deepEqual(await rows(), ["k3", "k2", "k1", "k0:done"], "the new order is what opens next");
   }, { isMobile: false, hasTouch: false });
 });
@@ -848,7 +849,7 @@ test("the order sheet shows when each class should be done and mastered, and a m
       const grid = document.getElementById("home-summary-grid");
       grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
-      grid.querySelector("[data-study-now-classes]").click();
+      grid.querySelector("[data-sn-settings]").click();
     }, answer);
     const eta = (id) => page.locator('#study-order-list li[data-class-id="' + id + '"] small').evaluate((s) => [...s.querySelectorAll(".sn-eta")].map((x) => x.textContent).join(" | "));
     await open(true);
@@ -861,19 +862,19 @@ test("the order sheet shows when each class should be done and mastered, and a m
     assert.ok(layout.page <= 390, "page is " + layout.page + "px wide");
     assert.ok(layout.name >= 120, "the class name is squeezed to " + layout.name + "px");
 
-    // A desktop window: a wider sheet, and each class's figures on one line.
+    // A desktop window: a wider screen, and each class's figures on one line.
     await page.setViewportSize({ width: 1280, height: 900 });
     const wide = await page.evaluate(() => {
       const li = document.querySelector('#study-order-list li[data-class-id="k1"]'), small = li.querySelector("small");
-      return { sheet: document.getElementById("modal-study-order").getBoundingClientRect().width,
+      return { sheet: document.getElementById("study-settings-order").getBoundingClientRect().width,
         lines: new Set([...small.querySelectorAll(".sn-eta")].map((x) => Math.round(x.getBoundingClientRect().top))).size };
     });
-    assert.ok(wide.sheet > 600, "the sheet is " + wide.sheet + "px wide");
+    assert.ok(wide.sheet > 600, "the list is " + wide.sheet + "px wide");
     assert.equal(wide.lines, 1);
     // A table: a heading per column, the words moved into it, and each column's right edge shared by every row.
     const table = await page.evaluate(() => {
       const right = (sel) => [...document.querySelectorAll("#study-order-list " + sel)].map((x) => Math.round(x.getBoundingClientRect().right));
-      const head = document.querySelector("#modal-study-order .study-order-head");
+      const head = document.querySelector("#study-settings-order .study-order-head");
       return { head: getComputedStyle(head).display, mast: new Set(right(".sn-mast")).size, n: new Set(right(".sn-n")).size,
         cell: document.querySelector('#study-order-list li[data-class-id="k1"] .sn-done').innerText,
         heads: [...head.children].slice(2, 5).map((x) => Math.round(x.getBoundingClientRect().right)),
@@ -897,15 +898,15 @@ test("the order sheet shows when each class should be done and mastered, and a m
     assert.equal(d, 25);
 
     // Reopened within minutes: the same dates, without asking the server again.
-    await page.keyboard.press("Escape");
-    await page.evaluate(() => { window.__etaCalls = 0; const g = store.getClassEta;
+    await page.evaluate(() => { document.getElementById("btn-study-settings-back").click();
+      window.__etaCalls = 0; const g = store.getClassEta;
       store.getClassEta = () => { window.__etaCalls++; return g(); };
-      document.querySelector("#home-summary-grid [data-study-now-classes]").click(); });
+      document.querySelector("#home-summary-grid [data-sn-settings]").click(); });
     await page.waitForSelector("#study-order-list .sn-eta");
     assert.equal(await page.evaluate(() => window.__etaCalls), 0);
 
     // No answer from the server: the rows read as they always have.
-    await page.keyboard.press("Escape");
+    await page.evaluate(() => document.getElementById("btn-study-settings-back").click());
     await open(false);
     await page.waitForTimeout(50);
     assert.equal(await page.locator("#study-order-list .sn-eta").count(), 0);
@@ -928,7 +929,7 @@ test("a finger drags a class up the order sheet on a phone, without scrolling th
       const grid = document.getElementById("home-summary-grid");
       grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
-      grid.querySelector("[data-study-now-classes]").click();
+      grid.querySelector("[data-sn-settings]").click();
     });
     await page.waitForTimeout(400);
     const handle = await page.locator('#study-order-list li[data-class-id="k3"] [data-sn-handle]').boundingBox();
