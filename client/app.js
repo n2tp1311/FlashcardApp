@@ -819,8 +819,8 @@ Object.assign(TRANSLATIONS.en, {
   "cloze.help": "Hidden words are written {{c1::word}}. Every c1 is hidden together on this card.",
   "card.editCloze": "Edit gap card",
   "count.cards": "{n} cards",
-  "count.notStudying": "{n} not studying",
-  "card.notStudying": "Not studying · {names}",
+  "count.notStudying": "{n} filtered out",
+  "card.notStudying": "Filtered out · {names}",
   "card.notStudyingWhy": "You are skipping {names} in Study now ⚙",
   "count.cards_one": "{n} card",
   "confirm.deleteLesson": "Delete lesson \"{title}\" and all its cards? Your study history and stats are kept.",
@@ -2183,8 +2183,8 @@ Object.assign(TRANSLATIONS.vi, {
   "cloze.help": "Từ bị ẩn được viết {{c1::từ}}. Mọi c1 trên thẻ này được ẩn cùng lúc.",
   "card.editCloze": "Sửa thẻ điền chỗ trống",
   "count.cards": "{n} thẻ",
-  "count.notStudying": "{n} không học",
-  "card.notStudying": "Không học · {names}",
+  "count.notStudying": "{n} bị lọc ra",
+  "card.notStudying": "Bị lọc ra · {names}",
   "card.notStudyingWhy": "Bạn đang bỏ {names} trong Học ngay ⚙",
   "confirm.deleteLesson": "Xóa bài học \"{title}\" cùng toàn bộ thẻ ghi nhớ? Lịch sử và thống kê học tập vẫn được giữ lại.",
   "alert.noCardsDue": "Hiện chưa có thẻ nào đến hạn ôn tập.",
@@ -10334,7 +10334,7 @@ function applyReviewCap(dueCards, reviewsToday) {
 // Shared between the live match-count preview on Study Setup and startStudy() itself,
 // so the two can never drift out of sync on what counts as a "match".
 // Mirrors inStudySql: a card waiting on a KnowledgeApp rewrite sits out until the fixed text
-// arrives, and a card the Which cards choice leaves out ("Not studying") sits out until it changes.
+// arrives, and a card the Which cards choice leaves out ("Filtered out") sits out until it changes.
 function inStudy(c) { return !c.rewrite_pending && !notStudyingNames(c); }
 
 function filterCardsBySetup(cards, filter, knownMap, statsMap, reviewsToday, ignoreCap) {
@@ -14314,7 +14314,7 @@ function studyNowPlan(today, newCardEstimate, dueTotal) {
   var a = today.activity || { reviews: 0, newCards: 0 };
   var cap = state.maxReviewsPerDay;
   var reviewsLeft = cap === null || cap === undefined ? Infinity : Math.max(0, cap - a.reviews);
-  // Cards the learner's "Which cards" choice leaves out ("Not studying") are already missing from
+  // Cards the learner's "Which cards" choice leaves out ("Filtered out") are already missing from
   // the server's counts; hidden only says how many wait.
   var hidden = (state.cardLabels && state.cardLabels.hidden) || { due: 0, unseen: 0 };
   var reviews = Math.min(dueTotal, reviewsLeft);
@@ -14455,7 +14455,7 @@ function studyNowModeHtml(mode) {
 // names come from the cards, so a kind KnowledgeApp adds later shows up by itself.
 function studyNowFilter() { return state.studyNowFilter || { skip: [], style: null }; }
 
-// The names a card is left out of study for by the Which cards choice ("Not studying"): its
+// The names a card is left out of study for by the Which cards choice ("Filtered out"): its
 // style, or its kinds; null when it is studied. Mirrors studiedSql in server/lib/labels.js,
 // which keeps these cards out of every count.
 function notStudyingNames(card) {
