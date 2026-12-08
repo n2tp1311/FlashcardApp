@@ -2276,6 +2276,10 @@ Most study happens on an iPhone, and several decisions are about it:
   screen's filter pills keep their size and an invisible `::after` takes the tap out to
   44×44. A select takes no pseudo-element, so the sort selects grow to 44px, and so does
   the grid/list pair: its two 36px buttons touch and their tap areas would overlap.
+  The `::after` is sized from its positioned ancestor, so each chip must be positioned
+  itself: when the Study now gear became a static grid item, its tap area grew to the whole
+  button box and took every tap on the settings open beneath it (2026-12-08), and the test
+  now taps a settings row too. For the same reason nothing else may use those chips' `::after`.
   Chromium's emulated touch does not match `pointer: coarse`, so
   `tests/touch-targets.test.js` sets the pointer type at launch.
 - **A due lesson row says it once.** Its "N due" badge stands alone; the line under it
