@@ -1273,12 +1273,15 @@ plus the new cards to come at the flashcard median. A part under four cards gets
 tick (`PB_MID_MIN_CARDS`); in a one-card half it sat against the notch like a glitch.
 
 **Study now takes every class; a sheet sets their order.** Reviews come from every class
-that is not archived, and new cards from the top of the study order. The chip above the
-button names the class new cards come from next ("New cards from Deep Learning"), or reads
+that is not archived, and new cards from the top of the study order. The chip (in the
+button's folded settings, or above the done state) names the class new cards come from next ("New cards from Deep Learning"), or reads
 "Study order" once every class is through its new cards, and opens a bottom sheet (a centred
 dialog on a wide screen, the week recap's styling) that only orders: each class has a handle,
-dragged with a finger or a mouse, or moved with the arrow keys on the focused handle. It
-shows only with two classes or more. `GET /api/stats/new-card-estimate` returns `byClass`
+dragged with a finger or a mouse, or moved with the arrow keys on the focused handle. A
+⤒ button at each row's end moves that class straight to the top and saves, because with a
+dozen books a drag from the bottom meant scrolling the sheet while holding the row; the first
+class keeps the button invisible so the column stays lined up, and a Completed class has
+none. It shows only with two classes or more. `GET /api/stats/new-card-estimate` returns `byClass`
 (each class with its untouched cards, in `sort_order`), so the sheet opens with no request
 of its own; only its dates (below) need one.
 On a wide screen the sheet is a 760px table rather than the recap's 420px list: a heading
