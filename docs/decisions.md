@@ -1,3 +1,9 @@
+## 2026-12-08 — Study now: the time on the button, the settings folded behind the gear
+
+The user asked to clean the Study now button: it held "Study now · 138 cards", "77 to review · 61 new · 624 hidden · ~34 min", "Quiz · Review first · Intuitive · skip 3 kinds" and a gear, with the class chip on its own row above. Three layouts were previewed (one line; setting pills; time first with a review/new bar); the user chose the time-first **C**. Four ways to reach its settings were then previewed (a summary pill, switches always shown, a fold-open line, tiles); the user asked for none of those: keep them folded and open them only from the gear. So the button shows the time, the bar and the two counts; the gear unfolds the settings inside the tile, the class chip joins them, and "N hidden" moves to the Kinds of card line.
+
+This reverses the 2026-11 line under the button that said how the session would run while the menu was closed. The cost is the same: the settings are not visible until the gear is opened.
+
 ## 2026-12-08 — Preferences grouped by use, settings in cards, colour themes as previews
 
 The user asked to clean the whole Preferences screen. An audit found: 21 text pills for colour themes over five rows; Theme, Style, High contrast and Colour scattered; a Language page holding one row; Sound, Your feedback and Account & data grouped together with Show tutorial stuck at the end; chevrons pointing at a page already open; labels far from their controls with hints floating below. Two layouts were previewed: the same two columns tidied (A), or one long scrolling page with an index (B). The user chose **A**.

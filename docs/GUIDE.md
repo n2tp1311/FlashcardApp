@@ -1208,9 +1208,8 @@ previews (a long tick list in the menu, four groups of kinds, the two lines), so
 does not grow with the number of kinds and a kind KnowledgeApp adds later shows up by
 itself: the names come from `POST /api/cards/label-counts`, never from a list here. It is
 saved as `studyNowFilter` (`{skip: [kinds], style: name or null}`) beside `studyNowMode`.
-The line under the button stays short whatever is picked: the style, then one or two kinds
-by name, more as "skip N kinds" (a first version listed every skipped kind and ran to three
-lines).
+The Kinds of card line stays short whatever is picked: one or two kinds by name, more as
+"skip N kinds" (a first version listed every skipped kind and ran to three lines).
 
 A card is studied unless every one of its kinds is skipped or its style is not the one kept;
 a card with no labels (one of the learner's own, or a book not labelled yet) is always
@@ -1231,17 +1230,25 @@ In the lesson's card list they stay, faded, with "Not studying · Proof" in plac
 difficulty pill and "You are skipping Proof in Study now ⚙" under the text, and the header
 reads "12 cards · 3 not studying"; the user picked this from three previews (that, a small
 label beside the term, or moved to the end of the lesson). `label-counts` still returns how
-many due and new cards wait, for "5 hidden" on Home and, when they are all that is left,
-the done state's "Show all kinds of card". Ticking keeps the menu open; once it closes,
-Home fetches the counts again after the choice is saved, since the server reads it there.
+many due and new cards wait, for "5 hidden" on the Kinds of card line and, when they are all
+that is left, the done state's "Show all kinds of card". Ticking keeps the menu open; once it
+closes, Home fetches the counts again after the choice is saved, since the server reads it there.
 
-**Both choices sit behind a gear on the button.** As two full-width switches they made the
-Today tile three rows of controls for one action, and the user asked for a menu instead.
-The gear opens a small menu with the two groups (the order group only when there are both
-halves); a third line in the button, "Quiz · Learn first", says how the session will run
-while the menu is closed. The gear is a sibling laid over the button, not inside it: a
-button in a button is invalid, and a tap on it would also start the session. The cost:
-a choice is a tap further away, and the gear is easier to miss than a switch.
+**The button says the time; the settings stay folded behind its gear.** The button reads
+"Study now" with the time on the right, a bar split by how many reviews and new cards the
+run has (only when it has both), and "77 to review · 61 new" under it; the bar and the dots
+tell the halves apart by lightness, so they read on every palette's fill. Everything else
+sits in the settings the gear unfolds under the button, inside the tile: Review with and
+Study order as two-way switches, the Which cards lines, and the class chip ("New cards from
+…"), which used to sit on its own row above the button. A pick leaves them open; the gear,
+or a click outside, folds them, and every render starts folded. The user found the old
+button too busy -- four lines of dot-joined counts, "624 hidden" and every setting, plus
+the chip above -- and picked this from previews (one line; setting pills; time first with
+four ways to reach the settings), asking for the settings to appear only on the gear. The
+gear shares the button's grid cell rather than sitting inside it: a button in a button is
+invalid, and a tap on it would also start the session. With nothing to study the chip
+stays above the done state, which has no gear. The cost: how the session is set is hidden
+until the gear is opened.
 
 When nothing is due, the button gives way to "All done for today" with "Learn N more new
 cards" beside it. Its label shares the `flex: 1` of the button's label, whose zero basis
