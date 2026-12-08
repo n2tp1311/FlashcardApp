@@ -3404,26 +3404,28 @@ code {
   padding: 18px 20px; min-width: 0; display: grid; gap: 14px; align-content: start;
 }
 .dash-today-main { display: grid; gap: 14px; min-width: 0; }
-/* Medium: Today is a full-width band on top and the other two share the row below.
-   Wide: two columns, what to do (Today) on the left and how it is going (streak, the
-   study-time window, the library) stacked on the right, so the settings under Study now
-   have room and nothing is said twice. A container query, because the card's width depends
-   on the sidebar, not only the window. Visual order only: the DOM keeps the phone's order. */
+/* From 480px Today is a band across the top and the tiles share the rows below: two to a
+   row, then from 760px three (streak, the study-time window or due cards, the library). Six
+   tracks, so two or three tiles both divide evenly, and a tile left alone takes its row.
+   Today was a left column beside the others (2026-12-08), which stretched it to their height
+   and left 300px of empty card under its settings. A container query, because the card's
+   width depends on the sidebar, not only the window. Visual order only: the DOM keeps the
+   phone's order. */
 .dash-hero-card { container-type: inline-size; }
-.dash-hero-tiles > .dash-hero-library { grid-column: 1 / -1; margin-top: 0; }
 @container (min-width: 480px) {
-  .dash-hero-tiles:has(> .is-today) { grid-template-columns: 1fr 1fr; }
+  .dash-hero-tiles:has(> .is-today) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .dash-hero-tiles:has(> .is-today) > * { grid-column: span 3; }
   .dash-hero-tiles > .is-today { grid-column: 1 / -1; order: -1; }
-  /* With a tile hidden from the gear, the one left beside Today takes the whole row. */
+  .dash-hero-tiles:has(> .is-today):has(> :nth-child(2):last-child) > * { grid-column: 1 / -1; }
 }
-/* One tile left beside Today: below two columns it takes the row under Today alone. */
 @container (480px <= width < 760px) {
-  .dash-hero-tiles:has(> .is-today):has(> section:nth-of-type(2):last-of-type) > .dash-tile { grid-column: 1 / -1; }
+  .dash-hero-tiles:has(> .is-today):has(> :nth-child(4):last-child) > :last-child { grid-column: 1 / -1; }
 }
 @container (min-width: 760px) {
-  .dash-hero-tiles:has(> .is-today) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
-  .dash-hero-tiles:has(> .is-today) > .is-today { grid-column: 1; grid-row: 1 / span 3; }
-  .dash-hero-tiles:has(> .is-today) > :not(.is-today) { grid-column: 2; align-self: start; }
+  .dash-hero-tiles:has(> .is-today):has(> :nth-child(4):last-child) > :not(.is-today) { grid-column: span 2; }
+  /* The band: the goal on the left, Study now and its settings beside it. */
+  .is-today .dash-today-main { grid-template-columns: minmax(200px, 0.3fr) minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  .is-today .dash-today-main > .dash-goal { min-height: 80px; }
 }
 .dash-tile .dash-hero-settings-btn { top: 8px; right: 8px; }
 .dash-tile:has(> .dash-hero-settings-btn) .dash-tile-h { padding-right: 28px; }
@@ -3484,9 +3486,9 @@ code {
 .dash-trio div { display: grid; gap: 1px; }
 .dash-trio b { font-size: 1rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 .dash-trio span { font-size: 0.6875rem; color: var(--text2); }
-.dash-hero-library { margin-top: 12px; }
+.dash-today-act { min-width: 0; }
 .dash-hero-library-text {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 18px; margin-top: 6px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 18px;
   font-size: 0.8125rem; color: var(--text2);
 }
 .dash-hero-library b { color: var(--text); font-variant-numeric: tabular-nums; }
@@ -6402,3 +6404,26 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .study-now-menu:not([data-view]) .study-now-seg button:nth-child(2) { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
 .study-now-menu:not([data-view]) .study-now-seg button:last-child { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
 .study-now-menu:not([data-view]) .study-now-seg button[aria-checked="true"] { background: var(--text); color: var(--surface); font-weight: 600; }
+
+/* In the hero's band (480px and up) the settings are a row of chips under the button: the
+   label small on top, the value under it, and a two-way choice as a small switch inside its
+   chip, so it still changes in one tap. Rows of label and value 1,200px apart were a long
+   eye jump; the user picked chips from three previews (2026-12-09). A phone keeps the rows. */
+@container (min-width: 480px) {
+  .is-today .study-now-menu:not([data-view]) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .is-today .study-now-menu:not([data-view]) :is(.study-now-menu-grp:not(.study-now-seg), .study-now-classes) { display: contents; }
+  .is-today .study-now-menu:not([data-view]) :is(.study-now-seg, .study-now-menu-link, .study-now-classes-btn) {
+    display: grid; align-content: start; gap: 3px; width: auto; max-width: 100%; min-height: 0; margin: 0; padding: 6px 12px;
+    border: 1.5px solid var(--border); border-radius: 12px; background: var(--surface); text-align: left; font-size: 0.8125rem;
+  }
+  .is-today .study-now-menu:not([data-view]) :is(.study-now-menu-link, .study-now-classes-btn):hover { border-color: var(--primary); background: var(--surface); }
+  .is-today .study-now-menu:not([data-view]) :is(.study-now-seg .study-now-menu-h, .study-now-menu-link > span:first-child, .sn-chip-lbl) {
+    padding: 0; font-size: 0.6875rem; font-weight: 400; color: var(--text2);
+  }
+  .is-today .study-now-menu:not([data-view]) :is(.study-now-menu-val, .sn-chip-val) {
+    text-align: left; color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .is-today .study-now-menu:not([data-view]) .study-now-seg { grid-template-columns: auto auto; justify-content: start; }
+  .is-today .study-now-menu:not([data-view]) .study-now-seg .study-now-menu-h { grid-column: 1 / -1; }
+  .is-today .study-now-menu:not([data-view]) .study-now-seg button { min-height: 24px; padding: 2px 10px; font-size: 0.8125rem; }
+}

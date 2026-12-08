@@ -90,12 +90,14 @@ function hero(ctx, today, extra) {
   return ctx.streakTimeHeroCard(108, Object.assign({}, studyTime, extra && extra.studyTime), summary, { estimatedNewCards: 57 }, today);
 }
 
-test("the hero card is three tiles: streak, today, study-time window", function() {
+test("the hero card is four tiles: streak, today, study-time window, library", function() {
   const ctx = load(20);
   ctx.state.maxReviewsPerDay = 300;
   const out = hero(ctx, { count: 281, week: week, activity: activity });
-  assert.equal((out.match(/<section class="dash-tile[ "]/g) || []).length, 3);
-  assert.match(out, /hero\.streak[\s\S]*hero\.today[\s\S]*hero\.lastDays\|n=30/);
+  assert.equal((out.match(/<section class="dash-tile[ "]/g) || []).length, 4);
+  assert.match(out, /hero\.streak[\s\S]*hero\.today[\s\S]*hero\.lastDays\|n=30[\s\S]*hero\.library/);
+  assert.match(out, /goal\.met\|goal=20/, "a met goal names the goal it passed");
+  assert.match(out, /hero\.cardsToday\|n=281/, "and gives the count alone, not 281 of 20");
   assert.match(out, /<span class="dash-tile-num">108<\/span>/);
   assert.doesNotMatch(out, /dash-meter/, "Today is the goal and Study now; the counts are gone");
   assert.match(out, /hero\.studiedToday\|time=105 min/, "today's time sits under the window's sparkline");
@@ -136,7 +138,7 @@ test("the week row marks each day and explains rest days only when one is in pla
 test("without today data (local mode) there is no Today tile and no week row", function() {
   const ctx = load(20);
   const out = hero(ctx, undefined);
-  assert.equal((out.match(/<section class="dash-tile[ "]/g) || []).length, 2);
+  assert.equal((out.match(/<section class="dash-tile[ "]/g) || []).length, 3, "streak, window and library");
   assert.doesNotMatch(out, /dash-week/);
   assert.equal(ctx.heroWeekHtml({ count: 3 }), "");
 });
@@ -204,18 +206,19 @@ test("the sparkline's dashed line follows each day's rolling average when the se
   assert.match(svg, /<path class="dash-spark-line" d="M0\.0 [\d.]+ L150\.0 52\.0 L300\.0 4\.0"/, "the flat window average is ignored for scale");
 });
 
-test("the hero card's last row is the library's progress, not counts of classes, attempts and sessions", function() {
+test("the hero card's last tile is the library's progress, not counts of classes, attempts and sessions", function() {
   const ctx = load(20);
   const html = ctx.streakTimeHeroCard(1, { avgDailyMs: 0 }, summary, null, { count: 3, week: week, activity: { studyMs: 0, newCards: 2, reviews: 1 } });
-  const row = html.slice(html.indexOf('class="dash-hero-library"'));
+  const row = html.slice(html.indexOf('dash-hero-library"'));
   assert.match(row, /<i class="mastery-mastered" style="width:25\.00%"><\/i><i class="mastery-known" style="width:16\.67%"><\/i><i class="mastery-learning" style="width:8\.33%"><\/i>/);
-  assert.match(row, /<b>3<\/b> stat\.libraryMastered\|total=12/);
+  assert.match(row, /<span class="dash-tile-num">3<\/span><span class="dash-tile-unit">stat\.libraryMastered\|total=12<\/span>/);
   assert.match(row, /<b>3<\/b> stat\.libraryInProgress/);
+  assert.match(row, /<b>6<\/b> stat\.libraryNotStarted/);
   assert.doesNotMatch(html, /stat\.(attempts|sessions)/);
   // Local mode has no memory states: no row rather than "0 of 0".
   const local = ctx.streakTimeHeroCard(1, { avgDailyMs: 0 }, { classes: 1 }, null, { count: 3, week: week, activity: { studyMs: 0, newCards: 2, reviews: 1 } });
   assert.doesNotMatch(local, /dash-hero-library/);
-  for (const k of ["stat.libraryProgress", "stat.libraryMastered", "stat.libraryInProgress", "stat.libraryTooltip"]) {
+  for (const k of ["stat.libraryProgress", "stat.libraryMastered", "stat.libraryInProgress", "stat.libraryNotStarted", "stat.libraryTooltip", "hero.library"]) {
     assert.equal(app.split('"' + k + '":').length - 1, 2, k);
   }
   assert.match(stats, /mastery:\s+masteryCounts\(/);

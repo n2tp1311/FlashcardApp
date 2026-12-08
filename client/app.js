@@ -625,7 +625,7 @@ Object.assign(TRANSLATIONS.en, {
   "goal.progress": "{done} of {goal} cards today",
   "goal.left": "{n} more to reach your daily goal",
   "goal.left_one": "1 more to reach your daily goal",
-  "goal.met": "Daily goal met. Anything more is a bonus.",
+  "goal.met": "Goal of {goal} met. Anything more is a bonus.",
   "week.label": "This week",
   "week.done": "Studied",
   "week.rest": "Rest day: the streak carried over",
@@ -643,6 +643,8 @@ Object.assign(TRANSLATIONS.en, {
   "stat.libraryProgress": "Cards mastered",
   "stat.libraryMastered": "of {total} cards mastered",
   "stat.libraryInProgress": "in progress",
+  "stat.libraryNotStarted": "not started",
+  "hero.library": "Library",
   "stat.libraryTooltip": "Mastered {mastered} · Known {known} · Learning {learning} · New {fresh}. Mastered: the next review is 21 or more days away.",
   "stat.avgDailyLabel": "Avg/day",
   "stat.minDailyLabel": "Min",
@@ -1997,7 +1999,7 @@ Object.assign(TRANSLATIONS.vi, {
   "stat.restDayHint": "Mỗi tuần được nghỉ một ngày mà vẫn giữ chuỗi. Học hôm nay để để dành ngày nghỉ.",
   "goal.progress": "{done} / {goal} thẻ hôm nay",
   "goal.left": "Còn {n} thẻ để đạt mục tiêu ngày",
-  "goal.met": "Đã đạt mục tiêu hôm nay. Học thêm là điểm cộng.",
+  "goal.met": "Đã đạt mục tiêu {goal} thẻ. Học thêm là điểm cộng.",
   "week.label": "Tuần này",
   "week.done": "Đã học",
   "week.rest": "Ngày nghỉ: chuỗi vẫn được giữ",
@@ -2015,6 +2017,8 @@ Object.assign(TRANSLATIONS.vi, {
   "stat.libraryProgress": "Thẻ thành thạo",
   "stat.libraryMastered": "/ {total} thẻ thành thạo",
   "stat.libraryInProgress": "đang học",
+  "stat.libraryNotStarted": "chưa học",
+  "hero.library": "Thư viện",
   "stat.libraryTooltip": "Thành thạo {mastered} · Đã nhớ {known} · Đang học {learning} · Mới {fresh}. Thành thạo: lần ôn tới cách 21 ngày trở lên.",
   "stat.avgDailyLabel": "TB/ngày",
   "stat.minDailyLabel": "Thấp nhất",
@@ -4903,10 +4907,11 @@ function homeHeroSkeleton() {
   try { h = parseInt(localStorage.getItem(homeHeroHeightKey()), 10) || 0; } catch (_) {}
   var bars = '<i class="sk sk-h"></i><i class="sk sk-big"></i><i class="sk"></i><i class="sk sk-short"></i>';
   var tile = '<section class="dash-tile">' + bars + '</section>';
-  // The middle one is Today's shape, so a wide screen's placeholder is the band the card becomes.
+  // The second is Today's shape, so a wide screen's placeholder is the band and three tiles
+  // the card becomes.
   return '<div class="dash-hero-card is-skeleton" role="status" aria-label="' + escHtml(t("common.loading")) + '"' +
     (h > 0 && h < 3000 ? ' style="height:' + h + 'px;overflow:hidden"' : '') + '>' +
-    '<div class="dash-hero-tiles">' + tile + '<section class="dash-tile is-today">' + bars + '</section>' + tile + '</div></div>';
+    '<div class="dash-hero-tiles">' + tile + '<section class="dash-tile is-today">' + bars + '</section>' + tile + tile + '</div></div>';
 }
 
 function renderHomeCharts() {
@@ -14209,7 +14214,7 @@ function streakTimeHeroCard(streak, studyTime, summary, newCardEstimate, today, 
   // The gear sits in the last tile's corner, so all three tiles share the card's margins
   // instead of the row giving up a gutter on the right to clear it.
   if (tiles.length) tiles[tiles.length - 1] = tiles[tiles.length - 1].replace(/^(<section[^>]*>)/, "$1" + gearBtn);
-  // The library sits in the tiles' grid, so a wide card can stack it under the progress tiles.
+  // The library is the last tile, so Today's band has three equal tiles under it.
   return '<div class="dash-hero-card">' + (tiles.length ? '' : gearBtn) +
     (tiles.length ? '<div class="dash-hero-tiles">' + tiles.join('') + libraryHtml + '</div>' : libraryHtml) +
   '</div>';
@@ -14224,17 +14229,21 @@ function libraryProgressHtml(summary) {
   var total = m ? m.new + m.learning + m.known + m.mastered : 0;
   if (!total) return '';
   var tip = t("stat.libraryTooltip", { mastered: m.mastered, known: m.known, learning: m.learning, fresh: m.new });
-  return '<div class="dash-hero-library" title="' + escHtml(tip) + '">' +
+  // A tile like the others, so the three under Today are equal; it was a bar left over under
+  // one column.
+  return '<section class="dash-tile dash-hero-library" title="' + escHtml(tip) + '">' +
+    '<h3 class="dash-tile-h">' + escHtml(t("hero.library")) + '</h3>' +
+    '<div class="dash-tile-big"><span class="dash-tile-num">' + m.mastered + '</span><span class="dash-tile-unit">' + escHtml(t("stat.libraryMastered", { total: total })) + '</span></div>' +
     '<div class="mastery-bar" role="img" aria-label="' + escHtml(tip) + '">' +
       MASTERY_ORDER.map(function(k) {
         return m[k] ? '<i class="mastery-' + k + '" style="width:' + (m[k] / total * 100).toFixed(2) + '%"></i>' : '';
       }).join('') +
     '</div>' +
     '<div class="dash-hero-library-text">' +
-      '<span><b>' + m.mastered + '</b> ' + escHtml(t("stat.libraryMastered", { total: total })) + '</span>' +
       '<span><b>' + (m.known + m.learning) + '</b> ' + escHtml(t("stat.libraryInProgress")) + '</span>' +
+      '<span><b>' + m.new + '</b> ' + escHtml(t("stat.libraryNotStarted")) + '</span>' +
     '</div>' +
-  '</div>';
+  '</section>';
 }
 
 function heroStreakTile(streak, today, run, withAchievements) {
@@ -14298,17 +14307,20 @@ function heroTodayTile(today, newCardEstimate, studyTime, summary) {
   var goal = state.dailyGoal;
   var head = goal > 0
     ? '<div class="dash-goal">' + dailyGoalRing(today.count, goal) +
-        '<div><div class="dash-goal-title">' + escHtml(t("goal.progress", { done: today.count, goal: goal })) + '</div>' +
-        '<div class="dash-goal-sub">' + escHtml(today.count >= goal ? t("goal.met") : t("goal.left", { n: goal - today.count })) + '</div></div>' +
+        // Once met, "61 of 50 cards today" read like a mistake: the count, then the goal it passed.
+        '<div><div class="dash-goal-title">' + escHtml(today.count >= goal ? t("hero.cardsToday", { n: today.count }) : t("goal.progress", { done: today.count, goal: goal })) + '</div>' +
+        '<div class="dash-goal-sub">' + escHtml(today.count >= goal ? t("goal.met", { goal: goal }) : t("goal.left", { n: goal - today.count })) + '</div></div>' +
       '</div>'
     : '<div class="dash-goal-title">' + escHtml(t("hero.cardsToday", { n: today.count })) + '</div>';
-  // Only what to do: the goal and Study now with its settings. Time studied today is on the
-  // study-time tile, and new cards and reviews are the button's own counts; the three meters
-  // that said them again went with the hero's two-column layout.
+  // Only what to do: the goal, then Study now with its settings, two groups that a wide
+  // card lays side by side as a band. Time studied today is on the study-time tile, and new
+  // cards and reviews are the button's own counts.
   return '<section class="dash-tile is-today">' +
     '<h3 class="dash-tile-h">' + escHtml(t("hero.today")) + '</h3>' +
     '<div class="dash-today-main">' + head +
-      (resumeSessionHtml(today) || studyNowHtml(state.studyNowDue == null ? null : studyNowPlan(today, newCardEstimate, state.studyNowDue), today, !!summary && summary.cards === 0, studyNowOrderChipHtml(newCardEstimate))) +
+      '<div class="dash-today-act">' +
+        (resumeSessionHtml(today) || studyNowHtml(state.studyNowDue == null ? null : studyNowPlan(today, newCardEstimate, state.studyNowDue), today, !!summary && summary.cards === 0, studyNowOrderChipHtml(newCardEstimate))) +
+      '</div>' +
     '</div>' +
   '</section>';
 }
