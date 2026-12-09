@@ -2319,6 +2319,16 @@ Most study happens on an iPhone, and several decisions are about it:
   and both are rare once classes arrive from KnowledgeApp. Select, a mode rather than a
   place, left the sidebar for the Your Classes toolbar beside Archived, where it also
   shows on a phone (the header had hidden it there).
+- **The class screen reads as a book's contents page** (`classHeadHtml`, 2026-12-09). Above
+  the class's mastery bar, one sentence says where the reader is: the first lesson in book
+  order with cards due, new, or still being learned ("Lesson 6 of 20 · You're in Momentum.
+  18 cards there are due."; due counts before new, new before learning), and a Continue the
+  book button opens Study setup on that lesson with its time at the median card pace. The
+  same lesson's row is outlined in the list, and every row is filled with green ink from the
+  left by its share of mastered cards, so the list reads like a contents page marked as
+  you read. With nothing left, the sentence says the book is done and there is no button.
+  Sort, Select, the format filter and Chapters / Concepts work as before; the head follows the
+  format filter. Local mode, with no scheduler counts, shows no sentence.
 - **Home's card is a daily ritual, not a board** (`homeRitualCard`, 2026-12-09). One centred
   column, at most 680px: the date, a 120px goal bar, the goal as the headline ("13 more to
   reach your daily goal"), then Study now's two halves in the order they run ("First 104 to

@@ -1,3 +1,9 @@
+## 2026-12-09 — The class screen reads as a contents page
+
+From the redesign previews the user picked S1: a class is a book, so its screen should say where the reader is and let them carry on. The current lesson is the first in book order with cards due, new or still learning; a sentence names it, Continue the book opens Study setup on it, its row is outlined, and each row fills with ink by its mastered share. The mock dropped the lesson cards for bare contents lines; the cards were kept, because Sort, Select, the format filter, Chapters / Concepts and each row's menu all hang on them, and the ink and outline carry the idea without losing any of that.
+
+The cost: one more line above the list, and Continue goes through Study setup rather than straight into the session.
+
 ## 2026-12-09 — Home's card is a daily ritual
 
 Asked for an innovative design, four directions for Home were previewed: a forgetting curve with every card as a dot, a map of concepts lit by mastery, a daily ritual, and a bookshelf of classes. The user picked the ritual. Home's card is now one sentence about the goal, Study now's two halves in the order they run, one button, and a foot line of streak, time a day and cards mastered. The Dashboard keeps the tiles. The design tool's suggestion (claymorphism, purple, a children's font) was dropped as wrong for adults studying textbooks.

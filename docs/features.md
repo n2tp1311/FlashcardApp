@@ -291,6 +291,7 @@
 ## Stats
 - Per-card difficulty (easy/medium/hard) based on attempt history
 - Progress bars (known/total) on class and lesson lists
+- Class screen as a contents page: "You're in <lesson>. N cards there are due." with Continue the book (Study setup on that lesson, with the time), the current lesson outlined, and each lesson row filled with ink by its mastered share. `classContinueLesson`, `classHeadHtml`, `tests/class-contents.test.js`
 - Stats screen with hardest cards
 
 ## Image Cards (server mode only)
