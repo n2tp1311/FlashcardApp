@@ -1541,6 +1541,11 @@ Object.assign(TRANSLATIONS.en, {
   "study.sourceLess": "Show less",
   "study.sourceThisBook": "This book",
   "study.related": "Related cards · {n}",
+  "study.chipsBuildsOn": "Builds on",
+  "study.chipsAlsoIn": "Also in",
+  "study.chipState.new": "Not studied yet",
+  "study.chipState.weak": "Still learning or due",
+  "study.chipState.known": "Remembered",
   "study.relatedHide": "Hide related cards",
   "study.knownFrom": "You already remember this from {book}",
   "study.knownHint": "If it is the same idea, rate it Confident.",
@@ -2925,6 +2930,11 @@ Object.assign(TRANSLATIONS.vi, {
   "study.sourceLess": "Thu gọn",
   "study.sourceThisBook": "Sách này",
   "study.related": "Thẻ liên quan · {n}",
+  "study.chipsBuildsOn": "Dựa trên",
+  "study.chipsAlsoIn": "Cũng có trong",
+  "study.chipState.new": "Chưa học",
+  "study.chipState.weak": "Đang học hoặc đến hạn",
+  "study.chipState.known": "Đã nhớ",
   "study.relatedHide": "Ẩn thẻ liên quan",
   "study.knownFrom": "Bạn đã nhớ ý này từ {book}",
   "study.knownHint": "Nếu đúng là cùng một ý, hãy chấm Rất chắc chắn.",
@@ -11344,7 +11354,7 @@ function loadRelatedCards(card, index) {
   store.cardRelated(card.id).then(function(res) {
     if (state.studyCards[state.studyIndex] !== card || state.studyIndex !== index ||
         getActiveScreen() !== "flashcard") return;
-    var el = relatedPanel(res);
+    var el = relatedPanel(res, card);
     if (!el) return;
     var exp = document.getElementById("fc-explanation");
     exp.appendChild(el);
@@ -11377,14 +11387,57 @@ function knownElsewherePanel(card) {
   return el;
 }
 
-function relatedPanel(res) {
+// Under the answer, one line of neighbours: the cards this one builds on as chips coloured by
+// how well they are remembered, and the other books that explain the same concept. A tap on a
+// builds-on chip opens its row in the list below. RELATED_CHIPS keeps it to one line.
+var RELATED_CHIPS = 3;
+function relatedChips(buildsOn, books, open) {
+  if (!buildsOn.length && !books.length) return null;
+  var row = document.createElement("div");
+  row.className = "related-chips";
+  var label = function(key, vars) {
+    var s = document.createElement("span");
+    s.className = "related-chips-label";
+    s.textContent = t(key, vars);
+    row.appendChild(s);
+  };
+  if (buildsOn.length) label("study.chipsBuildsOn");
+  buildsOn.slice(0, RELATED_CHIPS).forEach(function(c, i) {
+    var chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "related-chip is-" + (c.state || (c.weak ? "weak" : "known"));
+    chip.textContent = needTerm(c);
+    chip.title = t("study.chipState." + (c.state || (c.weak ? "weak" : "known")));
+    chip.addEventListener("click", function() { open(i); });
+    row.appendChild(chip);
+  });
+  books.slice(0, RELATED_CHIPS).forEach(function(r, i) {
+    if (i === 0) label("study.chipsAlsoIn");
+    var chip = document.createElement("span");
+    chip.className = "related-chip is-book";
+    chip.textContent = r.book;
+    row.appendChild(chip);
+  });
+  return row;
+}
+
+function relatedPanel(res, card) {
   var buildsOn = (res && Array.isArray(res.builds_on)) ? res.builds_on : [];
   var usedIn = (res && Array.isArray(res.used_in)) ? res.used_in : [];
   var total = buildsOn.length + Math.max(usedIn.length, (res && res.used_in_total) || 0);
-  if (!total) return null;
+  var books = sourceRelated(card);
+  if (!total && !books.length) return null;
   var el = document.createElement("section");
   el.className = "related-panel";
   el.id = "fc-related";
+  var chips = relatedChips(buildsOn, books, function(i) {
+    if (btn.getAttribute("aria-expanded") !== "true") btn.click();
+    var r = list.querySelectorAll(".related-row")[i];
+    if (r && r.getAttribute("aria-expanded") !== "true") r.click();
+    if (r) r.focus();
+  });
+  if (chips) el.appendChild(chips);
+  if (!total) return el;
   var btn = document.createElement("button");
   btn.type = "button";
   btn.className = "source-more related-toggle";

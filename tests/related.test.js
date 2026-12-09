@@ -69,10 +69,13 @@ test("builds on: the card's own list, in the order sent, from its class; weak on
   const { status, body } = await get("ret");
   assert.equal(status, 200);
   assert.deepEqual(body.builds_on.map((c) => [c.id, c.weak]), [["pat", true], ["es", false]], "due again, and known");
+  assert.deepEqual(body.builds_on.map((c) => c.state), ["weak", "known"], "the chip's colour");
   assert.deepEqual((await get("sur")).body.builds_on.map((c) => c.weak), [false]);
   raw.exec("DELETE FROM card_states WHERE card_id = 'es'");
   try {
-    assert.deepEqual((await get("ret")).body.builds_on.map((c) => c.weak), [true, false], "never studied is not tagged");
+    const r = (await get("ret")).body.builds_on;
+    assert.deepEqual(r.map((c) => c.weak), [true, false], "never studied is not tagged");
+    assert.equal(r[1].state, "new");
   } finally { raw.exec(`INSERT INTO card_states VALUES ('es', 'u1', ${now + 86400 * 30}, 2)`); }
   assert.deepEqual(body.used_in, []);
   assert.equal(body.used_in_total, 0);
@@ -137,6 +140,16 @@ for (const lang of ["en", "vi"]) {
         r.def = rows[0].querySelector(".related-def").textContent;
         r.defShown = !rows[0].querySelector(".related-def").classList.contains("hidden");
         r.noMarkup = !rows[0].querySelector("b");
+        // Chips under the answer: builds-on coloured by state, then the other books.
+        const withChips = relatedPanel({ builds_on: [{ id: "pat", data: { term: "Patience", def: "x" }, weak: true, state: "weak" },
+          { id: "es", data: { term: "Early Stopping", def: "y" }, weak: false, state: "known" }], used_in: [], used_in_total: 0 },
+          { source_related: JSON.stringify([{ book: "ESL", text: "t" }]) });
+        document.body.appendChild(withChips);
+        r.chips = [...withChips.querySelectorAll(".related-chips > *")].map((x) => x.className + ":" + x.textContent);
+        withChips.querySelectorAll("button.related-chip")[1].click();
+        const opened = withChips.querySelectorAll(".related-row")[1];
+        r.chipOpens = !withChips.querySelector(".related-list").classList.contains("hidden") && opened.getAttribute("aria-expanded") === "true";
+        r.booksOnly = relatedPanel({ builds_on: [], used_in: [], used_in_total: 0 }, { source_related: [{ book: "PRML", text: "t" }] }).textContent;
         return r;
       }, lang);
       assert.equal(out.none, null, "no links, no button");
@@ -150,6 +163,11 @@ for (const lang of ["en", "vi"]) {
       assert.ok(out.defHidden && out.defShown);
       assert.equal(out.def, "Intervals <b>allowed</b>.", "a definition is text, never markup");
       assert.ok(out.noMarkup);
+      const lbl = lang === "en" ? ["Builds on", "Also in"] : ["Dựa trên", "Cũng có trong"];
+      assert.deepEqual(out.chips, ["related-chips-label:" + lbl[0], "related-chip is-weak:Patience", "related-chip is-known:Early Stopping",
+        "related-chips-label:" + lbl[1], "related-chip is-book:ESL"]);
+      assert.ok(out.chipOpens, "a builds-on chip opens its row in the list");
+      assert.equal(out.booksOnly, lbl[1] + "PRML", "another book alone still shows, with no list button");
       assert.deepEqual(errors, []);
     } finally { await page.close(); }
   });

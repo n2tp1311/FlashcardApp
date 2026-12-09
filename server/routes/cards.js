@@ -595,8 +595,11 @@ router.get("/cards/:id/related", requireAuth, (req, res) => {
     `WHERE l.class_id = ? AND cards.id != ? AND cards.external_id IN (${ids.map(() => "?").join(",")})`
   ).all(userId, card.class_id, req.params.id, ...ids)
     .sort((a, b) => order.get(a.external_id) - order.get(b.external_id))
-    .map(r => ({ id: r.id, data: JSON.parse(r.data),
-      weak: r.srs_due_at != null && (r.fsrs_state !== 2 || r.srs_due_at <= now) }));
+    .map(r => {
+      const weak = r.srs_due_at != null && (r.fsrs_state !== 2 || r.srs_due_at <= now);
+      // The chip's colour on the flashcard back: never studied, still shaky, or remembered.
+      return { id: r.id, data: JSON.parse(r.data), weak, state: r.srs_due_at == null ? "new" : weak ? "weak" : "known" };
+    });
   let usedIn = [], usedInTotal = 0;
   if (card.external_id) {
     // The quoted id, so "s:1" does not match a list holding "s:12".
