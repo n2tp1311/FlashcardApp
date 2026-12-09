@@ -818,6 +818,10 @@ out. Two unlike definitions are shown plain: marking the words only one had, the
 version, marked nearly every word, and its tint was hard to see in dark mode. It is a plain
 word comparison, no model, so "learn" and "learns" count as different; a definition with
 LaTeX is shown as is, since splitting it into words breaks the formula (`quizComparePanel`).
+Since 2026-12-09 the pair after a wrong pick is two labelled cards on one tinted panel:
+**The answer** (the asked card, green edge) and **You picked** (red edge), so it is plain
+which is which without reading the terms. The leech dialog shows the same pair unlabelled,
+since nothing was picked there (`quizComparePanel(cmp, asked)`).
 Each of the two cards has its own ⋯ menu (Edit card, Report this card, Delete card), because
 the card menu above the question reaches only the asked card, and a near-duplicate is
 usually the other one (`quizCompareMenu`; its items are copies of that menu's). Deleting the

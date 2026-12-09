@@ -1,3 +1,7 @@
+## 2026-12-09 — The quiz's mix-up pair is labelled
+
+Picked from the redesign previews (S4). The side-by-side comparison already existed; it read as two columns of text with only the order saying which was right. Each side is now a small card labelled The answer or You picked, green and red, on one panel. The mock's sentence "they'll be shown side by side in your next review" was left out: the Mixed up drill exists, but nothing schedules the pair together, so it would not be true.
+
 ## 2026-12-09 — Session end leads with what changed
 
 Picked from the redesign previews (S5): the end of a session should say what it did to memory, not grade it. The before/now strip and its headline already led; added the three cards that fought back under it, dropped the quiz's percentage ring and letter grade when the strip shows, and put the time on the next half's button. The mock's headline "pushed out by a week or more" was not adopted: the existing headline already picks the strongest true sentence.
