@@ -448,6 +448,16 @@ router.get("/dashboard", requireAuth, (req, res) => {
   });
 });
 
+// GET /api/stats/year — each UTC day of the last 365 with an answer: answers and study time
+// (null when no answer that day was timed). The Dashboard's year of study draws it.
+router.get("/year", requireAuth, function(req, res) {
+  var rows = db.prepare(
+    "SELECT day, SUM(cnt) AS cnt, CASE WHEN SUM(samples) > 0 THEN SUM(ms) END AS ms " +
+    "FROM attempt_daily WHERE user_id=? AND day >= date('now', '-364 days') GROUP BY day ORDER BY day"
+  ).all(req.session.userId);
+  res.json({ days: rows });
+});
+
 router.get("/analytics", requireAuth, function(req, res) {
   var uid = req.session.userId;
   var parsedDays = parseInt(req.query.days, 10);

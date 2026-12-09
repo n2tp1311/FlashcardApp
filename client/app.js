@@ -1174,6 +1174,19 @@ Object.assign(TRANSLATIONS.en, {
   "common.loadingEllipsis": "Loading…",
   "dashboard.loadFailed": "Failed to load dashboard.",
   "dashboard.studyCharts": "Study Charts",
+  "year.title": "A year of study",
+  "year.studied": "{n} days studied",
+  "year.studied_one": "1 day studied",
+  "year.longest": "longest run {n} days",
+  "year.longest_one": "longest run 1 day",
+  "year.restDays": "{n} rest days",
+  "year.restDays_one": "1 rest day",
+  "year.rest": "rest day",
+  "year.dayStudied": "{duration} studied, {n} answers",
+  "year.dayStudied_one": "{duration} studied, 1 answer",
+  "year.less": "Less",
+  "year.more": "More",
+  "year.label": "The last year: {studied} days studied, {rest} rest days",
   "dashboard.days7": "7 days",
   "dashboard.days30": "30 days",
   "dashboard.days60": "60 days",
@@ -2551,6 +2564,15 @@ Object.assign(TRANSLATIONS.vi, {
   "common.loadingEllipsis": "Đang tải…",
   "dashboard.loadFailed": "Tải bảng điều khiển thất bại.",
   "dashboard.studyCharts": "Biểu đồ học tập",
+  "year.title": "Một năm học",
+  "year.studied": "{n} ngày học",
+  "year.longest": "chuỗi dài nhất {n} ngày",
+  "year.restDays": "{n} ngày nghỉ",
+  "year.rest": "ngày nghỉ",
+  "year.dayStudied": "học {duration}, {n} lượt trả lời",
+  "year.less": "Ít",
+  "year.more": "Nhiều",
+  "year.label": "Năm qua: {studied} ngày học, {rest} ngày nghỉ",
   "dashboard.days7": "7 ngày",
   "dashboard.days30": "30 ngày",
   "dashboard.days60": "60 ngày",
@@ -15750,6 +15772,7 @@ function renderDashboard() {
     state.dashFutureDue = futureDue;
     state.dashSrs = srs;
     renderStudyCharts(analytics);
+    renderYearOfStudy(true);
     renderSrsDistribution(srs, document.getElementById("dash-srs-wrap"));
     var futureDueTitle = document.getElementById("dash-future-due-title");
     if (futureDueTitle) futureDueTitle.textContent = t("dashboard.futureDue", { n: futureDue.windowDays });
@@ -15891,6 +15914,7 @@ function setDashTab(tab) {
 
 function redrawDashCharts() {
   if (state.dashAnalytics) renderStudyCharts(state.dashAnalytics);
+  if (state.dashYear) renderYearOfStudy(false);
   if (state.dashSrs) renderSrsDistribution(state.dashSrs, document.getElementById("dash-srs-wrap"));
   if (state.dashFutureDue) renderFutureDue(state.dashFutureDue, document.getElementById("dash-future-due-wrap"));
 }
@@ -16368,6 +16392,74 @@ function renderHeatmap(rows, wrap, days) {
     }
   }
   wrap.innerHTML = html + '</div>';
+}
+
+// A year of study: one square per UTC day for the last 365, darker for more minutes. A day
+// with no answer after the first studied one is a rest day, outlined; days before it are blank,
+// so a new account does not read as a year of rest. The period pills do not change it.
+var YEAR_DAYS = 365;
+function yearOfStudy(rows, todayKey) {
+  var map = {};
+  (rows || []).forEach(function(r) { map[r.day] = r; });
+  var end = Date.parse(todayKey + "T00:00:00Z");
+  var days = [];
+  for (var i = YEAR_DAYS - 1; i >= 0; i--) {
+    var d = new Date(end - i * 86400000), key = d.toISOString().slice(0, 10), r = map[key];
+    days.push({ key: key, cnt: r ? r.cnt : 0, ms: r && r.ms ? r.ms : 0, dow: d.getUTCDay(), month: d.getUTCMonth(), day: d.getUTCDate() });
+  }
+  var maxMs = days.reduce(function(m, d) { return Math.max(m, d.ms); }, 0);
+  var started = false, run = 0, sum = { studied: 0, rest: 0, longest: 0 };
+  days.forEach(function(d, i) {
+    if (d.cnt > 0) {
+      started = true;
+      sum.studied++;
+      run++;
+      sum.longest = Math.max(sum.longest, run);
+      // Untimed answers still count as a light day.
+      d.level = maxMs && d.ms ? Math.min(4, Math.max(1, Math.ceil(d.ms / maxMs * 4))) : 1;
+    } else {
+      run = 0;
+      d.level = 0;
+      // Today is not a rest day yet.
+      d.rest = started && i < days.length - 1;
+      if (d.rest) sum.rest++;
+      d.before = !started;
+    }
+  });
+  return { days: days, sum: sum };
+}
+
+function yearOfStudyHtml(year) {
+  var MONTHS = t("dashboard.monthAbbrevs").split(",");
+  var cells = [];
+  for (var p = 0; p < year.days[0].dow; p++) cells.push('<i class="year-cell is-pad"></i>');
+  year.days.forEach(function(d) {
+    var tip = t("chart.dayMonth", { month: MONTHS[d.month], day: d.day }) + ": " +
+      (d.cnt ? t("year.dayStudied", { duration: formatStudyDuration(d.ms), n: d.cnt }) : d.rest ? t("year.rest") : "—");
+    cells.push('<i class="year-cell lv-' + d.level + (d.rest ? ' is-rest' : '') + (d.before ? ' is-before' : '') +
+      '" title="' + escHtml(tip) + '" data-tip="' + escHtml(tip) + '"></i>');
+  });
+  var s = year.sum;
+  return '<p class="year-sum">' + escHtml([t("year.studied", { n: s.studied }), t("year.longest", { n: s.longest }), t("year.restDays", { n: s.rest })].join(" · ")) + '</p>' +
+    '<div class="year-grid" style="grid-template-columns:repeat(' + Math.ceil(cells.length / 7) + ', minmax(0, 1fr))" role="img" aria-label="' +
+      escHtml(t("year.label", { studied: s.studied, rest: s.rest })) + '">' + cells.join("") + '</div>' +
+    '<div class="year-key" aria-hidden="true"><span>' + escHtml(t("year.less")) + '</span><i class="year-cell lv-1"></i><i class="year-cell lv-2"></i><i class="year-cell lv-3"></i><i class="year-cell lv-4"></i><span>' +
+      escHtml(t("year.more")) + '</span><i class="year-cell lv-0 is-rest"></i><span>' + escHtml(t("year.rest")) + '</span></div>';
+}
+
+// fetch: the Dashboard opening; a redraw (tab switch, language) reuses the last answer.
+function renderYearOfStudy(fetch) {
+  var wrap = document.getElementById("dash-year-wrap");
+  if (!wrap) return;
+  var card = wrap.closest(".stat-card");
+  if (!IS_SERVER || !store.getYear) { card.classList.add("hidden"); return; }
+  var draw = function(rows) {
+    var year = yearOfStudy(rows, new Date().toISOString().slice(0, 10));
+    card.classList.toggle("hidden", !year.sum.studied);
+    wrap.innerHTML = year.sum.studied ? yearOfStudyHtml(year) : "";
+  };
+  if (!fetch && state.dashYear) { draw(state.dashYear); return; }
+  store.getYear().then(function(r) { state.dashYear = r.days || []; draw(state.dashYear); }).catch(function() {});
 }
 
 function heatmapCellHtml(cls, tip) {
@@ -17612,6 +17704,7 @@ var SQLiteAdapter = (function() {
     getNewCardEstimate: function() { return req("GET", "/stats/new-card-estimate"); },
     getClassEta: function() { return req("GET", "/stats/class-eta"); },
     getWeekRecap: function() { return req("GET", "/stats/week-recap"); },
+    getYear: function() { return req("GET", "/stats/year"); },
     markWeekRecapSeen: function(week) { return req("POST", "/stats/week-recap/seen", { week: week }); },
     getTrend: function(type, id) { return req("GET", "/stats/trend?scope=" + type + "&id=" + id); },
     getClassAccuracy: function() { return req("GET", "/stats/accuracy/classes"); },
