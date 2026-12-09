@@ -3165,6 +3165,16 @@ code {
 .quiz-compare { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
 .quiz-compare-head { font-weight: 600; margin-bottom: 8px; }
 .quiz-compare-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+/* After a wrong answer: two labelled cards side by side, the answer in green, the pick in red,
+   on one tinted panel so the pair reads as one thing to tell apart. */
+.quiz-compare:has(.quiz-compare-col.is-answer) { border-top: 0; padding: 12px; background: var(--surface2); border-radius: var(--radius); }
+.quiz-compare-col.is-answer, .quiz-compare-col.is-picked {
+  min-width: 0; padding: 10px 12px; background: var(--surface); border-radius: var(--radius-sm); border-left: 3px solid var(--success);
+}
+.quiz-compare-col.is-picked { border-left-color: var(--danger); }
+.quiz-compare-role { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--success); margin-bottom: 2px; }
+.is-picked > .quiz-compare-role { color: var(--danger); }
+.quiz-compare-col.is-answer .dropdown-wrap.quiz-compare-menu, .quiz-compare-col.is-picked .dropdown-wrap.quiz-compare-menu { top: 4px; right: 4px; }
 .quiz-compare-term { font-weight: 600; margin-bottom: 4px; }
 .quiz-compare-col { position: relative; }
 .quiz-compare-col:has(> .quiz-compare-menu) .quiz-compare-term { padding-right: 32px; }

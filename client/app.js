@@ -1499,6 +1499,8 @@ Object.assign(TRANSLATIONS.en, {
   "quiz.pickedMarked": "That card is back in today's reviews too.",
   "quiz.mixTitle": "Tell them apart",
   "quiz.mixTitleN": "Mixed up {n} times",
+  "quiz.mixAnswer": "The answer",
+  "quiz.mixPicked": "You picked",
   "quiz.mixDrill": "Tell them apart · mixed up {n} times",
   "quiz.mixDrillOnce": "Tell them apart · mixed up once",
   "quiz.rivalTag": "Mixed up before · {term}",
@@ -2866,6 +2868,8 @@ Object.assign(TRANSLATIONS.vi, {
   "quiz.pickedMarked": "Thẻ đó cũng được đưa vào ôn lại hôm nay.",
   "quiz.mixTitle": "Phân biệt hai thẻ",
   "quiz.mixTitleN": "Đã nhầm {n} lần",
+  "quiz.mixAnswer": "Đáp án",
+  "quiz.mixPicked": "Bạn đã chọn",
   "quiz.mixDrill": "Phân biệt hai thẻ · đã nhầm {n} lần",
   "quiz.mixDrillOnce": "Phân biệt hai thẻ · đã nhầm một lần",
   "quiz.rivalTag": "Từng nhầm · {term}",
@@ -12785,7 +12789,7 @@ function showQuizPickedNote(picked) {
   term.textContent = picked.term;
   el.append(parts[0], term, parts[1] || "");
   if (picked.marked) el.append(" " + t("quiz.pickedMarked"));
-  if (picked.compare) el.appendChild(quizComparePanel(picked.compare));
+  if (picked.compare) el.appendChild(quizComparePanel(picked.compare, true));
   document.getElementById("quiz-options").after(el);
 }
 
@@ -12794,7 +12798,9 @@ function showQuizPickedNote(picked) {
 // since marking nearly every word marked nothing. A plain word comparison, no model. LaTeX is
 // shown as is: split into words, it breaks.
 var QUIZ_COMPARE_OVERLAP = 0.4;
-function quizComparePanel(cmp) {
+// After a wrong quiz answer (asked), each side is labelled: the asked card is the answer and the
+// other is what was picked. The leech panel shows the same pair unlabelled: nothing was picked.
+function quizComparePanel(cmp, asked) {
   var wrap = document.createElement("div");
   wrap.className = "quiz-compare";
   var head = document.createElement("div");
@@ -12815,7 +12821,13 @@ function quizComparePanel(cmp) {
     shared / Math.min(ownLong.length, otherLong.length) >= QUIZ_COMPARE_OVERLAP;
   [[cmp.own, cmp.other], [cmp.other, cmp.own]].forEach(function(pair, i) {
     var col = document.createElement("div");
-    col.className = "quiz-compare-col";
+    col.className = "quiz-compare-col" + (asked ? (i ? " is-picked" : " is-answer") : "");
+    if (asked) {
+      var role = document.createElement("div");
+      role.className = "quiz-compare-role";
+      role.textContent = t(i ? "quiz.mixPicked" : "quiz.mixAnswer");
+      col.appendChild(role);
+    }
     var term = document.createElement("div");
     term.className = "quiz-compare-term";
     term.textContent = pair[0].term;

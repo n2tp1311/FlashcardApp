@@ -120,6 +120,9 @@ test("Setup's Mixed up pill, the two-option drill and the compare panel, in the 
         other: { term: "The Inner Game beyond an individual", def: "The Inner Game has been going on well before any individual is born and will continue well after that individual dies." } });
       out.unlikeDimmed = unlike.querySelectorAll(".quiz-compare-same").length;
       out.text = panel.querySelector(".quiz-compare-def").textContent;
+      const asked = quizComparePanel({ own: cards[0].data, other: cards[1].data, n: 2 }, true);
+      out.roles = [...asked.querySelectorAll(".quiz-compare-col")].map((c) => c.className + ":" + (c.querySelector(".quiz-compare-role") || {}).textContent);
+      out.noRoles = panel.querySelectorAll(".quiz-compare-role").length;
       out.once = quizComparePanel({ own: cards[0].data, other: cards[1].data, n: 1 }).querySelector(".quiz-compare-head").textContent;
       return out;
     });
@@ -140,6 +143,8 @@ test("Setup's Mixed up pill, the two-option drill and the compare panel, in the 
       "much shared wording: the shared words dim, the rest stand out");
     assert.equal(r.text, "share of real positives the model finds", "dimming keeps the text whole");
     assert.equal(r.unlikeDimmed, 0, "two unlike definitions are shown plain");
+    assert.deepEqual(r.roles, ["quiz-compare-col is-answer:The answer", "quiz-compare-col is-picked:You picked"], "after a wrong answer each side is labelled");
+    assert.equal(r.noRoles, 0, "the leech panel's pair is unlabelled: nothing was picked");
   } finally { await browser.close(); l.close(); }
 });
 
@@ -148,4 +153,5 @@ test("the drill flag comes only from Setup's Mixed up filter, for a quiz", () =>
   assert.match(appJs, /state\.pendingMixedUp = filter === "mixedUp";\n    launchStudy\(filtered, mode, order\);/);
   assert.match(appJs, /state\.quizMixedUp = !!state\.pendingMixedUp && mode === "quiz";\n  state\.pendingMixedUp = false;/);
   assert.match(appJs, /resultEntry\.picked\.compare = \{ own: card\.data, other: pickedCard\.data/);
+  assert.match(appJs, /if \(picked\.compare\) el\.appendChild\(quizComparePanel\(picked\.compare, true\)\);/);
 });
