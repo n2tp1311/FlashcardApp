@@ -1,3 +1,9 @@
+## 2026-12-10 — A knowledge map after all: books and chapters, not cards
+
+This reverses part of the 2026-10-19 decision. A preview with one dot per card (1,657 for Deep Learning) was too busy to read, the user said, which agrees with why the map was dropped then. A second preview with one ring per book on Home and one per chapter on a class screen was picked, both. A ring sits at the median of its cards on KnowledgeApp's map: one card's position carries little, but a median over hundreds is steady, and books that land together (ESL, ISLP, Deep Learning) do share their subject. The map is an overview and a way in (Open class, Study this chapter); the study order stays the book's, as decided then.
+
+The cost: one more column pair per card and one more push in every sync; a class made by hand is not on the map.
+
 ## 2026-12-09 — Card neighbours as chips under the answer
 
 Picked from the redesign previews (J2): under the answer, "Builds on: X" and "Also in <book>: Y", each coloured by memory state. Both links already synced from KnowledgeApp (`needs`, `source_related`) and the folded Related cards list already showed them, so the change is visible chips above that list. Colour is given to the builds-on chips only: the other-book link carries the book and its passage, not a card in this account, so it has no state to show.

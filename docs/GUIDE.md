@@ -1899,6 +1899,33 @@ flagged `deleted` and owned by the caller and skips the rest, so a list made bef
 single delete, and attempts stay, so stats and streaks are unchanged. The button is hidden
 when no removed card is shown.
 
+### The knowledge map
+
+KnowledgeApp sends each linked card's place on its own map (`POST
+/api/integrations/knowledge/map`, `{external_id, x, y}`, into `cards.map_x`, `map_y`; null
+clears). The positions come from its t-SNE layout of every card it holds, so two cards close
+together are close in meaning, across books too. One card's place says little (the 2026-10-19
+reason for not building a map); the median of a book's or a chapter's cards is steadier, so
+the map draws only those.
+
+`GET /api/stats/map` gives one ring per class with placed cards: its median `x`, `y` and its
+cards counted `[new, weak, known]`, with the weak rule of the builds-on chips (§8: studied,
+and not yet in review or due now). With `class_id` it gives one ring per chapter of that
+class, the lesson title before " — ", with the chapter's lesson ids.
+
+Home's view toggle has a third button, Map (server mode only: the offline store has no
+positions). A class screen gets List | Map beside the sort when two or more of its chapters
+are placed. `renderKnowledgeMap` draws each ring sized by its card count with a green arc for
+remembered and amber for to review, the percentage (or the chapter number) inside and the
+name under it. Tapping a ring shows its counts, Open class or Study this chapter, and the
+three rings closest in meaning. `mapPlace` spreads the medians half linearly and half by rank,
+since one far book otherwise squeezes the rest into a corner, then pushes overlapping
+ring-and-label boxes apart. When 47 long names cannot fit 680 px it makes the map taller
+rather than letting them overlap. On a phone the drawing keeps 760 px and scrolls sideways
+inside its box, because shrunk to the screen the names were 5 px.
+
+A class made by hand has no place; Home says how many classes are left off.
+
 ### Classes and lessons from KnowledgeApp's side
 
 | Route | What it is for |
@@ -1927,8 +1954,10 @@ of them was half word matches ("Kernel Trick" needing a convolution "Kernel") --
 were the book naming a concept before its chapter explains it, on purpose. Following them
 would pull chapter 18 into chapter 13. (The links are shown, folded, as each card's Related
 cards, §8.) A knowledge map was considered at the same time and
-not built: Khan Academy and Duolingo both moved to a linear path, and this data's 2-D map
-positions carry little meaning.
+not built as a way to study: Khan Academy and Duolingo both moved to a linear path, and this
+data's 2-D map positions carry little meaning card by card. It came back on 2026-12-10 as an
+overview only, one ring per book or chapter ("The knowledge map" below), where the positions
+are medians over hundreds of cards; the study order is still the book's.
 
 Crediting a card's prerequisites when it is answered right -- Math Academy's implicit
 repetition, which would push their next reviews later -- was measured and not built
