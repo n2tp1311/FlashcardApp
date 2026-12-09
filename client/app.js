@@ -15149,8 +15149,9 @@ function countUpNumber(el) {
 // Meeting the goal is celebrated once a day; every later visit that day shows the green
 // ring alone, or the burst becomes wallpaper.
 function goalSparkOnce(hero) {
-  var ring = hero.querySelector(".goal-ring.met");
-  if (!ring) return;
+  // The Dashboard's ring, or Home's goal bar (homeRitualCard), whose burst sits at its middle.
+  var ring = hero.querySelector(".goal-ring.met"), bar = hero.querySelector(".ritual-goal.is-met");
+  if (!ring && !bar) return;
   var day = new Date().toDateString();
   try {
     if (localStorage.getItem("fc-goal-spark-day") === day) return;
@@ -15164,7 +15165,7 @@ function goalSparkOnce(hero) {
     dot.style.setProperty("--a", (i * 45) + "deg");
     burst.appendChild(dot);
   }
-  ring.parentNode.insertBefore(burst, ring);
+  if (ring) ring.parentNode.insertBefore(burst, ring); else bar.appendChild(burst);
   setTimeout(function() { burst.remove(); }, 1200);
 }
 

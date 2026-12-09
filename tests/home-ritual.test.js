@@ -123,3 +123,24 @@ test("wide: halves side by side, reviews wider; phone: stacked, nothing overflow
   assert.equal(phone.overflow, "", "no sideways scroll");
   assert.ok(phone.goH >= 44, "the button is a full touch target");
 });
+
+test("a met goal bursts from the middle of Home's goal bar", async () => {
+  const met = { count: 58, activity: { studyMs: 0, newCards: 0, reviews: 58 }, medianMs: {} };
+  const p = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  await p.setContent("<!doctype html><body style='margin:0;padding:12px'>" + card(load({ studyNowDue: 0 }), met) + "</body>");
+  await p.addStyleTag({ path: path.join(root, "client", "style.css") });
+  await p.addScriptTag({ content: fn("goalSparkOnce") });
+  const r = await p.evaluate(() => {
+    const hero = document.querySelector(".dash-hero-card");
+    goalSparkOnce(hero);
+    const bar = document.querySelector(".ritual-goal").getBoundingClientRect();
+    const fill = document.querySelector(".ritual-goal > i").getBoundingClientRect();
+    const spark = document.querySelector(".goal-spark").getBoundingClientRect();
+    return { dots: document.querySelectorAll(".ritual-goal .goal-spark i").length, fillW: fill.width, barW: bar.width,
+      dx: Math.round(spark.left - (bar.left + bar.width / 2)), dy: Math.round(spark.top - (bar.top + bar.height / 2)) };
+  });
+  await p.close();
+  assert.equal(r.dots, 8, "one burst of eight dots");
+  assert.equal(r.fillW, r.barW, "the burst's dots do not take the fill's style");
+  assert.deepEqual([r.dx, r.dy], [0, 0]);
+});

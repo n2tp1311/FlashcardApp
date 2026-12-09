@@ -3574,10 +3574,12 @@ code {
 .ritual-in { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: center; text-align: center; }
 .ritual.is-skeleton .ritual-in { gap: 16px; padding-bottom: 16px; }
 .ritual-date { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); }
-.ritual-goal { width: 120px; height: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; }
-.ritual-goal i { display: block; height: 100%; border-radius: 2px; background: var(--primary); }
-.ritual-goal.is-met i { background: var(--success); }
-.dash-hero-card.is-entering .ritual-goal i { animation: ritual-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: left; }
+/* Not overflow: hidden, so the goal-met burst (goalSparkOnce) can fly out of it. */
+.ritual-goal { position: relative; width: 120px; height: 4px; border-radius: 2px; background: var(--surface2); }
+.ritual-goal > i { display: block; height: 100%; border-radius: 2px; background: var(--primary); }
+.ritual-goal.is-met > i { background: var(--success); }
+.ritual-goal .goal-spark { left: 50%; }
+.dash-hero-card.is-entering .ritual-goal > i { animation: ritual-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: left; }
 @keyframes ritual-grow { from { transform: scaleX(0); } }
 .ritual-head { margin: 4px 0 0; font-size: clamp(1.375rem, 4cqi, 2.125rem); line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
 .ritual.is-done .ritual-head { color: var(--success); }
@@ -3600,7 +3602,7 @@ code {
   .ritual-halves { flex-direction: column; }
   .ritual-half { min-width: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .dash-hero-card.is-entering .ritual-goal i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dash-hero-card.is-entering .ritual-goal > i { animation: none; } }
 @media (max-width: 480px) { .ritual { padding: 24px 14px 10px; } }
 @media (prefers-reduced-motion: reduce) { .study-now:active { transform: none; } }
 .dash-goal-title { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
