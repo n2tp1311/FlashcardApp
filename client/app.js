@@ -1174,6 +1174,12 @@ Object.assign(TRANSLATIONS.en, {
   "common.loadingEllipsis": "Loading…",
   "dashboard.loadFailed": "Failed to load dashboard.",
   "dashboard.studyCharts": "Study Charts",
+  "skim.title": "Skim the chapter first",
+  "skim.lead": "{n} new cards, in the book's order. Read the terms once, then start.",
+  "skim.start": "Start",
+  "skim.skip": "Skip",
+  "skim.off": "Don't skim first in this class",
+  "skim.more": "and {n} more",
   "year.title": "A year of study",
   "year.studied": "{n} days studied",
   "year.studied_one": "1 day studied",
@@ -2564,6 +2570,12 @@ Object.assign(TRANSLATIONS.vi, {
   "common.loadingEllipsis": "Đang tải…",
   "dashboard.loadFailed": "Tải bảng điều khiển thất bại.",
   "dashboard.studyCharts": "Biểu đồ học tập",
+  "skim.title": "Lướt qua chương trước",
+  "skim.lead": "{n} thẻ mới, theo thứ tự trong sách. Đọc qua các thuật ngữ một lần rồi bắt đầu.",
+  "skim.start": "Bắt đầu",
+  "skim.skip": "Bỏ qua",
+  "skim.off": "Không lướt trước ở lớp này",
+  "skim.more": "và {n} thẻ nữa",
   "year.title": "Một năm học",
   "year.studied": "{n} ngày học",
   "year.longest": "chuỗi dài nhất {n} ngày",
@@ -10656,7 +10668,8 @@ function launchStudy(filtered, mode, order) {
     state.studySessionLog = {};
     state.studySessionNewSet = {};
     filtered.forEach(function(c) { if (!c.last_studied_at) state.studySessionNewSet[c.id] = true; });
-    startFlashcards();
+    var skim = state.cram ? [] : skimCards(filtered);
+    if (skim.length && !skimOff(skimClassKey(skim))) showSkim(skim); else startFlashcards();
   } else if (mode === "quiz") {
     state.quizCards  = filtered;
     // Study now holds only the due cards, too few of each book to choose wrong answers from.
@@ -10667,6 +10680,81 @@ function launchStudy(filtered, mode, order) {
     startQuiz();
   }
 }
+
+/* ============================
+   SKIM THE CHAPTER FIRST
+   ============================ */
+
+// Before a flashcard session with new cards, their terms in book order, a section heading per
+// lesson and half a line of each definition: seeing the shape of the chapter first makes the
+// cards land as parts of one thing. Start and Skip both begin the session; the checkbox turns
+// it off for that class, remembered on this device.
+var SKIM_MIN = 3, SKIM_SHOW = 40, SKIM_DEF_WORDS = 12, SKIM_OFF_KEY = "fc-skim-off";
+
+function skimCards(cards) {
+  // fsrs_last_review_at moves on the client when a card is graded, so a retry of this
+  // session's missed cards is not skimmed again; last_studied_at does not.
+  var fresh = cards.filter(function(c) { return !c.last_studied_at && !c.fsrs_last_review_at && c.format === "term-def" && c.data && c.data.term; });
+  return fresh.length >= SKIM_MIN ? fresh : [];
+}
+
+function skimClassKey(cards) {
+  var lessons = (state.studyScope && state.studyScope.lessons) || [];
+  var l = lessons.find(function(x) { return x.id === cards[0].lesson_id; });
+  return String(cards[0].class_id || (l && l.class_id) || "any");
+}
+
+// shortcut: per device in localStorage; move to account preferences if it should follow the user.
+function skimOff(key) {
+  try { return (JSON.parse(localStorage.getItem(SKIM_OFF_KEY) || "[]")).indexOf(key) !== -1; } catch (_) { return false; }
+}
+function setSkimOff(key, off) {
+  try {
+    var list = JSON.parse(localStorage.getItem(SKIM_OFF_KEY) || "[]").filter(function(k) { return k !== key; });
+    if (off) list.push(key);
+    localStorage.setItem(SKIM_OFF_KEY, JSON.stringify(list));
+  } catch (_) {}
+}
+
+function skimHalfLine(def) {
+  var words = String(def || "").replace(/\s+/g, " ").trim().split(" ");
+  return words.length > SKIM_DEF_WORDS ? words.slice(0, SKIM_DEF_WORDS).join(" ") + "…" : words.join(" ");
+}
+
+function skimHtml(cards, lessons) {
+  var byId = {};
+  (lessons || []).forEach(function(l) { byId[l.id] = l; });
+  var out = [], last = null, sec = 0;
+  cards.slice(0, SKIM_SHOW).forEach(function(c) {
+    if (c.lesson_id !== last) {
+      if (last !== null) out.push('</ol></section>');
+      last = c.lesson_id;
+      sec++;
+      var title = byId[c.lesson_id] ? splitLessonTitle(byId[c.lesson_id].title) : null;
+      out.push('<section class="skim-sec"><h3 class="skim-sec-head"><span class="skim-sec-n">' + sec + '</span>' +
+        escHtml(title ? (title.topic || title.chapter) : "") + '</h3><ol class="skim-terms">');
+    }
+    out.push('<li><b>' + escHtml(c.data.term) + '</b><span>' + escHtml(skimHalfLine(c.data.def)) + '</span></li>');
+  });
+  out.push('</ol></section>');
+  if (cards.length > SKIM_SHOW) out.push('<p class="skim-more">' + escHtml(t("skim.more", { n: cards.length - SKIM_SHOW })) + '</p>');
+  return out.join("");
+}
+
+function showSkim(cards) {
+  var key = skimClassKey(cards);
+  document.getElementById("skim-lead").textContent = t("skim.lead", { n: cards.length });
+  document.getElementById("skim-list").innerHTML = skimHtml(cards, state.studyScope && state.studyScope.lessons);
+  var off = document.getElementById("skim-off");
+  off.checked = false;
+  off.onchange = function() { setSkimOff(key, off.checked); };
+  showScreen("skim");
+  document.getElementById("btn-skim-start").focus();
+}
+
+["btn-skim-start", "btn-skim-skip"].forEach(function(id) {
+  document.getElementById(id).addEventListener("click", function() { startFlashcards(); });
+});
 
 /* ============================
    FLASHCARD STUDY

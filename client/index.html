@@ -928,6 +928,22 @@
   </div>
 </div>
 
+<!-- ===== SCREEN: Skim the chapter first (before new flashcards) ===== -->
+<div id="screen-skim" class="screen">
+  <header class="app-header">
+    <h2 class="screen-title" data-i18n="skim.title">Skim the chapter first</h2>
+  </header>
+  <div class="skim-container">
+    <p class="skim-lead" id="skim-lead"></p>
+    <div class="skim-list" id="skim-list"></div>
+    <div class="skim-actions">
+      <button type="button" class="btn btn-primary" id="btn-skim-start" data-primary data-i18n="skim.start">Start</button>
+      <button type="button" class="btn btn-ghost" id="btn-skim-skip" data-i18n="skim.skip">Skip</button>
+      <label class="skim-off"><input type="checkbox" id="skim-off"> <span data-i18n="skim.off">Don't skim first in this class</span></label>
+    </div>
+  </div>
+</div>
+
 <!-- ===== SCREEN: Quiz Results ===== -->
 <div id="screen-results" class="screen">
   <header class="app-header">
