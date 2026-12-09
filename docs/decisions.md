@@ -1,3 +1,9 @@
+## 2026-12-09 — A year of study on the Dashboard
+
+Picked from the redesign previews (I5). Placement was open between the Dashboard and Achievements; it went at the top of the Dashboard's Study charts, where the other history lives. It has its own route because `/analytics` caps its window at 90 days and the period pills should not change a year. Shade is by minutes, not answers, as the mock said; rest days are outlined so a day off reads as a choice, not a hole.
+
+The cost: one more request when the Dashboard opens (365 rows at most, from the rollup).
+
 ## 2026-12-09 — The quiz's mix-up pair is labelled
 
 Picked from the redesign previews (S4). The side-by-side comparison already existed; it read as two columns of text with only the order saying which was right. Each side is now a small card labelled The answer or You picked, green and red, on one panel. The mock's sentence "they'll be shown side by side in your next review" was left out: the Mixed up drill exists, but nothing schedules the pair together, so it would not be true.

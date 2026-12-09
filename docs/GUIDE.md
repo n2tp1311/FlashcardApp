@@ -1530,6 +1530,17 @@ closed on the phone does not reappear on the laptop.
 correct (`lib/attemptDaily.js`). The heatmap, weekly trends, grade mix and study time
 read it instead of rescanning `attempts`.
 
+**A year of study** (`GET /api/stats/year`, `yearOfStudy`, 2026-12-09) heads the Study
+charts tab: one square per UTC day for the last 365 days from `attempt_daily`, in week
+columns, darker in four steps by that day's study time against the year's busiest day
+(answers with no timing still count as the lightest step). A day with no answer after the
+first studied day is a **rest day**, drawn as an outline rather than a fill: a gap, not a
+failure. Days before the first studied one are blank, so a new account does not read as a
+year of rest, and today is not a rest day until it is over. Above the grid one line says
+"231 days studied · longest run 48 days · 19 rest days". The period pills do not change
+it, and it is fetched once when the Dashboard opens; a redraw reuses the answer. Local
+mode has no rollup and shows nothing.
+
 Measured on a synthetic account the size of the real one (80k cards, 120k attempts):
 `/api/stats/analytics` took 0.98 s and `/api/stats/dashboard` 0.38 s, during which the
 synchronous server answered nobody. The rollup is about 3k rows for 120k attempts, and
