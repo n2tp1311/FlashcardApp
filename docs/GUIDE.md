@@ -2330,8 +2330,10 @@ Most study happens on an iPhone, and several decisions are about it:
   capped, no cards and a session to resume take the headline's place with their usual
   wording. The tiles made Home something to read before starting; the user picked this from
   four directions (a forgetting curve, a concept map, this, a bookshelf). The cost on Home:
-  no week dots, above-average run, study-time sparkline, mastery bar or goal-met burst;
-  they are on the Dashboard. The column's grid is `minmax(0, 1fr)`: an auto track grew to
+  no week dots, above-average run, study-time sparkline or mastery bar; they are on the
+  Dashboard. The goal-met burst came back the same day: `goalSparkOnce` takes Home's met
+  goal bar as well as the Dashboard's ring and bursts from the bar's middle, so the bar does
+  not clip (no `overflow: hidden`) and its fill is `.ritual-goal > i`, not the burst's dots. The column's grid is `minmax(0, 1fr)`: an auto track grew to
   the halves' nowrap text and pushed a phone sideways. `tests/home-ritual.test.js`
 - **The Dashboard's hero is Today's band over three equal tiles.** From 480px Today spans the top; from
   760px its goal sits on the left and Study now with its settings line beside it, and the

@@ -2,7 +2,7 @@
 
 Asked for an innovative design, four directions for Home were previewed: a forgetting curve with every card as a dot, a map of concepts lit by mastery, a daily ritual, and a bookshelf of classes. The user picked the ritual. Home's card is now one sentence about the goal, Study now's two halves in the order they run, one button, and a foot line of streak, time a day and cards mastered. The Dashboard keeps the tiles. The design tool's suggestion (claymorphism, purple, a children's font) was dropped as wrong for adults studying textbooks.
 
-The cost: Home loses the week dots, the above-average run, the study-time sparkline, the mastery bar, the goal-met burst and the gear; all but the burst are on the Dashboard.
+The cost: Home loses the week dots, the above-average run, the study-time sparkline, the mastery bar and the gear, all still on the Dashboard. The goal-met burst was dropped too, then brought back on the goal bar the same day at the user's request.
 
 ## 2026-12-09 — Study now's settings are a screen of their own
 
