@@ -1,3 +1,9 @@
+## 2026-12-09 — Card neighbours as chips under the answer
+
+Picked from the redesign previews (J2): under the answer, "Builds on: X" and "Also in <book>: Y", each coloured by memory state. Both links already synced from KnowledgeApp (`needs`, `source_related`) and the folded Related cards list already showed them, so the change is visible chips above that list. Colour is given to the builds-on chips only: the other-book link carries the book and its passage, not a card in this account, so it has no state to show.
+
+The cost: Related cards was folded so a wrong word-match link would not sit on every card; a wrong builds-on link now shows as a chip. The used-in list, the noisier of the two, stays folded.
+
 ## 2026-12-09 — Show the card in the book: its sentence, no page
 
 Picked from the redesign previews (I2): after answering, see the paragraph the card came from with its sentence highlighted, plus section and page. Checking what syncs first: KnowledgeApp already sends the passage, the text either side (Read more) and other books' passages, so the only new piece is the highlighted sentence, found by word overlap in the client. Section and page were dropped: KnowledgeApp keeps no page numbers, and it stopped sending headings on purpose because the chunker's headings are often wrong, so a label would mislead.

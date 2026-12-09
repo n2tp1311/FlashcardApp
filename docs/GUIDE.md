@@ -774,6 +774,14 @@ was the other layout previewed; the eye had to jump between them.
   cards that say "early stopping", so a wrong link should cost a line behind a tap, not a line
   on every card. Looked up as the card is shown; a reply for a card already left is dropped.
   Flashcards only, not gap-fill passages or the quiz.
+  **Card neighbours** (`relatedChips`, 2026-12-09) sit above that button, always shown: one
+  wrapping line of chips, "Builds on" with up to three of the cards it builds on, each
+  coloured by memory state (`state` on each `builds_on` row: dashed for never studied, amber
+  for still learning or due, green for remembered), then "Also in" with the other books
+  that explain the same concept (`cards.source_related`). A builds-on chip opens the list
+  and its row. This undoes part of the folding above for the builds-on links: the user
+  picked visible neighbours from the redesign previews, accepting that a wrong word-match
+  link now costs a chip on the back. The used-in list stays folded.
   **The quiz still opens it only after a miss.** A wrong quiz answer opens the passage (a
   wrong answer waits for Next anyway); a right one keeps it folded, because a right answer
   moves on by itself and an open panel would stop it. Plain Flashcard mode adds no step
