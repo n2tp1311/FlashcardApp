@@ -670,7 +670,7 @@ test("Study now reviews first in the chosen mode, then offers the new cards as f
     assert.deepEqual(r.reviewBar, { text: "Review 1 / 2", fill: "scaleX(0.25)", marks: ["notch@50%"], labels: "Review 2New 2", done: false });
     assert.deepEqual(r.newBar, { text: "New 1 / 2", fill: "scaleX(0.75)", marks: ["notch@50%"], labels: "Reviewed ✓New 1/2", done: true });
     delete r.reviewBar; delete r.newBar;
-    assert.deepEqual(r, { first: "quiz", quizCount: 2, results: "results", learn: "Learn 2 new cards",
+    assert.deepEqual(r, { first: "quiz", quizCount: 2, results: "results", learn: "Learn 2 new cards · <1 min",
       then: "flashcard", studyIds: ["q3", "q4"], mode: "flashcard" });
   });
 });

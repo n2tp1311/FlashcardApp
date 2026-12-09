@@ -1074,6 +1074,10 @@ Object.assign(TRANSLATIONS.en, {
   "memend.fresh_one": "1 new card had no place before this session.",
   "memend.rowBefore": "Before",
   "memend.rowNow": "Now",
+  "hard.title": "The cards that fought back",
+  "hard.missed": "missed {n} times",
+  "hard.missedOnce": "missed once",
+  "hard.slow": "slow, {n} s",
   "quiz.ifWrong": "If wrong: back in {time}",
   "studyNow.barReview": "Review {n}",
   "studyNow.barReviewDone": "Reviewed ✓",
@@ -2448,6 +2452,10 @@ Object.assign(TRANSLATIONS.vi, {
   "memend.fresh": "{n} thẻ mới chưa có chỗ trước phiên này.",
   "memend.rowBefore": "Trước phiên",
   "memend.rowNow": "Bây giờ",
+  "hard.title": "Những thẻ khó nhất",
+  "hard.missed": "sai {n} lần",
+  "hard.missedOnce": "sai một lần",
+  "hard.slow": "chậm, {n} giây",
   "quiz.ifWrong": "Nếu sai: gặp lại sau {time}",
   "studyNow.barReview": "Ôn {n}",
   "studyNow.barReviewDone": "Đã ôn ✓",
@@ -9606,6 +9614,7 @@ function beginStudySession() {
   state.memStrip = { entries: {}, dueAt: {}, last: null, lastNotDue: false };
   state.sessionMs = 0;
   state.sessionDurations = [];
+  state.sessionCards = {};
   state.sessionTodayAtStart = null;
   var token = state.sessionToken = {};
   if (IS_SERVER && store.getToday) {
@@ -9645,6 +9654,49 @@ if (typeof document !== "undefined" && document.addEventListener) {
     if (cardClockHiddenAt !== null) shiftCardClocks(state, Date.now() - cardClockHiddenAt);
     cardClockHiddenAt = null;
   });
+}
+
+// Each card's misses and longest answer this session, for the end screen's hardest cards.
+// Returns the card's tally before this answer, so an undone grade can put it back.
+function noteSessionCard(card, missed, ms) {
+  var all = state.sessionCards = state.sessionCards || {};
+  var before = all[card.id] ? Object.assign({}, all[card.id]) : null;
+  var e = all[card.id] || (all[card.id] = { card: card, misses: 0, ms: 0 });
+  if (missed) e.misses++;
+  if (typeof ms === "number" && ms > 0) e.ms = Math.max(e.ms, Math.min(ms, SESSION_CARD_MAX_MS));
+  return before;
+}
+
+// The cards that fought back: missed the most, then slowest. A card answered right counts
+// only when it took at least twice the session's median and 20 s, so a calm pace shows none.
+var SESSION_HARD_MAX = 3, SESSION_SLOW_MIN_MS = 20000;
+function sessionHardest(tally, durations) {
+  var d = (durations || []).slice().sort(function(a, b) { return a - b; });
+  var median = d.length ? d[Math.floor(d.length / 2)] : 0;
+  var slow = Math.max(SESSION_SLOW_MIN_MS, 2 * median);
+  return Object.keys(tally || {}).map(function(id) { return tally[id]; })
+    .filter(function(e) { return needTerm(e.card) && (e.misses > 0 || e.ms >= slow); })
+    .sort(function(a, b) { return b.misses - a.misses || b.ms - a.ms; })
+    .slice(0, SESSION_HARD_MAX);
+}
+
+function sessionHardHtml(list) {
+  if (!list.length) return "";
+  return '<p class="session-hard-title">' + escHtml(t("hard.title")) + '</p><ul class="session-hard-list">' +
+    list.map(function(e) {
+      var why = e.misses > 1 ? t("hard.missed", { n: e.misses }) : e.misses ? t("hard.missedOnce")
+        : t("hard.slow", { n: Math.round(e.ms / 1000) });
+      return '<li class="session-hard-item' + (e.misses ? ' is-missed' : '') + '"><b>' + escHtml(needTerm(e.card)) + '</b>' +
+        '<span>' + escHtml(why) + '</span></li>';
+    }).join("") + '</ul>';
+}
+
+function renderSessionHard(id) {
+  var box = document.getElementById(id);
+  if (!box) return;
+  var html = sessionHardHtml(sessionHardest(state.sessionCards, state.sessionDurations));
+  box.innerHTML = html;
+  box.classList.toggle("hidden", !html);
 }
 
 function addSessionTime(ms) {
@@ -9944,6 +9996,7 @@ function showFlashcardSummary() {
     { label: t("done.time"), value: formatSessionTime(state.sessionMs), tone: "blue" }
   ], gradedIds.filter(function(id) { return state.studySessionNewSet[id]; }));
   renderMemEnd("summary-memend");
+  renderSessionHard("summary-hard");
   document.getElementById("summary-new-count").textContent = newCount;
   document.getElementById("summary-review-count").textContent = total - newCount;
 
@@ -12483,6 +12536,7 @@ function markCard(known, grade, forceRetype) {
   if (state.studyCardShownAt) attemptFields.durationMs = Date.now() - state.studyCardShownAt;
   if (state.typeToCompare && document.getElementById("fc-type-input").value.trim()) attemptFields.typed = true;
   undo.sessionMs = addSessionTime(attemptFields.durationMs);
+  undo.tally = { before: noteSessionCard(card, !known, attemptFields.durationMs) };
   var mem = state.cram ? null : memStripAnswer("fc", card,
     card.srs_due_at && card.srs_due_at > Math.floor(Date.now() / 1000),
     !known ? card.fsrs_preview_again : grade === "hard" ? card.fsrs_preview_hard :
@@ -12555,6 +12609,9 @@ function restoreGradedCard(undo) {
   if (undo.prevKnown === undefined) delete state.studyKnownMap[id]; else state.studyKnownMap[id] = undo.prevKnown;
   if (undo.prevLog === undefined) delete state.studySessionLog[id]; else state.studySessionLog[id] = undo.prevLog;
   saveResumeSession();
+  if (undo.tally && state.sessionCards) {
+    if (undo.tally.before) state.sessionCards[id] = undo.tally.before; else delete state.sessionCards[id];
+  }
   if (undo.sessionMs) {
     state.sessionMs = Math.max(0, (state.sessionMs || 0) - undo.sessionMs);
     var at = (state.sessionDurations || []).lastIndexOf(undo.sessionMs);
@@ -13614,6 +13671,7 @@ function answerQuiz(selectedIdx) {
   store.setCardKnown(card.id, isCorrect).catch(function() {});
   if (state.quizCardShownAt) quizAttemptFields.durationMs = Date.now() - state.quizCardShownAt;
   addSessionTime(quizAttemptFields.durationMs);
+  noteSessionCard(card, !isCorrect, quizAttemptFields.durationMs);
   markQuizOutcome(isCorrect);
   var quizTimes = quizOutcomeTimes(card);
   // A retry later in this quiz is not due: the earlier answer's due date is kept on the strip,
@@ -14028,6 +14086,11 @@ function showQuizResults() {
     { label: t("done.time"), value: formatSessionTime(state.sessionMs), tone: "blue" }
   ], state.quizResults.filter(function(r) { return !r.card.last_studied_at; }).map(function(r) { return r.card.id; }));
   renderMemEnd("results-memend");
+  renderSessionHard("results-hard");
+  // With the strip to lead, the score is the tiles' and the line's: the ring would be a second headline.
+  var ledByStrip = !document.getElementById("results-memend").classList.contains("hidden");
+  document.querySelector("#screen-results .results-ring-wrap").classList.toggle("hidden", ledByStrip);
+  document.getElementById("results-grade").classList.toggle("hidden", ledByStrip);
   document.getElementById("results-detail").textContent = t("results.correctOutOf", { score: score, total: total });
 
   var grade;
@@ -15105,8 +15168,11 @@ function setLearnNewButton(prefix) {
   var next = state.studyNowNext;
   var btn = document.getElementById("btn-" + prefix + "-learn-new");
   btn.classList.toggle("hidden", !next);
+  var today = state.sessionTodayAtStart;
+  var ms = next ? next.cards.length * ((today && today.medianMs && today.medianMs.flashcard) || ETA_FALLBACK_MS.flashcard) : 0;
   btn.textContent = !next ? "" :
-    t(next.run.first === "new" ? "studyNow.reviewNext" : "studyNow.learnNew", { n: next.cards.length });
+    t(next.run.first === "new" ? "studyNow.reviewNext" : "studyNow.learnNew", { n: next.cards.length }) + " · " +
+    (ms < 60000 ? t("studyNow.underMinute") : t("studyNow.minutes", { n: Math.round(ms / 60000) }));
   setResultsPrimary(prefix);
 }
 
