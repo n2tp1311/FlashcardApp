@@ -1593,7 +1593,8 @@ answers) it answers in 48 ms; it has not been measured on the production account
 - `grade` is `''` rather than NULL in the key, because a NULL never conflicts and the
   upsert would add a row each time.
 
-The per-card queries (lesson breakdown, struggling lessons) need each attempt's card,
+The per-card queries (lesson breakdown, struggling lessons; both went with the Dashboard's
+lesson table on 2026-12-10) needed each attempt's card,
 which the rollup drops. An index on `(user_id, card_id, created_at, correct)` sped the
 breakdown up, but node-sqlite3-wasm's planner, which has no statistics, also chose it
 for the dashboard's `ORDER BY created_at DESC LIMIT` query — 1 ms to 159 ms — so there is
@@ -2418,16 +2419,17 @@ Most study happens on an iPhone, and several decisions are about it:
   left; swapping them on a click felt jumpy. New
   cards are named by the top class of Learn priority that still has new cards. Streak, time a
   day over the window and cards mastered are one line at the foot, beside Study settings ›;
-  the metric settings still hide each of them, but the gear is only on the Dashboard. Done,
+  the metric settings still hide each of them, but the gear is only on the Dashboard, beside its period pills. Done,
   capped, no cards and a session to resume take the headline's place with their usual
   wording. The tiles made Home something to read before starting; the user picked this from
   four directions (a forgetting curve, a concept map, this, a bookshelf). The cost on Home:
-  no week dots, above-average run, study-time sparkline or mastery bar; they are on the
-  Dashboard. The goal-met burst came back the same day: `goalSparkOnce` takes Home's met
+  no week dots, above-average run or mastery bar, and since 2026-12-10 the Dashboard has
+  none of them either; its study-time sparkline is one of its charts. The goal-met burst came back the same day: `goalSparkOnce` takes Home's met
   goal bar as well as the Dashboard's ring and bursts from the bar's middle, so the bar does
   not clip (no `overflow: hidden`) and its fill is `.ritual-goal > i`, not the burst's dots. The column's grid is `minmax(0, 1fr)`: an auto track grew to
   the halves' nowrap text and pushed a phone sideways. `tests/home-ritual.test.js`
-- **The Dashboard's hero is Today's band over three equal tiles.** From 480px Today spans the top; from
+- **The Dashboard's hero was Today's band over three equal tiles** (the Dashboard dropped
+  it on 2026-12-10; the same `streakTimeHeroCard` code is still in `app.js`). From 480px Today spans the top; from
   760px its goal sits on the left and Study now with its settings line beside it, and the
   streak, the study-time window (Due now on the Dashboard) and the library share one row of
   equal tiles below; between 480 and 760px they go two to a row. The grid has six tracks, so
@@ -2452,27 +2454,20 @@ Most study happens on an iPhone, and several decisions are about it:
   lines on a phone, barely moved, and counted the app's own bookkeeping: Sessions only
   finished quizzes. The counts come from `masteryCounts()` as `summary.mastery`; local mode
   has no memory states, so it shows no tile.
-- **The Dashboard's Due now tile lists no lessons.** It is the count and one "Review all N
-  due" button, which runs Study now with every due card and no new ones. It used to list the
-  four lessons with most due, and Needs attention just below listed the same lessons again;
-  a lesson's own due review is still its badge in that list.
-- **The Dashboard's lesson tables have no column headings on a phone.** The rows stack into
-  cards whose numbers carry their own labels ("Accuracy 80%"), so the headings, which are
-  also the sort buttons on the Lessons tab, are hidden below 760px and a phone shows the
-  default order: most due, then struggling, then weakest. The rule hiding them once lost to
-  the row's own `display: flex` on the next line; `tests/dash-lesson-head.test.js` now checks
-  every media block for a class hidden and then re-displayed on the same element.
+- **The Dashboard is its charts and nothing else.** It had three tabs: Overview (the hero
+  card with Due now, and Needs attention), Charts and Lessons (every lesson in a sortable
+  table). The user asked on 2026-12-10 to drop Overview and Lessons: Home's ritual card
+  already says what to study, a lesson's stats open from its class, and the tables were a
+  second way to the same place. So the screen opens on the period pills and the charts, the
+  study-time tile among them, with the metric settings' gear (`#btn-dash-metrics`) at the
+  end of the pills; it was in the hero card, the only way into those settings. With the
+  table went `lessons` on `GET /api/stats/dashboard` and `lessonBreakdown` and
+  `strugglingLessons` on `/analytics`, which only it read. `tests/dashboard-tabs.test.js`
 - **The Dashboard has no CSV export.** Its header was Back, the title and Export CSV (90
   days of answers as `study-export.csv`), the first control on the screen for a file nothing
   read. It was removed with its route, `GET /api/stats/analytics/export`; flashcards still
   export as JSON per class or lesson.
-- **A lesson's "N due" badge on the Dashboard takes a 44px tap.** It starts that lesson's
-  review from inside a row that opens the lesson's stats, so a near miss used to open the
-  wrong thing. On a touch screen an invisible `::after` takes it to 44x44 without changing
-  its look. The Dashboard's small text (the countdown, the Needs attention count, the
-  badges) is 12px, and the countdown says "Nothing more due in the next 14 days" rather
-  than "0 more due".
-- **An empty Study chart is one row, and names the period.** Every chart on the Charts tab
+- **An empty Study chart is one row, and names the period.** Every chart on the Dashboard
   is drawn over the period pill's window, so "No study data yet" beside a study history, and
   "No cards in SRS yet" beside cards due, were false: there was nothing *in the last 60
   days*. Each now says what is missing from that window ("No new cards in the last 60

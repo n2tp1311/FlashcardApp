@@ -1,3 +1,11 @@
+## 2026-12-10 — The Dashboard is its charts only
+
+The user asked to drop the Overview and Lessons tabs. Overview's hero card repeated Home's ritual card (streak, today, study time) with Due now and an achievements row added, and its Needs attention list was the first rows of the Lessons table. The table reached each lesson's stats, which a class screen already does. What is left is what only the Dashboard shows: the charts over a chosen period.
+
+The metric settings were opened only by the hero card's gear, so the gear moved beside the period pills; without it the study-time window and the hidden-metric choices could not be changed. The server stopped computing the lesson table's data (`lessons` on `/dashboard`; `lessonBreakdown` and `strugglingLessons` on `/analytics`), which was most of analytics' remaining half second. `streakTimeHeroCard`, `heroDueTile` and the achievements row are left in `app.js`, still tested, so bringing the hero back is a small change.
+
+The cost: no lesson-by-lesson accuracy anywhere across classes, and no "struggling" flag; a lesson's own stats screen still has its accuracy and hardest cards.
+
 ## 2026-12-10 — A knowledge map after all: books and chapters, not cards
 
 This reverses part of the 2026-10-19 decision. A preview with one dot per card (1,657 for Deep Learning) was too busy to read, the user said, which agrees with why the map was dropped then. A second preview with one ring per book on Home and one per chapter on a class screen was picked, both. A ring sits at the median of its cards on KnowledgeApp's map: one card's position carries little, but a median over hundreds is steady, and books that land together (ESL, ISLP, Deep Learning) do share their subject. The map is an overview and a way in (Open class, Study this chapter); the study order stays the book's, as decided then.
