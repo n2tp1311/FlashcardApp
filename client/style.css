@@ -3566,6 +3566,42 @@ code {
 .study-now-set-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
 .study-now-drop { justify-self: center; align-self: center; border: 0; background: none; color: var(--primary); font: inherit; font-size: 0.8125rem; font-weight: 700; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
 .study-now-drop:hover { background: var(--surface2); }
+
+/* Home's card (homeRitualCard): a centred column, the goal as a sentence, the session's two
+   halves, one button, the stats as a line at the foot. */
+.ritual { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px 24px 16px; container-type: inline-size; }
+/* minmax(0, 1fr): an auto track grew to the nowrap halves' text and pushed a phone sideways. */
+.ritual-in { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: center; text-align: center; }
+.ritual.is-skeleton .ritual-in { gap: 16px; padding-bottom: 16px; }
+.ritual-date { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); }
+.ritual-goal { width: 120px; height: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; }
+.ritual-goal i { display: block; height: 100%; border-radius: 2px; background: var(--primary); }
+.ritual-goal.is-met i { background: var(--success); }
+.dash-hero-card.is-entering .ritual-goal i { animation: ritual-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: left; }
+@keyframes ritual-grow { from { transform: scaleX(0); } }
+.ritual-head { margin: 4px 0 0; font-size: clamp(1.375rem, 4cqi, 2.125rem); line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.ritual.is-done .ritual-head { color: var(--success); }
+.ritual-sub { margin: 0; max-width: 52ch; color: var(--text2); text-wrap: balance; }
+.ritual-halves { display: flex; gap: 6px; width: 100%; margin-top: 10px; text-align: left; }
+.ritual-half { flex: 1 1 0; min-width: 8.5em; display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface2); }
+.ritual-half b { font-size: 1.125rem; }
+.ritual-half-when, .ritual-half-how { font-size: 0.8125rem; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ritual-half.is-first { background: var(--primary-light); box-shadow: inset 0 0 0 2px var(--primary); }
+.study-now.ritual-go { width: auto; max-width: 100%; margin-top: 6px; padding: 12px 26px 12px 14px; font-size: 1.0625rem; }
+.ritual-go .study-now-time { flex: 0 1 auto; min-width: 0; font-weight: 400; opacity: 0.85; }
+.ritual-resume { display: grid; gap: 6px; width: 100%; max-width: 420px; }
+.ritual-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ritual-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 22px; width: 100%; margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--text2); }
+.ritual-foot > span { padding: 8px 0; max-width: 100%; }
+.ritual-foot b { color: var(--text); font-variant-numeric: tabular-nums; }
+.ritual-streak { display: inline-flex; align-items: center; gap: 5px; }
+.ritual-streak.is-lit svg { color: var(--streak, #e8743b); }
+@container (max-width: 460px) {
+  .ritual-halves { flex-direction: column; }
+  .ritual-half { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .dash-hero-card.is-entering .ritual-goal i { animation: none; } }
+@media (max-width: 480px) { .ritual { padding: 24px 14px 10px; } }
 @media (prefers-reduced-motion: reduce) { .study-now:active { transform: none; } }
 .dash-goal-title { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dash-goal-sub { font-size: 0.8125rem; color: var(--text2); }

@@ -23,7 +23,7 @@ function escHtml(s) { return String(s); }
 function dueTotal() { return 0; }
 function playHomeEntrance() {}
 var height = 300;
-function streakTimeHeroCard() { return '<div class="dash-hero-card" style="height:' + height + 'px">card ' + height + '</div>'; }
+function homeRitualCard() { return '<div class="dash-hero-card" style="height:' + height + 'px">card ' + height + '</div>'; }
 var pending;
 var store = {
   getNewCardEstimate: function() { return Promise.resolve(null); },

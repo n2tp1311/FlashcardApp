@@ -80,9 +80,9 @@ test("with tiles hidden from the gear the rest share the row evenly; without Tod
   assert.equal(new Set(three.map((x) => x.y)).size, 1, "the Dashboard-style row of equals is untouched");
 });
 
-test("Today's tile is the goal and Study now as the band's two groups, and the placeholder has its shape", () => {
+test("Today's tile is the goal and Study now as the band's two groups, and Home's placeholder has its card's shape", () => {
   assert.match(fn("heroTodayTile"), /'<section class="dash-tile is-today">' \+\n    '<h3 class="dash-tile-h">' \+ escHtml\(t\("hero\.today"\)\) \+ '<\/h3>' \+\n    '<div class="dash-today-main">' \+ head \+\n      '<div class="dash-today-act">' \+/);
-  assert.match(fn("homeHeroSkeleton"), /tile \+ '<section class="dash-tile is-today">' \+ bars \+ '<\/section>' \+ tile \+ tile \+/);
+  assert.match(fn("homeHeroSkeleton"), /'<div class="dash-hero-card ritual is-skeleton"[\s\S]*'<div class="ritual-in">' \+ bars \+ '<\/div><\/div>'/);
 });
 
 // Under the button the settings are one line, as studyNowSettingsLinkHtml writes it: what is

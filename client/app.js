@@ -868,6 +868,11 @@ Object.assign(TRANSLATIONS.en, {
   "hero.days": "days",
   "hero.today": "Today",
   "hero.cardsToday": "{n} cards today",
+  "hero.streakDays": "{n} day streak",
+  "hero.perDayLast": "{time} a day, last {n} days",
+  "hero.masteredOf": "{n} of {total} mastered",
+  "hero.first": "First",
+  "hero.then": "Then",
   "hero.studied": "Studied",
   "hero.studiedToday": "Today {time}",
   "hero.studiedHint": "Bar fills at your average day ({time})",
@@ -2239,6 +2244,11 @@ Object.assign(TRANSLATIONS.vi, {
   "hero.days": "ngày",
   "hero.today": "Hôm nay",
   "hero.cardsToday": "{n} thẻ hôm nay",
+  "hero.streakDays": "Chuỗi {n} ngày",
+  "hero.perDayLast": "{time} mỗi ngày, {n} ngày qua",
+  "hero.masteredOf": "{n} / {total} thẻ thành thạo",
+  "hero.first": "Trước",
+  "hero.then": "Sau đó",
   "hero.studied": "Đã học",
   "hero.studiedToday": "Hôm nay {time}",
   "hero.studiedHint": "Thanh đầy khi bằng ngày trung bình của bạn ({time})",
@@ -4916,12 +4926,10 @@ function homeHeroSkeleton() {
   var h = 0;
   try { h = parseInt(localStorage.getItem(homeHeroHeightKey()), 10) || 0; } catch (_) {}
   var bars = '<i class="sk sk-h"></i><i class="sk sk-big"></i><i class="sk"></i><i class="sk sk-short"></i>';
-  var tile = '<section class="dash-tile">' + bars + '</section>';
-  // The second is Today's shape, so a wide screen's placeholder is the band and three tiles
-  // the card becomes.
-  return '<div class="dash-hero-card is-skeleton" role="status" aria-label="' + escHtml(t("common.loading")) + '"' +
+  // Home's card is one centred column (homeRitualCard), so the placeholder is too.
+  return '<div class="dash-hero-card ritual is-skeleton" role="status" aria-label="' + escHtml(t("common.loading")) + '"' +
     (h > 0 && h < 3000 ? ' style="height:' + h + 'px;overflow:hidden"' : '') + '>' +
-    '<div class="dash-hero-tiles">' + tile + '<section class="dash-tile is-today">' + bars + '</section>' + tile + tile + '</div></div>';
+    '<div class="ritual-in">' + bars + '</div></div>';
 }
 
 function renderHomeCharts() {
@@ -4942,7 +4950,7 @@ function renderHomeCharts() {
     var grid = document.getElementById("home-summary-grid");
     state.studyNowDue = dueTotal(dash.dueForReview);
     state.studyNowDueLessons = dash.dueForReview || [];
-    grid.innerHTML = streakTimeHeroCard(dash.streak, dash.studyTime, dash.summary, newCardEstimate, dash.today);
+    grid.innerHTML = homeRitualCard(dash.streak, dash.studyTime, dash.summary, newCardEstimate, dash.today);
     section.classList.remove("hidden");
     var hero = grid.querySelector(".dash-hero-card");
     try { if (hero) localStorage.setItem(homeHeroHeightKey(), String(Math.round(hero.getBoundingClientRect().height))); } catch (_) {}
@@ -14230,6 +14238,96 @@ function streakTimeHeroCard(streak, studyTime, summary, newCardEstimate, today, 
   '</div>';
 }
 
+// Home's card (2026-12-09): one line about today's goal, the session's two halves, one button,
+// and the stats as a line at the foot. The tiles made Home a board to read before studying;
+// they stay on the Dashboard (streakTimeHeroCard with dash). The metric settings still hide
+// a stat from the foot line.
+function homeRitualCard(streak, studyTime, summary, newCardEstimate, today) {
+  state._dashHeroData = { streak: streak, studyTime: studyTime, summary: summary, newCardEstimate: newCardEstimate, today: today };
+  var config = Object.assign({}, DEFAULT_DASH_METRIC_CONFIG, state.dashMetricConfig);
+  function on(key) { return config[key] !== "hidden"; }
+  today = today || { count: 0 };
+  var goal = state.dailyGoal;
+  var plan = state.studyNowDue == null ? null : studyNowPlan(today, newCardEstimate, state.studyNowDue);
+  var noCards = !!summary && summary.cards === 0;
+  var n = plan ? plan.reviews + plan.newCards : 0;
+  var resume = resumeSessionHtml(today);
+  var head = goal > 0
+    ? (today.count >= goal ? t("goal.met", { goal: goal }) : t("goal.left", { n: goal - today.count }))
+    : t("hero.cardsToday", { n: today.count });
+  var sub = "", body = "", done = false;
+  if (resume) {
+    body = '<div class="ritual-resume">' + resume + '</div>';
+  } else if (plan && n > 0) {
+    body = ritualHalvesHtml(plan, today, newCardEstimate);
+  } else if (plan && noCards) {
+    head = t("studyNow.noCardsTitle");
+    sub = t("studyNow.noCardsSub");
+    body = '<button type="button" class="study-now-more" data-new-class>' + escHtml(t("sidebar.newClass")) + '</button>';
+  } else if (plan) {
+    var capped = plan.dueLeft > 0;
+    done = !capped;
+    head = t(capped ? "studyNow.capTitle" : "studyNow.doneTitle");
+    sub = capped ? t("studyNow.capSub", { n: plan.dueLeft }) : t("studyNow.doneSub") + " · " + t("hero.cardsToday", { n: today.count });
+    var more = (!capped && plan.extra > 0 ? '<button type="button" class="study-now-more" data-study-now="0,' + plan.extra + '">' + escHtml(t("studyNow.more", { n: plan.extra })) + '</button>' : '') +
+      (plan.hidden ? '<button type="button" class="study-now-more" data-sn-clear>' + escHtml(t("studyNow.clearFilter")) + ' (' + escHtml(t("studyNow.hidden", { n: plan.hidden })) + ')</button>' : '');
+    if (more) body = '<div class="ritual-more">' + more + '</div>';
+  }
+  var m = summary && summary.mastery;
+  var total = m ? m.new + m.learning + m.known + m.mastered : 0;
+  var foot = [];
+  if (on("streak") && streak != null) {
+    foot.push('<span class="ritual-streak' + (streak > 0 ? ' is-lit' : '') + '" title="' + escHtml(streak > 0 ? _streakResetCountdownText() : t("hero.streak")) + '">' +
+      ICON_FLAME + escHtml(t("hero.streakDays", { n: streak })).replace(String(streak), '<b>' + streak + '</b>') + '</span>');
+  }
+  if (on("avgDaily") && studyTime && studyTime.windowDays) {
+    foot.push('<span>' + escHtml(t("hero.perDayLast", { time: "\u0000", n: studyTime.windowDays })).replace("\u0000", '<b>' + escHtml(formatStudyDuration(studyTime.avgDailyMs)) + '</b>') + '</span>');
+  }
+  if (on("library") && total) {
+    foot.push('<span title="' + escHtml(t("stat.libraryTooltip", { mastered: m.mastered, known: m.known, learning: m.learning, fresh: m.new })) + '">' +
+      escHtml(t("hero.masteredOf", { n: "\u0000", total: total.toLocaleString() })).replace("\u0000", '<b>' + m.mastered.toLocaleString() + '</b>') + '</span>');
+  }
+  if (plan && !noCards) foot.push(studyNowSettingsLinkHtml(plan).replace(/^<div class="study-now-set">(<span>[^<]*<\/span>)?/, "").replace(/<\/div>$/, ""));
+  var date = new Date().toLocaleDateString(state.language === "vi" ? "vi-VN" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
+  return '<div class="dash-hero-card ritual' + (done ? ' is-done' : '') + '"><div class="ritual-in">' +
+    '<span class="ritual-date">' + escHtml(date) + '</span>' +
+    (goal > 0 ? '<div class="ritual-goal' + (today.count >= goal ? ' is-met' : '') + '" role="img" aria-label="' + escHtml(t("goal.progress", { done: today.count, goal: goal })) + '">' +
+      '<i style="width:' + Math.min(100, today.count / goal * 100).toFixed(1) + '%"></i></div>' : '') +
+    '<h2 class="ritual-head">' + escHtml(head) + '</h2>' +
+    (sub ? '<p class="ritual-sub">' + escHtml(sub) + '</p>' : '') +
+    body +
+    (foot.length ? '<div class="ritual-foot">' + foot.join("") + '</div>' : '') +
+  '</div></div>';
+}
+
+// The session's two halves in the order they run, each as wide as its share of the cards, then
+// the one button. The reviews take the chosen mode; new cards are always flashcards and come
+// from the top class of Learn priority.
+function ritualHalvesHtml(plan, today, est) {
+  var median = function(m) { return (today.medianMs && today.medianMs[m]) || ETA_FALLBACK_MS[m]; };
+  var mins = function(ms) { return ms < 60000 ? t("studyNow.underMinute") : t("studyNow.minutes", { n: Math.round(ms / 60000) }); };
+  var top = ((est && est.byClass) || []).filter(function(c) { return c.available; })[0];
+  var halves = [];
+  if (plan.reviews) halves.push({ k: "r", n: plan.reviews, what: t("studyNow.reviews", { n: plan.reviews }), how: t("studyNow." + studyNowMode()),
+    ms: { flashcard: plan.reviews * median("flashcard"), quiz: plan.reviews * median("quiz") } });
+  if (plan.newCards) halves.push({ k: "n", n: plan.newCards, what: t("studyNow.new", { n: plan.newCards }), how: top ? top.name : t("studyNow.flashcard"),
+    ms: { flashcard: plan.newCards * median("flashcard"), quiz: plan.newCards * median("flashcard") } });
+  if (halves.length === 2 && studyNowFirst() === "new") halves.reverse();
+  var mode = studyNowMode();
+  var times = {};
+  STUDY_NOW_MODES.forEach(function(md) { times[md] = mins(halves.reduce(function(s, h) { return s + h.ms[md]; }, 0)); });
+  state.studyNowPlan = plan;
+  return '<div class="ritual-halves">' + halves.map(function(h, i) {
+      return '<div class="ritual-half is-' + h.k + (i === 0 ? ' is-first' : '') + '" style="flex-grow:' + h.n + '">' +
+        '<span class="ritual-half-when">' + escHtml(halves.length === 1 ? t("hero.today") : t(i === 0 ? "hero.first" : "hero.then")) + '</span>' +
+        '<b>' + escHtml(h.what) + '</b><span class="ritual-half-how">' + escHtml(mins(h.ms[mode]) + " · " + h.how) + '</span></div>';
+    }).join("") + '</div>' +
+    '<button type="button" class="study-now ritual-go" data-study-now="' + (plan.uncapped ? "all" : plan.reviews) + ',' + plan.newCards + '"' +
+      ' data-time-flashcard="' + escHtml(times.flashcard) + '" data-time-quiz="' + escHtml(times.quiz) + '">' +
+      '<span class="study-now-play" aria-hidden="true"></span><b>' + escHtml(t("studyNow.title")) + '</b>' +
+      '<span class="study-now-time">' + escHtml(times[mode]) + '</span></button>';
+}
+
 // The whole library's progress, in place of "9 Classes · 31 Lessons · 3003 Cards · 40 Attempts
 // · 0 Sessions": those counts barely move and two were the app's own bookkeeping, while this
 // is the one number that says whether studying is getting anywhere. Server mode only; local
@@ -15162,8 +15260,10 @@ function _refreshDashHeroCards() {
     var hero = grid.querySelector(".dash-hero-card");
     if (!hero) return;
     var wrap = document.createElement("div");
-    wrap.innerHTML = streakTimeHeroCard(state._dashHeroData.streak, state._dashHeroData.studyTime, state._dashHeroData.summary, state._dashHeroData.newCardEstimate, state._dashHeroData.today,
-      gridId === "dash-summary-grid" ? state._dashHeroDash : undefined);
+    var d = state._dashHeroData;
+    wrap.innerHTML = gridId === "home-summary-grid"
+      ? homeRitualCard(d.streak, d.studyTime, d.summary, d.newCardEstimate, d.today)
+      : streakTimeHeroCard(d.streak, d.studyTime, d.summary, d.newCardEstimate, d.today, state._dashHeroDash);
     hero.replaceWith(wrap.firstElementChild);
   });
   renderDashStudyTime();

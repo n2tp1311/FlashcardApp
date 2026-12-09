@@ -112,7 +112,7 @@ test("switching to Charts redraws at the real width; the period change refreshes
   assert.match(extract("setDashTab"), /if \(tab === "charts"\) redrawDashCharts\(\);/);
   assert.match(app, /redrawDashCharts\(\);\n  \}, 200\);/);
   assert.match(app, /state\.dashLessonData\.struggling = analytics\.strugglingLessons \|\| \[\];\s*state\.dashLessonData\.days = days;\s*renderDashLessons\(\);/);
-  assert.match(extract("_refreshDashHeroCards"), /gridId === "dash-summary-grid" \? state\._dashHeroDash : undefined/);
+  assert.match(extract("_refreshDashHeroCards"), /gridId === "home-summary-grid"\n      \? homeRitualCard\([^;]*\n      : streakTimeHeroCard\([^;]*state\._dashHeroDash\);/);
   assert.match(extract("_refreshDashHeroCards"), /renderDashStudyTime\(\);/);
 });
 
