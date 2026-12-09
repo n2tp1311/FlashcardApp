@@ -1101,6 +1101,17 @@ twice: *Before* (grey dots, where each answered card stood when the session bega
 *Now*. The headline says the most that is true: "N cards will now stay with you past a
 month" with "Before this session: M." when more cards are past a month than before; else
 "N cards pushed further out"; else "These cards need a few more goes".
+- **The cards that fought back** (`sessionHardest`, 2026-12-09) sit under the strip: at
+  most three, missed most first ("missed 2 times", "missed once"), then slowest ("slow,
+  41 s"). A card answered right counts only if it took at least twice the session's median
+  answer and 20 s, so a calm session shows no list. Both answer paths tally each card's
+  misses and longest answer (`noteSessionCard`); undoing a flashcard grade puts the tally
+  back. Cards with no term (cloze) are left out, having no short name to show.
+- **The quiz results lose the ring** when the strip shows: the effect leads, and the score
+  stays in the tiles and the "N correct out of M" line. Without the strip (local mode, no
+  answers) the ring and grade are as before.
+- **The next half's button** ("Learn 61 new cards · ~16 min") carries its time, at the
+  flashcard median from before the session.
 - **Where a card stood** is its interval at its first answer this session,
   `srs_due_at - fsrs_last_review_at`, kept as `start` on its entry. A new card has none:
   it is left off the Before row, counted in the note "N new cards had no place before

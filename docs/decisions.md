@@ -1,3 +1,9 @@
+## 2026-12-09 — Session end leads with what changed
+
+Picked from the redesign previews (S5): the end of a session should say what it did to memory, not grade it. The before/now strip and its headline already led; added the three cards that fought back under it, dropped the quiz's percentage ring and letter grade when the strip shows, and put the time on the next half's button. The mock's headline "pushed out by a week or more" was not adopted: the existing headline already picks the strongest true sentence.
+
+The cost: the big score is gone from the quiz results in server mode; it is still in the tiles and the "N correct out of M" line.
+
 ## 2026-12-09 — The class screen reads as a contents page
 
 From the redesign previews the user picked S1: a class is a book, so its screen should say where the reader is and let them carry on. The current lesson is the first in book order with cards due, new or still learning; a sentence names it, Continue the book opens Study setup on it, its row is outlined, and each row fills with ink by its mastered share. The mock dropped the lesson cards for bare contents lines; the cards were kept, because Sort, Select, the format filter, Chapters / Concepts and each row's menu all hang on them, and the ink and outline carry the idea without losing any of that.
