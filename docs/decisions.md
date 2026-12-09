@@ -1,3 +1,7 @@
+## 2026-12-09 — Show the card in the book: its sentence, no page
+
+Picked from the redesign previews (I2): after answering, see the paragraph the card came from with its sentence highlighted, plus section and page. Checking what syncs first: KnowledgeApp already sends the passage, the text either side (Read more) and other books' passages, so the only new piece is the highlighted sentence, found by word overlap in the client. Section and page were dropped: KnowledgeApp keeps no page numbers, and it stopped sending headings on purpose because the chunker's headings are often wrong, so a label would mislead.
+
 ## 2026-12-09 — Skim the chapter before its new cards
 
 Picked from the redesign previews (J3). Before a flashcard session with new cards, a page of their terms in book order with half a line each; Start or Skip. The mock's section numbers became a number per lesson, since cards carry no section number from KnowledgeApp. Remembered per class on the device, not the account: it is a reading habit, and a preference row can come later if it should follow the user. Quizzes and cram are left alone: a quiz on unseen cards is rare, and cram is for cards already met.

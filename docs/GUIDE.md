@@ -727,6 +727,13 @@ was the other layout previewed; the eye had to jump between them.
   words in the next search. The note is typed after the passage is already gone, so a
   second `bad` on a card already judged bad stores the note instead of being refused for
   having no passage. Undo, Yes and a newly sent passage clear it.
+  **The card's sentence** (`sourceBestSentence`, 2026-12-09): the sentence of the passage
+  with the most of the card's words (term or answer stems, at least two) is drawn at full
+  strength with a highlighter stroke across its lower half, so the eye lands where the card
+  came from and the rest reads as context. A one-sentence passage is not marked, since all
+  of it is that sentence. No section or page is shown: KnowledgeApp deliberately sends no
+  heading (`sources.py`: its chunk headings are often wrong for a book's later chapters,
+  and a wrong label misleads more than none), and it keeps no page numbers.
   **Read more** opens the book's text either side of the passage, about 120 words each
   in whole sentences (`source_before`, `source_after`). A passage is often the definition
   alone, and the explanation is the next paragraph: ESL's Bootstrap passage stops one
