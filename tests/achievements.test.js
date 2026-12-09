@@ -271,8 +271,8 @@ test("wiring: sidebar, screen, back paths, strip, events and the typed flag", fu
   assert.match(app, /achievements: "btn-achievements-back"/);
   assert.match(app, /SCREEN_BACK_BTN\[screen\] && document.getElementById\(SCREEN_BACK_BTN\[screen\]\)/);  // the edge swipe uses the same map
   assert.match(app, /screen === "achievements"\) \{\s*if \(e\.key === "Escape"\)/);
-  // The Dashboard shows them in the Streak tile, filled once the hero card is drawn.
-  assert.match(extract("renderDashboard"), /streakTimeHeroCard\([^)]*\{ due: d\.dueForReview \|\| \[\], futureDue: futureDue \}\);\s*renderDashAchievements\(\);/);
+  // The Dashboard is charts only since 2026-12-10: no Streak tile, so no achievements row there.
+  assert.doesNotMatch(extract("renderDashboard"), /streakTimeHeroCard|renderDashAchievements/);
   assert.match(extract("heroStreakTile"), /withAchievements \? '<div data-ach-mini>'/);
   assert.match(extract("beginStudySession"), /state\.sessionAchAtStart = achSnapshot\(data\)/);
   assert.match(extract("markCard"), /if \(state\.typeToCompare && document\.getElementById\("fc-type-input"\)\.value\.trim\(\)\) attemptFields\.typed = true;/);

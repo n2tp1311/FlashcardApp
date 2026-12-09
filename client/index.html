@@ -476,24 +476,10 @@
     <button class="btn btn-ghost back-btn" id="btn-dashboard-back" data-i18n="common.back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back</button>
     <h2 class="screen-title" data-i18n="nav.dashboard">Dashboard</h2>
   </header>
-  <div class="dash-tabs" id="dash-tabs" role="tablist">
-    <button type="button" class="dash-tab" role="tab" id="dash-tab-overview" data-tab="overview" aria-controls="dash-panel-overview" data-i18n="dashboard.tabOverview">Overview</button>
-    <button type="button" class="dash-tab" role="tab" id="dash-tab-charts" data-tab="charts" aria-controls="dash-panel-charts" data-i18n="dashboard.tabCharts">Charts</button>
-    <button type="button" class="dash-tab" role="tab" id="dash-tab-lessons" data-tab="lessons" aria-controls="dash-panel-lessons" data-i18n="dashboard.tabLessons">Lessons</button>
-  </div>
   <div id="dash-loading" class="empty-state"><p data-i18n="common.loadingEllipsis">Loading…</p></div>
   <div id="dash-error" class="empty-state hidden"><p data-i18n="dashboard.loadFailed">Failed to load dashboard.</p></div>
 
-  <section class="dash-panel" id="dash-panel-overview" role="tabpanel" aria-labelledby="dash-tab-overview">
-    <div class="dash-summary-grid" id="dash-summary-grid"></div>
-    <div class="dash-panel-head">
-      <h3 class="dash-section-label"><span data-i18n="dashboard.needsAttention">Needs attention</span><span class="dash-badge" id="dash-attn-badge"></span></h3>
-      <button type="button" class="btn btn-ghost btn-sm dash-head-link" data-dash-tab="lessons" data-i18n="dashboard.allLessons">All lessons →</button>
-    </div>
-    <div id="dash-attn-list"></div>
-  </section>
-
-  <section class="dash-panel hidden" id="dash-panel-charts" role="tabpanel" aria-labelledby="dash-tab-charts">
+  <section class="dash-panel" id="dash-panel-charts">
   <div class="dash-panel-head">
     <h3 class="dash-section-label" data-i18n="dashboard.studyCharts">Study Charts</h3>
     <div class="slicer-bar" id="dash-period-bar">
@@ -502,6 +488,7 @@
       <button class="pill" data-period="60" data-i18n="dashboard.days60">60 days</button>
       <button class="pill" data-period="90" data-i18n="dashboard.days90">90 days</button>
     </div>
+    <button type="button" class="icon-btn" id="btn-dash-metrics" title="Customize metrics" aria-label="Customize metrics" data-i18n-title="dashboard.configureMetrics" data-i18n-aria="dashboard.configureMetrics"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
   <div id="dash-chart-kpis" class="chart-kpis"></div>
   <div class="stat-card analytics-chart-card year-card hidden">
@@ -545,17 +532,6 @@
       <div id="dash-grade-wrap"></div>
     </div>
   </div>
-  </section>
-
-  <section class="dash-panel hidden" id="dash-panel-lessons" role="tabpanel" aria-labelledby="dash-tab-lessons">
-    <div class="dash-panel-head">
-      <div class="pill-group" id="dash-lesson-filter">
-        <button type="button" class="pill" data-filter="all" data-i18n="dashboard.filterAll">All</button>
-        <button type="button" class="pill" data-filter="attention" data-i18n="dashboard.needsAttention">Needs attention</button>
-      </div>
-      <p class="dash-lesson-note" id="dash-lesson-note"></p>
-    </div>
-    <div id="dash-lesson-table"></div>
   </section>
 </div>
 

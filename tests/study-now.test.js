@@ -380,7 +380,7 @@ test("review first or learn first is on the settings screen; the line under the 
 
 test("wiring: Home and the Dashboard feed it the due total, it skips Study Setup and returns where it began", () => {
   assert.match(fn("renderHomeCharts"), /state\.studyNowDue = dueTotal\(dash\.dueForReview\);\n    state\.studyNowDueLessons = dash\.dueForReview \|\| \[\];/);
-  assert.match(app, /state\.studyNowDue = dueTotal\(d\.dueForReview\);\n    state\.studyNowDueLessons = d\.dueForReview \|\| \[\];\n    summaryGrid\.innerHTML = streakTimeHeroCard/);
+  assert.match(app, /state\.studyNowDue = dueTotal\(d\.dueForReview\);\n    state\.studyNowDueLessons = d\.dueForReview \|\| \[\];/);
   assert.match(fn("heroTodayTile"), /studyNowHtml\(state\.studyNowDue == null \? null : studyNowPlan\(today, newCardEstimate, state\.studyNowDue\), today, !!summary && summary\.cards === 0\)/);
   const start = fn("startStudyNow");
   assert.match(start, /var first = !due\.length \? "new" : !fresh\.length \? "review" : studyNowFirst\(\);/);
@@ -478,7 +478,6 @@ test("a card the Which cards choice leaves out is Not studying: no count, no Stu
   assert.equal(est.availableNewCards, 1);
   const dash = await (await fetch(base + "/api/stats/dashboard", { headers: { "x-user": "uN" } })).json();
   assert.deepEqual(dash.dueForReview.map((l) => [l.id, l.dueCount]), [["lN", 2]]);
-  assert.equal(dash.lessons.find((l) => l.id === "lN").cards, 3);
   const classes = await (await fetch(base + "/api/classes", { headers: { "x-user": "uN" } })).json();
   assert.equal(classes.find((c) => c.id === "kN").due_count, 2);
   // Still listed in the lesson, schedule kept, so lifting the choice brings it straight back.

@@ -331,19 +331,6 @@ router.get("/dashboard", requireAuth, (req, res) => {
     .filter(l => dueLessonIds.has(l.id))
     .map(l => ({ ...l, dueCount: dueCountMap[l.id] || 0 }));
 
-  // Every lesson with its card count and mastered count, for the Dashboard's lesson table.
-  // Mastered is the lesson mastery bar's definition (lib/mastery.js).
-  const masteryMap = {};
-  db.prepare(
-    "SELECT ca.lesson_id, COUNT(*) AS cards, SUM(CASE WHEN " + MASTERED_SQL + " THEN 1 ELSE 0 END) AS mastered " +
-    "FROM cards ca JOIN lessons l ON ca.lesson_id = l.id JOIN classes c ON l.class_id = c.id " +
-    "LEFT JOIN card_states cs ON cs.card_id = ca.id AND cs.user_id = ? " +
-    "WHERE c.user_id = ? AND c.archived = 0 AND " + inStudySql("ca") + " GROUP BY ca.lesson_id"
-  ).all(MASTERED_INTERVAL_SEC, uid, uid).forEach(r => { masteryMap[r.lesson_id] = r; });
-  const lessons = allLessons.map(l => ({
-    ...l, cards: masteryMap[l.id] ? masteryMap[l.id].cards : 0, mastered: masteryMap[l.id] ? masteryMap[l.id].mastered || 0 : 0
-  }));
-
   // Class-level due aggregation — derived from dueCountMap, no extra DB query
   const dueByClass = {};
   allLessons.forEach(l => {
@@ -432,7 +419,6 @@ router.get("/dashboard", requireAuth, (req, res) => {
     accuracy:          { correct: attRow.correct_count || 0, total: attRow.total || 0 },
     dueForReview,
     dueByClass,
-    lessons,
     streak,
     today,
     studyTime: {
@@ -529,22 +515,6 @@ router.get("/analytics", requireAuth, function(req, res) {
     GROUP BY weeks_ago
   `).all(uid, secs);
 
-  // Summed per card first, then joined: joining every attempt to its card, lesson and class
-  // cost three lookups per attempt (287 -> 145 ms on a 120k-attempt account). An index on
-  // (user_id, card_id, ...) halved it again, but node-sqlite3-wasm's planner then chose it
-  // for the dashboard's ORDER BY created_at LIMIT query, 1 ms -> 159 ms, so there is none.
-  var lessonRows = db.prepare(
-    "SELECT l.id, l.title, cl.name AS class_name, " +
-    "SUM(a.n) AS total_attempts, SUM(a.c) AS correct_attempts " +
-    "FROM (SELECT card_id, COUNT(*) AS n, SUM(correct) AS c FROM attempts WHERE user_id=? GROUP BY card_id) a " +
-    "JOIN cards c ON c.id=a.card_id " +
-    "JOIN lessons l ON l.id=c.lesson_id " +
-    "JOIN classes cl ON cl.id=l.class_id AND cl.user_id=? AND cl.archived=0 " +
-    "GROUP BY l.id " +
-    "ORDER BY (correct_attempts * 1.0 / total_attempts) ASC"
-  ).all(uid, uid);
-
-
   // Retention is represented as observed weekly accuracy, not predicted FSRS recall.
   // The client zero-fills missing weeks using the same window as the study-volume trend.
   var retentionTrend = weeklyRows.map(function(r) {
@@ -566,39 +536,6 @@ router.get("/analytics", requireAuth, function(req, res) {
   // Card history is fetched on demand by /card-history/:cardId; avoid shipping every
   // attempt row with each dashboard request.
 
-  // Struggling lessons — windowed (was lifetime on /dashboard; a lesson shouldn't stay
-  // flagged long after the user actually fixed it) and requires >=3 attempted cards so
-  // one bad card early on doesn't flag an otherwise-fine lesson.
-  var attemptRows = db.prepare(
-    "SELECT a.card_id, a.correct, l.id AS lesson_id, l.title, c.name AS class_name " +
-    "FROM attempts a " +
-    "JOIN cards ca ON a.card_id = ca.id " +
-    "JOIN lessons l ON ca.lesson_id = l.id " +
-    "JOIN classes c ON l.class_id = c.id " +
-    "WHERE c.user_id=? AND a.user_id=? AND c.archived=0 AND a.created_at >= strftime('%s','now') - ? " +
-    "ORDER BY l.id, ca.id, a.created_at"
-  ).all(uid, uid, secs);
-
-  var lessonCardAttempts = {};
-  var lessonMeta = {};
-  attemptRows.forEach(function(r) {
-    if (!lessonCardAttempts[r.lesson_id]) lessonCardAttempts[r.lesson_id] = {};
-    if (!lessonCardAttempts[r.lesson_id][r.card_id]) lessonCardAttempts[r.lesson_id][r.card_id] = [];
-    lessonCardAttempts[r.lesson_id][r.card_id].push({ correct: r.correct });
-    lessonMeta[r.lesson_id] = { id: r.lesson_id, title: r.title, class_name: r.class_name };
-  });
-
-  var MIN_STRUGGLING_SAMPLE = 3;
-  var strugglingLessons = [];
-  Object.keys(lessonCardAttempts).forEach(function(lid) {
-    var cardsAttempted = Object.values(lessonCardAttempts[lid]);
-    if (cardsAttempted.length < MIN_STRUGGLING_SAMPLE) return;
-    var hardCount = cardsAttempted.filter(function(atts) { return computeStats(atts).level === "hard"; }).length;
-    var hardRatio = hardCount / cardsAttempted.length;
-    if (hardRatio > 0.4) strugglingLessons.push(Object.assign({}, lessonMeta[lid], { hardRatio: hardRatio }));
-  });
-  strugglingLessons.sort(function(a, b) { return b.hardRatio - a.hardRatio; });
-
   res.json({
     heatmap: heatmapRows,
     weeklyTrend: weeklyRows,
@@ -606,8 +543,6 @@ router.get("/analytics", requireAuth, function(req, res) {
     gradeDistribution: gradeDistribution,
     reviewTimeTrend: reviewTimeWeeklyRows,
     newCardsWeeklyTrend: newCardsWeeklyRows,
-    lessonBreakdown: lessonRows,
-    strugglingLessons: strugglingLessons,
     days: days
   });
 });

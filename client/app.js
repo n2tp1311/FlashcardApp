@@ -378,22 +378,6 @@ Object.assign(TRANSLATIONS.en, {
 
   "nav.home": "Home",
   "nav.dashboard": "Dashboard",
-  "dashboard.tabOverview": "Overview",
-  "dashboard.tabCharts": "Charts",
-  "dashboard.tabLessons": "Lessons",
-  "dashboard.needsAttention": "Needs attention",
-  "dashboard.allLessons": "All lessons →",
-  "dashboard.filterAll": "All",
-  "dashboard.colLesson": "Lesson",
-  "dashboard.colAccuracy": "Accuracy",
-  "dashboard.colAnswers": "Answers",
-  "dashboard.colMastered": "Mastered",
-  "dashboard.colDue": "Due",
-  "dashboard.struggling": "Struggling",
-  "dashboard.strugglingHint": "{pct}% of answered cards are hard, last {n} days",
-  "dashboard.lessonsNote": "Accuracy and answers: all time. Mastered and due: now. Struggling: last {n} days.",
-  "dashboard.nothingNeedsAttention": "Nothing needs attention: no cards due and no struggling lessons.",
-  "dashboard.noLessons": "No lessons yet.",
   "dashboard.dueNow": "Due now",
   "dashboard.cardsDue": "cards due",
   "dashboard.reviewAllDue": "Review all {n} due",
@@ -1840,22 +1824,6 @@ Object.assign(TRANSLATIONS.vi, {
 
   "nav.home": "Trang chủ",
   "nav.dashboard": "Bảng điều khiển",
-  "dashboard.tabOverview": "Tổng quan",
-  "dashboard.tabCharts": "Biểu đồ",
-  "dashboard.tabLessons": "Bài học",
-  "dashboard.needsAttention": "Cần chú ý",
-  "dashboard.allLessons": "Tất cả bài học →",
-  "dashboard.filterAll": "Tất cả",
-  "dashboard.colLesson": "Bài học",
-  "dashboard.colAccuracy": "Độ chính xác",
-  "dashboard.colAnswers": "Câu trả lời",
-  "dashboard.colMastered": "Thành thạo",
-  "dashboard.colDue": "Đến hạn",
-  "dashboard.struggling": "Đang gặp khó",
-  "dashboard.strugglingHint": "{pct}% thẻ đã trả lời là thẻ khó, {n} ngày qua",
-  "dashboard.lessonsNote": "Độ chính xác và câu trả lời: toàn bộ. Thành thạo và đến hạn: hiện tại. Đang gặp khó: {n} ngày qua.",
-  "dashboard.nothingNeedsAttention": "Không có gì cần chú ý: không có thẻ đến hạn và không có bài đang gặp khó.",
-  "dashboard.noLessons": "Chưa có bài học nào.",
   "dashboard.dueNow": "Đến hạn",
   "dashboard.cardsDue": "thẻ đến hạn",
   "dashboard.reviewAllDue": "Ôn {n} thẻ đến hạn",
@@ -8025,14 +7993,6 @@ function achMiniHtml(data) {
       (next ? '<div class="ach-prog"><i style="width:' + Math.round(next.progress * 100) + '%"></i></div>' : '') + '</div>' +
     '<button type="button" class="btn btn-ghost btn-sm dash-ach-mini-link" data-open-achievements>' + escHtml(t("dashboard.achAll")) + '</button>' +
   '</div>';
-}
-
-function renderDashAchievements() {
-  if (!IS_SERVER) return;
-  refreshAchievements().then(function(data) {
-    if (!data) return;
-    document.querySelectorAll("#dash-summary-grid [data-ach-mini]").forEach(function(el) { el.innerHTML = achMiniHtml(data); });
-  }).catch(function() {});
 }
 
 document.getElementById("ach-filters").addEventListener("click", function(e) {
@@ -14926,7 +14886,6 @@ function libraryProgressHtml(summary) {
 }
 
 function heroStreakTile(streak, today, run, withAchievements) {
-  // Filled from the last fetch at once, then refreshed by renderDashAchievements().
   var ach = withAchievements ? '<div data-ach-mini>' + (state.achievements ? achMiniHtml(state.achievements) : '') + '</div>' : '';
   if (streak == null) {
     return '<section class="dash-tile"><h3 class="dash-tile-h">' + escHtml(t("hero.streak")) + '</h3>' + heroAboveAvgHtml(run) + ach + '</section>';
@@ -15836,19 +15795,13 @@ function heroWeekHtml(today) {
 // Re-renders any already-rendered hero card(s) in place from the last data used to build
 // them, so saving the metrics config updates the board immediately without a network refetch.
 function _refreshDashHeroCards() {
-  if (!state._dashHeroData) return;
-  ["home-summary-grid", "dash-summary-grid"].forEach(function(gridId) {
-    var grid = document.getElementById(gridId);
-    if (!grid) return;
-    var hero = grid.querySelector(".dash-hero-card");
-    if (!hero) return;
+  var hero = state._dashHeroData && document.querySelector("#home-summary-grid .dash-hero-card");
+  if (hero) {
     var wrap = document.createElement("div");
     var d = state._dashHeroData;
-    wrap.innerHTML = gridId === "home-summary-grid"
-      ? homeRitualCard(d.streak, d.studyTime, d.summary, d.newCardEstimate, d.today)
-      : streakTimeHeroCard(d.streak, d.studyTime, d.summary, d.newCardEstimate, d.today, state._dashHeroDash);
+    wrap.innerHTML = homeRitualCard(d.streak, d.studyTime, d.summary, d.newCardEstimate, d.today);
     hero.replaceWith(wrap.firstElementChild);
-  });
+  }
   renderDashStudyTime();
 }
 
@@ -16143,9 +16096,8 @@ function renderDashboard() {
   var errEl   = document.getElementById("dash-error");
   loadEl.classList.remove("hidden");
   errEl.classList.add("hidden");
-  ["dash-summary-grid",
-   "dash-chart-kpis","dash-heatmap-wrap","dash-trend-wrap","dash-newcards-trend-wrap","dash-srs-wrap","dash-future-due-wrap","dash-retention-wrap","dash-grade-wrap","dash-reviewtime-wrap",
-   "dash-studytime-card","dash-attn-list","dash-lesson-table"].forEach(function(id) {
+  ["dash-chart-kpis","dash-heatmap-wrap","dash-trend-wrap","dash-newcards-trend-wrap","dash-srs-wrap","dash-future-due-wrap","dash-retention-wrap","dash-grade-wrap","dash-reviewtime-wrap",
+   "dash-studytime-card"].forEach(function(id) {
     document.getElementById(id).innerHTML = "";
   });
 
@@ -16158,12 +16110,8 @@ function renderDashboard() {
     var days = analytics.days || state.dashPeriod || 60;
     loadEl.classList.add("hidden");
 
-    // Summary stat cards with streak first
-    var summaryGrid = document.getElementById("dash-summary-grid");
     state.studyNowDue = dueTotal(d.dueForReview);
     state.studyNowDueLessons = d.dueForReview || [];
-    summaryGrid.innerHTML = streakTimeHeroCard(d.streak, d.studyTime, d.summary, newCardEstimate, d.today, { due: d.dueForReview || [], futureDue: futureDue });
-    renderDashAchievements();
     state._dashStudyTime = d.studyTime;
     renderDashStudyTime();
 
@@ -16176,11 +16124,6 @@ function renderDashboard() {
     var futureDueTitle = document.getElementById("dash-future-due-title");
     if (futureDueTitle) futureDueTitle.textContent = t("dashboard.futureDue", { n: futureDue.windowDays });
     renderFutureDue(futureDue, document.getElementById("dash-future-due-wrap"));
-
-    state.dashLessonData = { lessons: d.lessons || [], due: d.dueForReview || [], breakdown: analytics.lessonBreakdown || [],
-      struggling: analytics.strugglingLessons || [], days: days };
-    renderDashLessons();
-
   }).catch(function() {
     if (requestId !== dashboardAnalyticsRequestId) return;
     if (periodRequestId !== dashboardPeriodRequestId) { renderDashboard(); return; }
@@ -16189,186 +16132,12 @@ function renderDashboard() {
   });
 }
 
-var DASH_ATTENTION_SHOWN = 5;
-var DASH_TABS = ["overview", "charts", "lessons"];
-
-// One row per lesson of a live class. Accuracy and answers are all time (lessonBreakdown),
-// mastered and due are now, struggling is the chart period's window.
-function dashLessonTableRows(lessons, breakdown, due, struggling) {
-  var byId = {};
-  var rows = (lessons || []).map(function(l) {
-    var r = { id: l.id, class_id: l.class_id, title: l.title, class_name: l.class_name, cards: l.cards || 0,
-      mastered: l.mastered || 0, attempts: 0, accuracy: null, due: 0, hardRatio: null };
-    byId[l.id] = r;
-    return r;
-  });
-  (breakdown || []).forEach(function(b) {
-    var r = byId[b.id];
-    if (!r) return;
-    r.attempts = b.total_attempts || 0;
-    r.accuracy = r.attempts ? Math.round((b.correct_attempts || 0) / r.attempts * 100) : null;
-  });
-  (due || []).forEach(function(d) { if (byId[d.id]) byId[d.id].due = d.dueCount || 0; });
-  (struggling || []).forEach(function(x) { if (byId[x.id]) byId[x.id].hardRatio = x.hardRatio; });
-  return rows;
-}
-
-function dashNeedsAttention(r) {
-  return r.due > 0 || r.hardRatio != null;
-}
-
-// "attention": most due first, then struggling, then weakest. Other keys sort one column; a
-// lesson with no value there (never answered, no cards) goes last whichever way it runs.
-function sortDashLessons(rows, key, dir) {
-  var sign = dir === "asc" ? 1 : -1;
-  function val(r) {
-    if (key === "accuracy") return r.accuracy;
-    if (key === "answers") return r.attempts;
-    if (key === "mastered") return r.cards ? r.mastered / r.cards : null;
-    if (key === "due") return r.due;
-    return null;
-  }
-  return rows.slice().sort(function(a, b) {
-    if (key === "attention") {
-      return (b.due - a.due) || ((b.hardRatio != null) - (a.hardRatio != null)) ||
-        ((a.accuracy == null ? 101 : a.accuracy) - (b.accuracy == null ? 101 : b.accuracy)) || a.title.localeCompare(b.title);
-    }
-    if (key === "name") return sign * a.title.localeCompare(b.title);
-    var va = val(a), vb = val(b);
-    if (va == null && vb == null) return a.title.localeCompare(b.title);
-    if (va == null) return 1;
-    if (vb == null) return -1;
-    return sign * (va - vb) || a.title.localeCompare(b.title);
-  });
-}
-
-function dashLessonTableHtml(rows, opts) {
-  opts = opts || {};
-  var cols = [["name", "dashboard.colLesson"], ["accuracy", "dashboard.colAccuracy"], ["answers", "dashboard.colAnswers"],
-    ["mastered", "dashboard.colMastered"], ["due", "dashboard.colDue"]];
-  var head = '<div class="dash-lrow dash-lhead" role="row">' + cols.map(function(c) {
-    var label = escHtml(t(c[1]));
-    if (!opts.sortable) return '<span role="columnheader">' + label + '</span>';
-    var on = opts.sortKey === c[0];
-    return '<button type="button" role="columnheader" class="dash-lsort' + (on ? ' is-on' : '') + '" data-sort="' + c[0] + '" aria-sort="' +
-      (on ? (opts.sortDir === "asc" ? "ascending" : "descending") : "none") + '">' + label + (on ? (opts.sortDir === "asc" ? ' ↑' : ' ↓') : '') + '</button>';
-  }).join('') + '<span role="columnheader"></span></div>';
-  var body = rows.map(function(r) {
-    var mastered = r.cards ? Math.round(r.mastered / r.cards * 100) : null;
-    var acc = r.accuracy == null ? '' : r.accuracy >= 70 ? ' is-good' : r.accuracy >= 40 ? ' is-mid' : ' is-bad';
-    return '<div class="dash-lrow" role="row" tabindex="0" data-lesson="' + escHtml(r.id) + '" data-title="' + escHtml(r.title) + '">' +
-      '<span class="dash-lname" role="cell"><b>' + escHtml(r.title) + '</b><small>' + escHtml(r.class_name) + '</small></span>' +
-      '<span class="dash-lnum dash-lacc' + acc + '" role="cell" data-label="' + escHtml(t("dashboard.colAccuracy")) + '">' + (r.accuracy == null ? '—' : r.accuracy + '%') + '</span>' +
-      '<span class="dash-lnum" role="cell" data-label="' + escHtml(t("dashboard.colAnswers")) + '">' + r.attempts + '</span>' +
-      '<span class="dash-lnum" role="cell" data-label="' + escHtml(t("dashboard.colMastered")) + '">' + (mastered == null ? '—' : mastered + '%') + '</span>' +
-      '<span class="dash-lnum" role="cell">' + (r.due
-        ? '<button type="button" class="due-badge dash-ldue" data-due-lesson="' + escHtml(r.id) + '" data-due-class="' + escHtml(r.class_id) + '" title="' + escHtml(t("study.reviewDueTitle")) + '">' + escHtml(t("count.due", { n: r.due })) + '</button>'
-        : '<span class="dash-lnone">—</span>') + '</span>' +
-      '<span class="dash-lflag" role="cell">' + (r.hardRatio != null
-        ? '<span class="diff-pill hard" title="' + escHtml(t("dashboard.strugglingHint", { pct: Math.round(r.hardRatio * 100), n: opts.days })) + '">' + escHtml(t("dashboard.struggling")) + '</span>'
-        : '') + '</span>' +
-    '</div>';
-  }).join('');
-  return '<div class="dash-ltable" role="table">' + head + body + '</div>';
-}
-
-function renderDashLessons() {
-  var data = state.dashLessonData;
-  if (!data) return;
-  var rows = dashLessonTableRows(data.lessons, data.breakdown, data.due, data.struggling);
-  var attention = sortDashLessons(rows.filter(dashNeedsAttention), "attention");
-  document.getElementById("dash-attn-badge").textContent = attention.length || "";
-  document.getElementById("dash-attn-list").innerHTML = attention.length
-    ? dashLessonTableHtml(attention.slice(0, DASH_ATTENTION_SHOWN), { days: data.days })
-    : '<div class="dash-empty-note">' + escHtml(t("dashboard.nothingNeedsAttention")) + '</div>';
-  var filter = state.dashLessonFilter || "all";
-  document.querySelectorAll("#dash-lesson-filter .pill").forEach(function(p) {
-    var on = p.dataset.filter === filter;
-    p.classList.toggle("active", on);
-    p.setAttribute("aria-pressed", on);
-  });
-  document.getElementById("dash-lesson-note").textContent = t("dashboard.lessonsNote", { n: data.days });
-  var shown = filter === "attention" ? rows.filter(dashNeedsAttention) : rows;
-  var key = state.dashLessonSort || "attention", dir = state.dashLessonSortDir || "desc";
-  document.getElementById("dash-lesson-table").innerHTML = shown.length
-    ? dashLessonTableHtml(sortDashLessons(shown, key, dir), { sortable: true, sortKey: key, sortDir: dir, days: data.days })
-    : '<div class="dash-empty-note">' + escHtml(t(rows.length ? "dashboard.nothingNeedsAttention" : "dashboard.noLessons")) + '</div>';
-}
-
-function setDashTab(tab) {
-  if (DASH_TABS.indexOf(tab) === -1) tab = "overview";
-  state.dashTab = tab;
-  try { localStorage.setItem("fc-dash-tab", tab); } catch (_) {}
-  DASH_TABS.forEach(function(name) {
-    var on = name === tab;
-    var btn = document.getElementById("dash-tab-" + name);
-    btn.classList.toggle("active", on);
-    btn.setAttribute("aria-selected", on);
-    btn.tabIndex = on ? 0 : -1;
-    document.getElementById("dash-panel-" + name).classList.toggle("hidden", !on);
-  });
-  // Charts drawn while their tab was hidden were sized to a guess; draw them at the real width.
-  if (tab === "charts") redrawDashCharts();
-}
-
 function redrawDashCharts() {
   if (state.dashAnalytics) renderStudyCharts(state.dashAnalytics);
   if (state.dashYear) renderYearOfStudy(false);
   if (state.dashSrs) renderSrsDistribution(state.dashSrs, document.getElementById("dash-srs-wrap"));
   if (state.dashFutureDue) renderFutureDue(state.dashFutureDue, document.getElementById("dash-future-due-wrap"));
 }
-
-setDashTab((function() { try { return localStorage.getItem("fc-dash-tab"); } catch (_) { return null; } })());
-
-document.getElementById("dash-tabs").addEventListener("click", function(e) {
-  var btn = e.target.closest("[data-tab]");
-  if (btn) setDashTab(btn.dataset.tab);
-});
-document.getElementById("dash-tabs").addEventListener("keydown", function(e) {
-  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-  var i = DASH_TABS.indexOf(state.dashTab) + (e.key === "ArrowRight" ? 1 : -1);
-  setDashTab(DASH_TABS[(i + DASH_TABS.length) % DASH_TABS.length]);
-  document.getElementById("dash-tab-" + state.dashTab).focus();
-  e.preventDefault();
-});
-
-function openDashLessonRow(row) {
-  openStats("lesson", row.dataset.lesson, row.dataset.title);
-}
-
-document.getElementById("screen-dashboard").addEventListener("click", function(e) {
-  var dueBtn = e.target.closest("[data-due-lesson]");
-  if (dueBtn) {
-    if (dueBtn.classList.contains("is-loading")) return;
-    dueBtn.classList.add("is-loading");
-    openDueReview(dueBtn.dataset.dueLesson, dueBtn.dataset.dueClass).catch(function() {
-      showToast(t("setup.loadFailed"), "error");
-    }).then(function() { dueBtn.classList.remove("is-loading"); });
-    return;
-  }
-  if (e.target.closest("[data-open-achievements]")) { openAchievementsScreen(); return; }
-  var tabLink = e.target.closest("[data-dash-tab]");
-  if (tabLink) { setDashTab(tabLink.dataset.dashTab); return; }
-  var sortBtn = e.target.closest(".dash-lsort");
-  if (sortBtn) {
-    var key = sortBtn.dataset.sort;
-    // Weakest first and A to Z are the useful first clicks; a second click reverses.
-    state.dashLessonSortDir = state.dashLessonSort === key
-      ? (state.dashLessonSortDir === "asc" ? "desc" : "asc")
-      : (key === "accuracy" || key === "name" ? "asc" : "desc");
-    state.dashLessonSort = key;
-    renderDashLessons();
-    return;
-  }
-  var pill = e.target.closest("#dash-lesson-filter .pill");
-  if (pill) { state.dashLessonFilter = pill.dataset.filter; renderDashLessons(); return; }
-  var row = e.target.closest(".dash-lrow[data-lesson]");
-  if (row) openDashLessonRow(row);
-});
-document.getElementById("screen-dashboard").addEventListener("keydown", function(e) {
-  if (e.key !== "Enter" || !e.target.matches(".dash-lrow[data-lesson]")) return;
-  openDashLessonRow(e.target);
-});
 
 function openDashboard() {
   renderDashboard();
@@ -16416,12 +16185,6 @@ document.getElementById("btn-dashboard-back").addEventListener("click", function
       if (requestId !== dashboardPeriodRequestId) return;
       var days = analytics.days || state.dashPeriod;
       renderStudyCharts(analytics);
-      if (state.dashLessonData) {
-        state.dashLessonData.breakdown = analytics.lessonBreakdown || [];
-        state.dashLessonData.struggling = analytics.strugglingLessons || [];
-        state.dashLessonData.days = days;
-        renderDashLessons();
-      }
     }).catch(function() {
       if (requestId !== dashboardPeriodRequestId) return;
       ["dash-heatmap-wrap", "dash-trend-wrap", "dash-newcards-trend-wrap", "dash-retention-wrap", "dash-grade-wrap", "dash-reviewtime-wrap"].forEach(function(id) {
@@ -19529,17 +19292,13 @@ function _renderStudyTimeWindowBar() {
   }).join("");
 }
 
-["home-summary-grid", "dash-summary-grid"].forEach(function(gridId) {
-  var grid = document.getElementById(gridId);
-  if (!grid) return;
-  grid.addEventListener("click", function(e) {
-    if (!e.target.closest(".dash-hero-settings-btn")) return;
-    _dashMetricDraft = Object.assign({}, DEFAULT_DASH_METRIC_CONFIG, state.dashMetricConfig);
-    _studyTimeWindowDraft = state.studyTimeWindowDays;
-    _renderDashMetricsModalRows();
-    _renderStudyTimeWindowBar();
-    openModal("dash-metrics");
-  });
+// The metric settings' only way in since the Dashboard lost its hero card (2026-12-10).
+document.getElementById("btn-dash-metrics").addEventListener("click", function() {
+  _dashMetricDraft = Object.assign({}, DEFAULT_DASH_METRIC_CONFIG, state.dashMetricConfig);
+  _studyTimeWindowDraft = state.studyTimeWindowDays;
+  _renderDashMetricsModalRows();
+  _renderStudyTimeWindowBar();
+  openModal("dash-metrics");
 });
 
 document.getElementById("dash-metrics-list").addEventListener("click", function(e) {
