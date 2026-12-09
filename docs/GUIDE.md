@@ -2322,10 +2322,11 @@ Most study happens on an iPhone, and several decisions are about it:
 - **Home's card is a daily ritual, not a board** (`homeRitualCard`, 2026-12-09). One centred
   column, at most 680px: the date, a 120px goal bar, the goal as the headline ("13 more to
   reach your daily goal"), then Study now's two halves in the order they run ("First 104 to
-  review · ~24 min · Quiz", "Then 61 new · ~9 min · Deep Learning"), the first outlined and
+  review · ~24 min · Quiz", "Then 61 new · ~9 min · Deep Learning"), reviews always on the left, the first outlined and
   each as wide as its share of the cards, then one Study now button with the total time.
-  With both halves, each is a radio for Study order: clicking the second saves it as first
-  and the card re-renders with the halves swapped (asked for the same day). New
+  With both halves, each is a radio for Study order: clicking one saves it as first and moves
+  the outline and the First / Then labels to it. The halves keep their places, reviews on the
+  left; swapping them on a click felt jumpy. New
   cards are named by the top class of Learn priority that still has new cards. Streak, time a
   day over the window and cards mastered are one line at the foot, beside Study settings ›;
   the metric settings still hide each of them, but the gear is only on the Dashboard. Done,
