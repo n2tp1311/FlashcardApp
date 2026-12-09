@@ -1,3 +1,9 @@
+## 2026-12-09 — Skim the chapter before its new cards
+
+Picked from the redesign previews (J3). Before a flashcard session with new cards, a page of their terms in book order with half a line each; Start or Skip. The mock's section numbers became a number per lesson, since cards carry no section number from KnowledgeApp. Remembered per class on the device, not the account: it is a reading habit, and a preference row can come later if it should follow the user. Quizzes and cram are left alone: a quiz on unseen cards is rare, and cram is for cards already met.
+
+The cost: one more screen before new cards, until it is switched off for that class.
+
 ## 2026-12-09 — A year of study on the Dashboard
 
 Picked from the redesign previews (I5). Placement was open between the Dashboard and Achievements; it went at the top of the Dashboard's Study charts, where the other history lives. It has its own route because `/analytics` caps its window at 90 days and the period pills should not change a year. Shade is by minutes, not answers, as the mock said; rest days are outlined so a day off reads as a choice, not a hole.

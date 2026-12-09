@@ -622,6 +622,15 @@ was the other layout previewed; the eye had to jump between them.
 
 ### Flashcards
 
+- **Skim the chapter first** (`showSkim`, 2026-12-09). A flashcard session (not cram) with
+  three or more new term cards opens on a contents page of them: a numbered heading per
+  lesson (its topic, from "chapter — topic"), each term with the first twelve words of its
+  definition, at most forty listed. Start and Skip both begin the session; seeing the
+  chapter's shape first makes the cards land as parts of one thing. "Don't skim first in
+  this class" turns it off for the class of the first new card, kept on this device
+  (`localStorage["fc-skim-off"]`). New means never answered: no `last_studied_at` and no
+  `fsrs_last_review_at`, which moves on the client at a grade, so Retry missed does not
+  skim again.
 - **Lines on the back.** A line break in a card's back is shown, so numbered reasoning steps
   stay one under another.
 - **Backwards cards.** A term-def card can be shown the other way: "Which term?" over its
