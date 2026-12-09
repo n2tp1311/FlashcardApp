@@ -2319,7 +2319,21 @@ Most study happens on an iPhone, and several decisions are about it:
   and both are rare once classes arrive from KnowledgeApp. Select, a mode rather than a
   place, left the sidebar for the Your Classes toolbar beside Archived, where it also
   shows on a phone (the header had hidden it there).
-- **The hero is Today's band over three equal tiles.** From 480px Today spans the top; from
+- **Home's card is a daily ritual, not a board** (`homeRitualCard`, 2026-12-09). One centred
+  column, at most 680px: the date, a 120px goal bar, the goal as the headline ("13 more to
+  reach your daily goal"), then Study now's two halves in the order they run ("First 104 to
+  review · ~24 min · Quiz", "Then 61 new · ~9 min · Deep Learning"), the first outlined and
+  each as wide as its share of the cards, then one Study now button with the total time. New
+  cards are named by the top class of Learn priority that still has new cards. Streak, time a
+  day over the window and cards mastered are one line at the foot, beside Study settings ›;
+  the metric settings still hide each of them, but the gear is only on the Dashboard. Done,
+  capped, no cards and a session to resume take the headline's place with their usual
+  wording. The tiles made Home something to read before starting; the user picked this from
+  four directions (a forgetting curve, a concept map, this, a bookshelf). The cost on Home:
+  no week dots, above-average run, study-time sparkline, mastery bar or goal-met burst;
+  they are on the Dashboard. The column's grid is `minmax(0, 1fr)`: an auto track grew to
+  the halves' nowrap text and pushed a phone sideways. `tests/home-ritual.test.js`
+- **The Dashboard's hero is Today's band over three equal tiles.** From 480px Today spans the top; from
   760px its goal sits on the left and Study now with its settings line beside it, and the
   streak, the study-time window (Due now on the Dashboard) and the library share one row of
   equal tiles below; between 480 and 760px they go two to a row. The grid has six tracks, so

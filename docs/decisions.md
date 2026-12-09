@@ -1,3 +1,9 @@
+## 2026-12-09 — Home's card is a daily ritual
+
+Asked for an innovative design, four directions for Home were previewed: a forgetting curve with every card as a dot, a map of concepts lit by mastery, a daily ritual, and a bookshelf of classes. The user picked the ritual. Home's card is now one sentence about the goal, Study now's two halves in the order they run, one button, and a foot line of streak, time a day and cards mastered. The Dashboard keeps the tiles. The design tool's suggestion (claymorphism, purple, a children's font) was dropped as wrong for adults studying textbooks.
+
+The cost: Home loses the week dots, the above-average run, the study-time sparkline, the mastery bar, the goal-met burst and the gear; all but the burst are on the Dashboard.
+
 ## 2026-12-09 — Study now's settings are a screen of their own
 
 The setting chips under Study now wrapped into a ragged second row, and the user asked for the settings to open as a panel. Four popups were previewed (a popover under an Options button, the summary line as the trigger, a centred dialog, a side sheet); the user wanted no box at all but a settings screen, and of three screens (a page in Preferences, a screen of its own in one column, the same in two columns) picked one column. The hero keeps one line of what is set and "Study settings ›"; the screen has Review with, Study order, Written as and every kind of card as pills, and the Learn priority list, which replaces the order sheet. Not inside Preferences: the user wanted the link to land on Study now's own settings.
