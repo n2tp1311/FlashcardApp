@@ -6074,6 +6074,9 @@ button.leech-pill:hover { filter: brightness(0.96); }
 .source-tab[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-light); color: var(--primary); font-weight: 600; }
 .source-body.source-other { border-left-color: var(--primary); }
 .source-mark { background: color-mix(in srgb, var(--primary) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+/* The sentence the card came from (sourceBestSentence): full-strength text with a highlighter
+   stroke across its lower half, so the eye lands there first and the rest reads as context. */
+.source-sentence { color: var(--text); background: linear-gradient(transparent 58%, color-mix(in srgb, var(--warning) 35%, transparent) 0); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .source-key { background: none; color: inherit; font-weight: 600; text-decoration: underline 2px color-mix(in srgb, var(--primary) 55%, transparent); text-underline-offset: 3px; }
 
 /* Cloze: the gap reads as a slot in the sentence; once revealed, the answer stays marked so

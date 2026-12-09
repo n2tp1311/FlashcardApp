@@ -42,7 +42,7 @@ const ctx = {
   store: null
 };
 vm.createContext(ctx);
-vm.runInContext("var ICON_BOOK = '<svg/>'; var SOURCE_STOP = []; var SOURCE_DEF_STOP = ['which'];" + ["sourcePanel", "sourceFeedback", "sourceTabs", "sourceRelated", "fillSource", "sourceTermPattern", "sourceDefPattern", "markSourceWords", "missedFlashcards", "missedQuizCards"].map(extract).join(""), ctx);
+vm.runInContext("var ICON_BOOK = '<svg/>'; var SOURCE_STOP = []; var SOURCE_SENTENCE_MIN = 2; var SOURCE_DEF_STOP = ['which'];" + ["sourcePanel", "sourceFeedback", "sourceTabs", "sourceRelated", "fillSource", "sourceTermPattern", "sourceDefPattern", "markSourceWords", "markSourceSentence", "sourceBestSentence", "missedFlashcards", "missedQuizCards"].map(extract).join(""), ctx);
 
 test("a card with a passage gets a collapsed panel holding it as plain text", () => {
   const el = ctx.sourcePanel({ source: "Costs rose to $5 and <b>then</b> fell." }, "quiz-source");
@@ -170,4 +170,18 @@ test("the answer's words are marked lighter in the passage; the term's keep the 
   assert.deepEqual(marks, ["source-mark:SGD", "source-key:unbiased", "source-key:estimator",
     "source-key:gradient", "source-key:updating", "source-key:parameters"]);
   assert.equal(ctx.sourceDefPattern({ data: { term: "X", def: "which $a+b$" } }), null);
+});
+
+test("the sentence holding most of the card's words is set apart; one sentence or a weak match is not", () => {
+  const card = { data: { term: "SGD", def: "Updates the parameters with a noisy but unbiased estimate of the gradient." } };
+  const re = ctx.sourceTermPattern(card), keys = ctx.sourceDefPattern(card);
+  const text = "Training is slow on big data. SGD gives an unbiased estimator of the gradient. It is cheap per step.";
+  const el = fakeEl("span");
+  ctx.markSourceSentence(el, text, re, keys);
+  const sent = el.children.find((c) => c.className === "source-sentence");
+  assert.equal(sent.textContent, "SGD gives an unbiased estimator of the gradient.");
+  assert.equal(el.textContent, text, "the passage stays whole");
+  assert.equal(ctx.sourceBestSentence("SGD gives an unbiased estimator of the gradient.", re, keys), null, "one sentence: nothing to set apart");
+  assert.equal(ctx.sourceBestSentence("Training is slow. It is cheap.", re, keys), null, "no sentence has two of the card's words");
+  assert.match(app, /markSourceSentence\(core, card\.source, re, keys\);/);
 });

@@ -11094,7 +11094,10 @@ function fillSource(body, card) {
   var before = typeof card.source_before === "string" && card.source_before.trim() ? part(card.source_before.trim() + " ", "source-ctx hidden") : null;
   var after = typeof card.source_after === "string" && card.source_after.trim() ? part(" " + card.source_after.trim(), "source-ctx hidden") : null;
   if (before) body.appendChild(before);
-  body.appendChild(part(card.source, "source-core"));
+  var core = document.createElement("span");
+  core.className = "source-core";
+  markSourceSentence(core, card.source, re, keys);
+  body.appendChild(core);
   if (after) body.appendChild(after);
   if (!before && !after) return;
   var more = document.createElement("button");
@@ -11199,6 +11202,35 @@ function sourceDefPattern(card) {
 
 // The term's words get the filled mark; the answer's words a lighter one. Where both match,
 // the term wins.
+// The sentence of a passage that holds the most of the card's words: the one the card was
+// written from, as near as words can tell. Null for a one-sentence passage (all of it is
+// that sentence) or when no sentence has two of the card's words.
+var SOURCE_SENTENCE_MIN = 2;
+function sourceBestSentence(text, re, keys) {
+  var parts = String(text).match(/[^.!?]+(?:[.!?]+["'”’)\]]*\s*|$)/g) || [];
+  if (parts.length < 2) return null;
+  var best = null, at = 0;
+  parts.forEach(function(p) {
+    var n = 0;
+    [re, keys].forEach(function(r) { if (r) { r.lastIndex = 0; n += (p.match(r) || []).length; } });
+    if (n >= SOURCE_SENTENCE_MIN && (!best || n > best.n)) best = { at: at, end: at + p.trimEnd().length, n: n };
+    at += p.length;
+  });
+  return best;
+}
+
+// The passage with that sentence underlined and the card's words marked throughout.
+function markSourceSentence(el, text, re, keys) {
+  var s = sourceBestSentence(text, re, keys);
+  if (!s) { markSourceWords(el, text, re, keys); return; }
+  var span = document.createElement("span");
+  span.className = "source-sentence";
+  markSourceWords(el, text.slice(0, s.at), re, keys);
+  markSourceWords(span, text.slice(s.at, s.end), re, keys);
+  el.appendChild(span);
+  markSourceWords(el, text.slice(s.end), re, keys);
+}
+
 function markSourceWords(el, text, re, keys) {
   var hits = [];
   [[re, "source-mark"], [keys, "source-key"]].forEach(function(p) {
