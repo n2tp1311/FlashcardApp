@@ -40,8 +40,7 @@ test("leaving a session redraws the screen it returns to, the lesson's card list
   assert.deepEqual(returnFrom("upstream"), ["show:upstream", "renderUpstream"]);
 });
 
-test("a due quiz opened from the Dashboard returns there, and the button says so", function() {
-  assert.match(fn("openDueReview"), /startDueQuiz\(lesson, dueCards, "dashboard"\)/);
+test("a due quiz can return to the Dashboard, and the button says so", function() {
   ["lesson", "home", "class", "upstream", "dashboard"].forEach(function(s) {
     const key = { lesson: "Lesson", home: "Home", class: "Class", upstream: "Updates", dashboard: "Dashboard" }[s];
     assert.equal((app.match(new RegExp('"results\\.backTo' + key + '":', "g")) || []).length, 2, key);

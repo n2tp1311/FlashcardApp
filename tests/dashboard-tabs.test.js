@@ -2,7 +2,6 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
-const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
 const app = fs.readFileSync(path.join(root, "client", "app.js"), "utf8");
@@ -15,30 +14,6 @@ function extract(name) {
   return app.slice(start, app.indexOf("\n}\n", start) + 3);
 }
 
-const ctx = {
-  state: {},
-  t: function(k, v) { return k + (v ? "|" + Object.keys(v).map(function(x) { return x + "=" + v[x]; }).join(",") : ""); },
-  escHtml: function(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); },
-  futureDueBuckets: function(d) { return d.days; }
-};
-vm.createContext(ctx);
-vm.runInContext(extract("heroDueTile"), ctx);
-
-test("due tile: the total and one button reviewing it all; the lessons are not listed again", function() {
-  const due = [1, 2, 3, 4, 5].map(i => ({ id: "l" + i, class_id: "k", title: "L" + i, class_name: "K", dueCount: i }));
-  const out = ctx.heroDueTile(due, { windowDays: 14, days: [{ n: 0, cnt: 9 }, { n: 1, cnt: 2 }, { n: 5, cnt: 3 }] });
-  assert.match(out, /dash-tile-num">15</);
-  // Study now with every due card and no new ones: the same session Home's button runs.
-  assert.match(out, /class="btn btn-primary dash-due-review" data-study-now="all,0">dashboard\.reviewAllDue\|n=15</);
-  assert.doesNotMatch(out, /data-due-lesson|L5/);
-  assert.match(out, /dashboard\.dueLater\|n=5,days=14/);
-  // None coming: says so, rather than "0 more due".
-  assert.match(ctx.heroDueTile(due, { windowDays: 14, days: [{ n: 0, cnt: 9 }] }), /dashboard\.dueLaterNone\|n=0,days=14/);
-  const none = ctx.heroDueTile([], null);
-  assert.match(none, /dashboard\.allCaughtUp/);
-  assert.doesNotMatch(none, /data-study-now/);
-});
-
 test("the Dashboard is its charts only: no tabs, no Overview, no lesson table", function() {
   assert.match(html, /<section class="dash-panel" id="dash-panel-charts">/);
   for (const gone of ["dash-tabs", "dash-panel-overview", "dash-panel-lessons", "dash-summary-grid", "dash-attn-list",
@@ -46,7 +21,8 @@ test("the Dashboard is its charts only: no tabs, no Overview, no lesson table", 
     assert.doesNotMatch(html, new RegExp('id="' + gone + '"'));
     assert.doesNotMatch(app, new RegExp('"' + gone + '"'));
   }
-  for (const gone of ["setDashTab", "renderDashLessons", "dashLessonTableHtml", "renderDashAchievements", "openDashLessonRow"]) {
+  for (const gone of ["setDashTab", "renderDashLessons", "dashLessonTableHtml", "renderDashAchievements", "openDashLessonRow",
+    "streakTimeHeroCard", "heroDueTile", "heroStreakTile", "heroTodayTile", "studyNowHtml", "openDueReview"]) {
     assert.doesNotMatch(app, new RegExp("function " + gone + "\\("), gone);
   }
   assert.doesNotMatch(app, /"dashboard\.tab(Overview|Charts|Lessons)":/);
@@ -69,12 +45,6 @@ test("the metric settings open from a gear beside the period pills", function() 
 
 test("server: no lesson table data on /dashboard or /analytics", function() {
   assert.doesNotMatch(stats, /masteryMap|lessonBreakdown|strugglingLessons/);
-});
-
-test("strings still used exist in both languages", function() {
-  for (const k of ["dueNow", "cardsDue", "reviewAllDue", "dueLater", "dueLaterNone", "achAll"]) {
-    assert.ok(app.split('"dashboard.' + k + '":').length - 1 >= 2, k);
-  }
 });
 
 test("the Dashboard has no CSV export: no button, string or route", function() {

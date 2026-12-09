@@ -195,11 +195,13 @@ var STUDY_NOW_EXTRA = 10;
 var STUDY_NOW_MODES = ["flashcard", "quiz"];
 var STUDY_NOW_FIRSTS = ["review", "new"];
 var ICON_SETTINGS = "<svg></svg>";
+var ICON_FLAME = "", DEFAULT_DASH_METRIC_CONFIG = {};
+function resumeSessionHtml() { return ""; }
 var homeRenders = 0;
 function renderHomeCharts() { homeRenders++; }
 ${["studyNowFilter", "hasCardLabels", "studyNowKindsText", "studyNowPillsHtml", "studyNowSettingsHtml", "studyNowSettingsLinkHtml",
   "setStudyNowFilter", "studyNowFilterApplied", "studyNowFirst", "studyNowFirstHtml", "setStudyNowFirst", "studyNowMode", "studyNowModeHtml",
-  "setStudyNowMode", "saveStudyNowPref", "studyNowPlan", "studyNowHtml"].map(fn).join("")}
+  "setStudyNowMode", "saveStudyNowPref", "studyNowPlan", "ritualHalvesHtml", "homeRitualCard"].map(fn).join("")}
 // app.js's delegate, as the wiring test pins it.
 document.addEventListener("click", function(e) {
   var modeBtn = e.target.closest("[data-study-now-mode]");
@@ -235,7 +237,10 @@ function settings() {
 function summary() { var s = document.querySelector(".study-now-set span"); return s ? s.textContent : ""; }
 function tile(today, est, due, cap) {
   state.maxReviewsPerDay = cap;
-  document.body.innerHTML = '<section class="dash-tile" style="width:340px">' + studyNowHtml(studyNowPlan(today, est, due), today) + '</section>';
+  // Home's card as homeRitualCard builds it: the halves and the button, then the settings line.
+  var plan = studyNowPlan(today, est, due);
+  document.body.innerHTML = '<section style="width:340px">' + (plan.reviews + plan.newCards ? ritualHalvesHtml(plan, today, est) : '') +
+    studyNowSettingsLinkHtml(plan) + '</section>';
   var b = document.querySelector("[data-study-now]");
   // The settings line under the button has its own tests; text is what the button says.
   var set = document.querySelector(".study-now-set");
@@ -249,59 +254,6 @@ function tile(today, est, due, cap) {
 let browser;
 test.before(async () => { browser = await chromium.launch({ headless: true }); });
 test.after(async () => { if (browser) await browser.close(); });
-
-test("the button counts reviews and new cards, and says how long from the median card", async () => {
-  const p = await browser.newPage();
-  await p.setContent("<!doctype html><body></body>");
-  await p.addStyleTag({ path: path.join(root, "client", "style.css") });
-  await p.addScriptTag({ content: harness });
-  const today = (reviews, newCards) => ({ activity: { reviews, newCards }, medianMs: { flashcard: 20000, quiz: null } });
-  const est = { estimatedNewCards: 10, availableNewCards: 40 };
-
-  let r = await p.evaluate(([a, b]) => tile(a, b, 28, null), [today(0, 4), est]);
-  assert.deepEqual(r, { text: "Study now ~11 min 28 to review 6 new", data: "all,6", filled: true });
-  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll(".study-now-split i")].map((i) => i.style.flexGrow)), ["28", "6"],
-    "the bar splits reviews from new cards by count");
-
-  // A cap counts what is left of it today; due cards past it wait for tomorrow.
-  r = await p.evaluate(([a, b]) => tile(a, b, 28, 30), [today(25, 10), est]);
-  assert.deepEqual(r, { text: "Study now ~2 min 5 to review", data: "5,0", filled: true });
-  assert.equal(await p.evaluate(() => !!document.querySelector(".study-now-split")), false, "one kind of card: no bar");
-  r = await p.evaluate(([a, b]) => tile(a, b, 28, 30), [today(30, 10), est]);
-  assert.deepEqual(r, { text: "✓ Today's review limit reached 28 more due, left for tomorrow", data: null, filled: false });
-
-  // Nothing due and the day's new cards learnt: done, with ten more new ones on offer.
-  r = await p.evaluate(([a, b]) => tile(a, b, 0, null), [today(12, 10), est]);
-  assert.deepEqual(r, { text: "✓ All done for today Nothing is due Learn 10 more new cards", data: "0,10", filled: false });
-  r = await p.evaluate(([a]) => tile(a, null, 0, null), [today(0, 0)]);
-  assert.equal(r.text, "✓ All done for today Nothing is due");
-
-  // Only new cards: they are always flashcards, so there is no mode to pick.
-  r = await p.evaluate(([a, b]) => tile(a, b, 0, null), [today(0, 4), est]);
-  assert.deepEqual(r, { text: "Study now ~2 min 6 new", data: "all,6", filled: true });
-  await p.close();
-});
-
-test("on a phone the done state keeps its title on one line and wraps the Learn more button under it", async () => {
-  const p = await browser.newPage({ viewport: { width: 390, height: 600 } });
-  await p.setContent("<!doctype html><body></body>");
-  await p.addStyleTag({ path: path.join(root, "client", "style.css") });
-  await p.addScriptTag({ content: harness });
-  const today = { activity: { reviews: 12, newCards: 10 }, medianMs: { flashcard: 20000, quiz: null } };
-  const est = { estimatedNewCards: 10, availableNewCards: 40 };
-  const r = await p.evaluate(([a, b]) => {
-    state.maxReviewsPerDay = null;
-    // The phone's Today tile: 330px wide with its own padding, as in the reported screenshot.
-    document.body.innerHTML = '<section class="dash-tile" style="width:330px;box-sizing:border-box">' + studyNowHtml(studyNowPlan(a, b, 0), a) + '</section>';
-    const title = document.querySelector(".study-now-done b").getBoundingClientRect();
-    const more = document.querySelector(".study-now-more").getBoundingClientRect();
-    return { titleH: title.height, line: parseFloat(getComputedStyle(document.querySelector(".study-now-done b")).lineHeight) || 24, below: more.top >= title.bottom };
-  }, [today, est]);
-  // Before the fix the title was 48px wide and four lines tall: "All / done / for / today".
-  assert.ok(r.titleH < r.line * 1.5, "title on one line, was " + r.titleH + "px");
-  assert.ok(r.below, "the button wraps under the text");
-  await p.close();
-});
 
 test("flashcards or quiz is set on the settings screen: the button's time and the line under it follow, and it is remembered", async () => {
   const p = await browser.newPage();
@@ -381,7 +333,7 @@ test("review first or learn first is on the settings screen; the line under the 
 test("wiring: Home and the Dashboard feed it the due total, it skips Study Setup and returns where it began", () => {
   assert.match(fn("renderHomeCharts"), /state\.studyNowDue = dueTotal\(dash\.dueForReview\);\n    state\.studyNowDueLessons = dash\.dueForReview \|\| \[\];/);
   assert.match(app, /state\.studyNowDue = dueTotal\(d\.dueForReview\);\n    state\.studyNowDueLessons = d\.dueForReview \|\| \[\];/);
-  assert.match(fn("heroTodayTile"), /studyNowHtml\(state\.studyNowDue == null \? null : studyNowPlan\(today, newCardEstimate, state\.studyNowDue\), today, !!summary && summary\.cards === 0\)/);
+  assert.match(fn("homeRitualCard"), /var plan = state\.studyNowDue == null \? null : studyNowPlan\(today, newCardEstimate, state\.studyNowDue\);/);
   const start = fn("startStudyNow");
   assert.match(start, /var first = !due\.length \? "new" : !fresh\.length \? "review" : studyNowFirst\(\);/);
   assert.match(start, /cards: first === "new" \? due : fresh/);
@@ -621,7 +573,8 @@ test("Which cards on the settings screen: every kind is a pill, ticks wait for B
     settings();
   }, [today, est, kinds]);
   const text = (sel) => p.evaluate((s) => document.querySelector(s).textContent, sel);
-  assert.equal(await text(".study-now-sub"), "15 to review 10 new", "hidden cards are not counted on the button");
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll(".ritual-half b")].map((b) => b.textContent)), ["15 to review", "10 new"],
+    "hidden cards are not counted on the button");
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("#ss .pref-sec")].map((h) => h.textContent)),
     ["How you study", "Which cards · 5 hidden"], "the heading says how many the choice leaves out");
   assert.equal(await p.evaluate(() => document.querySelectorAll("#ss [data-sn-kind][aria-checked=true]").length), 11, "every kind, ticked");
@@ -650,8 +603,12 @@ test("Which cards on the settings screen: every kind is a pill, ticks wait for B
   assert.equal(await p.evaluate(() => homeRenders), 2, "a second Back with nothing changed fetches nothing");
 
   // Everything hidden: the done state offers the way back, and the settings link stays.
-  await p.evaluate(([a]) => { state.cardLabels.hidden = { due: 20, unseen: 0 }; tile(a, null, 0, null); }, [today]);
-  assert.match(await text(".study-now-done"), /Show all kinds of card \(20 hidden\)/);
+  await p.evaluate(([a]) => {
+    state.cardLabels.hidden = { due: 20, unseen: 0 };
+    state.studyNowDue = 0;
+    document.body.innerHTML = homeRitualCard(null, null, { cards: 40 }, null, a);
+  }, [today]);
+  assert.match(await text(".ritual-more"), /Show all kinds of card \(20 hidden\)/);
   assert.equal(await p.evaluate(() => document.querySelectorAll("[data-sn-settings]").length), 1);
   await p.click("[data-sn-clear]");
   assert.deepEqual(await p.evaluate(() => state.studyNowFilter), { skip: [], style: null });

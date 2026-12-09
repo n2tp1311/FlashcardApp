@@ -395,17 +395,14 @@ test("Back from a lesson returns to the same place in a long class, even when th
 test("a new account is invited to make a class, not told it is done; filters that hide everything say so", async function() {
   await withApp(async function(page) {
     const r = await page.evaluate(function() {
-      const plan = { reviews: 0, newCards: 0, dueLeft: 0, extra: 0, uncapped: true };
+      // Home's card, which is where the card total comes from.
       const box = document.createElement("div");
-      box.innerHTML = studyNowHtml(plan, { medianMs: {} }, true);
-      const fresh = box.textContent;
-      box.innerHTML = studyNowHtml(plan, { medianMs: {} }, false);
-      const done = box.textContent;
-      // Through the Home hero too, which is where the card total comes from.
       state.studyNowDue = 0;
       const today = { count: 0, activity: { studyMs: 0, newCards: 0, reviews: 0 }, medianMs: {} };
-      box.innerHTML = streakTimeHeroCard(null, null, { cards: 0 }, null, today);
-      const hero = box.textContent;
+      box.innerHTML = homeRitualCard(null, null, { cards: 0 }, null, today);
+      const fresh = box.textContent;
+      box.innerHTML = homeRitualCard(null, null, { cards: 40 }, null, today);
+      const done = box.textContent;
       let opened = 0;
       document.getElementById("btn-new-class").addEventListener("click", () => opened++);
       showScreen("home");
@@ -417,12 +414,11 @@ test("a new account is invited to make a class, not told it is done; filters tha
       state.homeClasses = [{ id: "c1", name: "Stats", archived: 0 }];
       _renderClassItems([]);
       const filtered = { text: document.querySelector("#empty-home p").textContent, button: !document.getElementById("btn-empty-new-class").classList.contains("hidden") };
-      return { fresh, done, hero, none, filtered, opened, lessonButton: !!document.querySelector("#empty-class [data-new-lesson]") };
+      return { fresh, done, none, filtered, opened, lessonButton: !!document.querySelector("#empty-class [data-new-lesson]") };
     });
     assert.match(r.fresh, /No cards yet/);
     assert.match(r.fresh, /New Class/);
     assert.match(r.done, /All done for today/);
-    assert.match(r.hero, /No cards yet/);
     assert.deepEqual(r.none, { text: "No classes yet. Create your first class to get started.", button: true });
     assert.deepEqual(r.filtered, { text: "No classes match these filters.", button: false });
     assert.equal(r.opened, 1);
@@ -686,10 +682,10 @@ test("Study settings opens a screen of its own with Learn priority on it; Study 
       state._dashHeroData = { streak: null, studyTime: null, summary: { cards: 40 }, newCardEstimate: est, today: today };
       showScreen("home");
       const grid = document.getElementById("home-summary-grid");
-      grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
+      grid.innerHTML = homeRitualCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
       const out = { link: grid.querySelector("[data-sn-settings]").textContent, go: grid.querySelector(".study-now b").textContent,
-        counts: [...grid.querySelectorAll(".study-now-sub span")].map((s) => s.textContent).join(" · "),
+        counts: [...grid.querySelectorAll(".ritual-half b")].map((s) => s.textContent).join(" · "),
         choicesInHero: grid.querySelectorAll("[data-study-now-mode], [data-sn-kind], #study-order-list").length };
       grid.querySelector("[data-sn-settings]").click();
       const screen = document.getElementById("screen-study-settings");
@@ -789,7 +785,7 @@ test("the order sheet saves every move as it lands, keeps a Completed class's pl
       store.setClassOrder = (ids) => { window.__orders.push(ids); return Promise.resolve({ ok: true }); };
       showScreen("home");
       const grid = document.getElementById("home-summary-grid");
-      grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
+      grid.innerHTML = homeRitualCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
       grid.querySelector("[data-sn-settings]").click();
     });
@@ -847,7 +843,7 @@ test("the order sheet shows when each class should be done and mastered, and a m
         : Promise.reject(new Error("offline"));
       showScreen("home");
       const grid = document.getElementById("home-summary-grid");
-      grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
+      grid.innerHTML = homeRitualCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
       grid.querySelector("[data-sn-settings]").click();
     }, answer);
@@ -927,7 +923,7 @@ test("a finger drags a class up the order sheet on a phone, without scrolling th
       store.setClassOrder = (ids) => { window.__orders.push(ids); return Promise.resolve({ ok: true }); };
       showScreen("home");
       const grid = document.getElementById("home-summary-grid");
-      grid.innerHTML = streakTimeHeroCard(null, null, { cards: 40 }, est, today);
+      grid.innerHTML = homeRitualCard(null, null, { cards: 40 }, est, today);
       for (let el = grid; el; el = el.parentElement) el.classList.remove("hidden");
       grid.querySelector("[data-sn-settings]").click();
     });

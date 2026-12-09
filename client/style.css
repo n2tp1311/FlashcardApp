@@ -2324,11 +2324,15 @@ code {
 .session-hard-title { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--text2); }
 .session-hard-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .session-hard-item {
-  display: grid; gap: 1px; min-width: 0; max-width: 100%; padding: 8px 12px;
+  display: grid; gap: 1px; flex: 1 1 260px; min-width: 0; max-width: 100%; padding: 8px 12px;
   background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--warning); border-radius: var(--radius);
 }
 .session-hard-item.is-missed { border-left-color: var(--danger); }
-.session-hard-item b { font-size: 0.875rem; color: var(--text); overflow-wrap: anywhere; }
+/* A scenario card's term is its whole question: three lines, the rest in the tooltip. */
+.session-hard-item b {
+  font-size: 0.875rem; color: var(--text); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
 .session-hard-item span { font-size: 0.75rem; color: var(--text2); }
 .memend {
   width: 100%;
@@ -2353,7 +2357,6 @@ code {
   .memstrip-axis { display: none; }
   .memstrip-plot { height: 24px; }
 }
-
 
 .fc-scene {
   width: 100%;
@@ -3400,27 +3403,7 @@ code {
   position: relative;
   grid-column: 1 / -1;
 }
-.dash-hero-settings-btn {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 26px;
-  height: 26px;
-}
-.dash-hero-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 56px;
-}
-.dash-hero-empty-note {
-  color: var(--text2);
-  font-size: 0.875rem;
-  text-align: center;
-  padding-right: 30px;
-}
 /* Home's loading placeholder (homeHeroSkeleton): the card's tiles with grey bars, pulsing. */
-.dash-hero-card.is-skeleton .dash-hero-tiles { height: 100%; }
 .dash-hero-card.is-skeleton .dash-tile { gap: 12px; min-height: 160px; }
 .sk { display: block; height: 12px; width: 70%; border-radius: var(--radius-sm); background: var(--surface2); animation: sk-pulse 1.4s ease-in-out infinite; }
 .sk-h { width: 35%; }
@@ -3430,41 +3413,11 @@ code {
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 .dash-hero-countdown { font-size: 0.75rem; color: var(--text2); opacity: 0.85; }
 
-/* Hero card: three tiles (streak, today, study-time window), then a line of library counts. */
-.dash-hero-tiles {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;
-}
 .dash-tile {
   position: relative;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 18px 20px; min-width: 0; display: grid; gap: 14px; align-content: start;
 }
-.dash-today-main { display: grid; gap: 14px; min-width: 0; }
-/* From 480px Today is a band across the top and the tiles share the rows below: two to a
-   row, then from 760px three (streak, the study-time window or due cards, the library). Six
-   tracks, so two or three tiles both divide evenly, and a tile left alone takes its row.
-   Today was a left column beside the others (2026-12-08), which stretched it to their height
-   and left 300px of empty card under its settings. A container query, because the card's
-   width depends on the sidebar, not only the window. Visual order only: the DOM keeps the
-   phone's order. */
-.dash-hero-card { container-type: inline-size; }
-@container (min-width: 480px) {
-  .dash-hero-tiles:has(> .is-today) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .dash-hero-tiles:has(> .is-today) > * { grid-column: span 3; }
-  .dash-hero-tiles > .is-today { grid-column: 1 / -1; order: -1; }
-  .dash-hero-tiles:has(> .is-today):has(> :nth-child(2):last-child) > * { grid-column: 1 / -1; }
-}
-@container (480px <= width < 760px) {
-  .dash-hero-tiles:has(> .is-today):has(> :nth-child(4):last-child) > :last-child { grid-column: 1 / -1; }
-}
-@container (min-width: 760px) {
-  .dash-hero-tiles:has(> .is-today):has(> :nth-child(4):last-child) > :not(.is-today) { grid-column: span 2; }
-  /* The band: the goal on the left, Study now and its settings beside it. */
-  .is-today .dash-today-main { grid-template-columns: minmax(200px, 0.3fr) minmax(0, 1fr); column-gap: 28px; align-items: start; }
-  .is-today .dash-today-main > .dash-goal { min-height: 80px; }
-}
-.dash-tile .dash-hero-settings-btn { top: 8px; right: 8px; }
-.dash-tile:has(> .dash-hero-settings-btn) .dash-tile-h { padding-right: 28px; }
 .dash-tile-h {
   margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--text2);
 }
@@ -3491,7 +3444,6 @@ code {
 .dash-hero-card.is-entering .dash-week-day:nth-child(6) .dash-week-dot { animation-delay: 0.25s; }
 .dash-hero-card.is-entering .dash-week-day:nth-child(7) .dash-week-dot { animation-delay: 0.3s; }
 @keyframes dot-pop { from { transform: scale(0); } }
-.dash-goal { position: relative; }
 .goal-spark { position: absolute; left: 28px; top: 50%; width: 0; height: 0; pointer-events: none; }
 .goal-spark i {
   position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%;
@@ -3511,24 +3463,12 @@ code {
 .dash-spark-area { fill: color-mix(in srgb, var(--primary) 14%, transparent); }
 .dash-spark-line { fill: none; stroke: var(--primary); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .dash-spark-avg { fill: none; stroke: var(--text3); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
-.dash-run { display: grid; gap: 4px; }
-.dash-run-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 0.8125rem; color: var(--text2); }
-.dash-run-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--success-light); color: var(--success); font-weight: 600; font-variant-numeric: tabular-nums; }
-.dash-run-best { font-variant-numeric: tabular-nums; }
-.dash-run-sub { font-size: 0.75rem; color: var(--text2); }
 .dash-spark-dot { fill: var(--primary); }
 .dash-spark-note { font-size: 0.75rem; color: var(--text2); margin-top: -6px; }
 .dash-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; }
 .dash-trio div { display: grid; gap: 1px; }
 .dash-trio b { font-size: 1rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 .dash-trio span { font-size: 0.6875rem; color: var(--text2); }
-.dash-today-act { min-width: 0; }
-.dash-hero-library-text {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 18px;
-  font-size: 0.8125rem; color: var(--text2);
-}
-.dash-hero-library b { color: var(--text); font-variant-numeric: tabular-nums; }
-.dash-goal { display: flex; align-items: center; gap: 12px; }
 /* Study now (studyNowHtml): the Today tile's one action, filled like Start Studying, standing
    on a ledge that it sinks onto when pressed. */
 .study-now {
@@ -3546,12 +3486,6 @@ code {
 .study-now-lbl { display: grid; gap: 2px; min-width: 0; flex: 1; }
 .study-now-lbl b { font-size: 1rem; }
 .study-now-lbl small { font-size: 0.8125rem; opacity: 0.9; }
-.study-now-done { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--radius); background: var(--surface2); }
-.study-now-done .study-now-lbl small { color: var(--text2); opacity: 1; }
-/* The label's shared flex: 1 has a zero basis, so it gave all the room to the nowrap button and
-   "All done for today" stood one word per line on a phone. A basis lets the button wrap under it. */
-.study-now-done .study-now-lbl { flex: 1 1 10em; }
-.study-now-tick { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--success); background: color-mix(in srgb, var(--success) 18%, transparent); }
 .study-now-more {
   border: 2px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--text);
   padding: 6px 12px; font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; white-space: nowrap;
@@ -3565,7 +3499,6 @@ code {
 .study-settings-page .pref-row-wrap .pref-label { flex: none; }
 @media (max-width: 480px) { .study-settings-page { padding-left: 8px; padding-right: 8px; } }
 .study-order-saved { font-size: 0.8125rem; font-weight: 600; color: var(--success); }
-.study-now-hint { margin: 0; font-size: 0.8125rem; color: var(--text2); }
 .study-now-order { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .study-now-pick { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px 8px 4px 0; border-radius: 8px; background: var(--surface); }
 .study-now-pick .sn-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -3584,17 +3517,9 @@ code {
 .sn-top:hover { color: var(--primary); background: var(--surface2); }
 .sn-top:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
 .study-now-pick:first-child .sn-top { visibility: hidden; }
-.study-now-box { position: relative; }
 /* The time is the headline number; the bar and the dots tell reviews from new cards by
    lightness, so they read on every palette's fill. */
-.study-now-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .study-now-time { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
-.study-now-split { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; margin: 3px 0 1px; }
-.study-now-split i { min-width: 4px; }
-.study-now-split .sn-r, .study-now-sub .sn-r::before { background: #fff; }
-.study-now-split .sn-n, .study-now-sub .sn-n::before { background: rgba(255, 255, 255, 0.45); }
-.study-now-sub { display: flex; flex-wrap: wrap; column-gap: 12px; }
-.study-now-sub span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
 /* Under the button: what is set, in a line, and the way to the settings screen. */
 .study-now-set { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; margin-top: 4px; font-size: 0.8125rem; color: var(--text2); }
 .study-now-set-link { min-height: 40px; padding: 4px 0; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; }
@@ -3645,8 +3570,6 @@ button.ritual-half:focus-visible { outline: 2px solid var(--primary); outline-of
 @media (prefers-reduced-motion: reduce) { .dash-hero-card.is-entering .ritual-goal > i { animation: none; } }
 @media (max-width: 480px) { .ritual { padding: 24px 14px 10px; } }
 @media (prefers-reduced-motion: reduce) { .study-now:active { transform: none; } }
-.dash-goal-title { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.dash-goal-sub { font-size: 0.8125rem; color: var(--text2); }
 .goal-ring { width: 56px; height: 56px; flex: none; }
 .goal-ring circle { fill: none; stroke-width: 6; }
 .goal-ring-track { stroke: var(--surface2); }
@@ -3664,7 +3587,6 @@ button.ritual-half:focus-visible { outline: 2px solid var(--primary); outline-of
 .dash-week-dot.is-rest { background: var(--primary-light); color: var(--primary); }
 .dash-week-dot.is-future { background: transparent; border: 1px dashed var(--border); }
 .dash-week-dot.is-today { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); } /* --surface: the tile it sits on */
-.dash-week-hint { font-size: 0.75rem; color: var(--text2); }
 
 .dash-metrics-hint {
   font-size: 0.8125rem;
@@ -4526,150 +4448,14 @@ button.leech-pill:hover { filter: brightness(0.96); }
   gap: 8px;
 }
 
-.dash-period-note {
-  font-size: 0.75rem;
-  color: var(--text2);
-  margin: 8px 0 4px;
-}
-
-.dash-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: var(--radius);
-  background: var(--primary-fill);
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.dash-badge-warn { background: var(--warning, #d97706); }
-
-.dash-section-subnote {
-  font-size: 0.6875rem;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: normal;
-  color: var(--text3);
-}
-
-.dash-lesson-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.dash-lesson-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 12px 14px;
-}
-
-.dash-lesson-clickable {
-  cursor: pointer;
-  transition: border-color var(--transition), box-shadow var(--transition);
-}
-.dash-lesson-clickable:hover { border-color: var(--warning); box-shadow: var(--shadow); }
-.dash-lesson-clickable:active { background: var(--surface2); }
-.dash-lesson-clickable.is-loading { opacity: 0.6; cursor: progress; }
-.dash-lesson-clickable .dash-lesson-title { flex: 1; min-width: 0; }
-.dash-row-action { font-size: 0.75rem; color: var(--text2); }
-
-.dash-class-due-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 14px;
-  background: var(--surface2);
-  border-radius: var(--radius);
-  font-weight: 600;
-  font-size: 0.8125rem;
-  color: var(--text);
-}
-
-.dash-class-due-name {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dash-lesson-sub {
-  margin-left: 12px;
-  border-left: 3px solid var(--border);
-  padding-left: 12px;
-}
-
-.dash-lesson-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.dash-lesson-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dash-lesson-class {
-  font-size: 0.75rem;
-  color: var(--text2);
-}
-
 .dash-empty-note {
   font-size: 0.8125rem;
   color: var(--text2);
   padding: 12px 0;
 }
 
-.dash-streak-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 18px 20px;
-  margin-bottom: 4px;
-}
-
-.dash-streak-icon { font-size: 1.875rem; line-height: 1; }
-
-.dash-streak-num {
-  font-size: 2.25rem;
-  font-weight: 800;
-  color: var(--text);
-  line-height: 1;
-}
-
-.dash-streak-label {
-  font-size: 0.875rem;
-  color: var(--text2);
-}
-
-.dash-streak-hint {
-  font-size: 0.75rem;
-  color: var(--text3, var(--text2));
-  margin-top: 2px;
-}
-
 @media (max-width: 480px) {
   .dash-summary-grid { grid-template-columns: repeat(3, 1fr); }
-  .dash-streak-num { font-size: 1.75rem; }
 }
 
 /* ============================
@@ -5548,8 +5334,8 @@ button.leech-pill:hover { filter: brightness(0.96); }
      ::after takes the tap out to 44x44 instead. A select draws its own box and takes no
      pseudo-element, so it grows; so does the grid/list pair, whose 36px buttons touch, and
      two 44px tap areas on them would overlap. */
-  #btn-toggle-archived, #btn-select-classes, .slicer-bar .pill, .dash-ldue { position: relative; }
-  #btn-toggle-archived::after, #btn-select-classes::after, .slicer-bar .pill::after, .dash-ldue::after {
+  #btn-toggle-archived, #btn-select-classes, .slicer-bar .pill { position: relative; }
+  #btn-toggle-archived::after, #btn-select-classes::after, .slicer-bar .pill::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
   .sort-select { min-height: 44px; }
@@ -5799,18 +5585,6 @@ button.leech-pill:hover { filter: brightness(0.96); }
 #btn-dash-metrics { margin-left: auto; }
 .dash-panel-head .slicer-bar { margin: 0; }
 
-/* Due now tile */
-.dash-due-review { width: 100%; margin-top: 4px; }
-.dash-due-review.is-loading { opacity: 0.6; pointer-events: none; }
-.dash-due-empty { font-size: 0.8125rem; color: var(--text2); }
-
-/* Achievements row in the Streak tile */
-.dash-ach-mini { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
-.dash-ach-mini-text { display: grid; gap: 4px; flex: 1; min-width: 0; font-size: 0.75rem; color: var(--text2); }
-.dash-ach-mini-text b { color: var(--text); font-variant-numeric: tabular-nums; }
-.dash-ach-mini-text .ach-prog { width: 100%; margin: 0; }
-.dash-ach-mini-link { color: var(--primary); flex: none; }
-
 /* Study time on the Dashboard: the hero tile without its own frame */
 .dash-studytime-card .dash-tile { background: none; border: 0; padding: 0; }
 /* Study time and How you answered share a row, so neither leaves an empty two-thirds. */
@@ -5835,7 +5609,6 @@ button.leech-pill:hover { filter: brightness(0.96); }
   #screen-share { padding-left: 28px; padding-right: 28px; }
   #share-lesson-list.lesson-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px 16px; }
 }
-
 
 /* Cram: one column like Study Setup; the countdown is the headline. */
 .cram-body { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; padding-top: 8px; }
@@ -6224,14 +5997,17 @@ button.related-chip:hover, button.related-chip:focus-visible { border-color: var
   .results-container > * { min-width: 0; }
   #screen-results .results-container {
     grid-template-columns: 170px minmax(0, 1fr);
-    grid-template-areas: "ring done" "grade done" "detail done" "mem mem" "hint hint" "cap cap" "act act";
+    grid-template-areas: "ring done" "grade done" "detail done" "mem mem" "hard hard" "hint hint" "cap cap" "act act";
   }
   #screen-flashcard-summary .results-container {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    grid-template-areas: "done done" "mem nr" "mem bd" "skip skip" "cram cram" "act act";
+    grid-template-areas: "done done" "mem nr" "mem bd" "hard hard" "skip skip" "cram cram" "act act";
   }
   #results-done, #summary-done { grid-area: done; }
   #results-memend, #summary-memend { grid-area: mem; }
+  /* Without an area it was auto-placed into the ring's 170px column, a long scenario question
+     ran a word to a line down the page and pushed the score below it (2026-12-10). */
+  #results-hard, #summary-hard { grid-area: hard; }
   #screen-results .results-ring-wrap { grid-area: ring; justify-self: center; width: 120px; height: 120px; }
   #results-grade { grid-area: grade; justify-self: center; }
   #results-detail { grid-area: detail; text-align: center; }
@@ -6427,7 +6203,6 @@ button.related-chip:hover, button.related-chip:focus-visible { border-color: var
 .admin-act-suspend { background: var(--danger-light); color: var(--danger); }
 .admin-act-restore { background: var(--success-light); color: var(--success); }
 .admin-when { white-space: nowrap; font-variant-numeric: tabular-nums; }
-
 
 /* ============================
    Knowledge map: Home's map view and a class screen's Map (renderKnowledgeMap)

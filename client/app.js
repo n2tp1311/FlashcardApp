@@ -378,13 +378,8 @@ Object.assign(TRANSLATIONS.en, {
 
   "nav.home": "Home",
   "nav.dashboard": "Dashboard",
-  "dashboard.dueNow": "Due now",
-  "dashboard.cardsDue": "cards due",
-  "dashboard.reviewAllDue": "Review all {n} due",
-  "dashboard.reviewAllDue_one": "Review the 1 due card",
   "dashboard.dueLater": "{n} more due in the next {days} days",
   "dashboard.dueLaterNone": "Nothing more due in the next {days} days",
-  "dashboard.achAll": "All →",
   "ach.nav": "Achievements",
   "ach.filterAll": "All",
   "ach.earnedCount": "{n} of {total} earned",
@@ -393,10 +388,7 @@ Object.assign(TRANSLATIONS.en, {
   "ach.waiting": "{n} waiting",
   "ach.notYet": "Not yet",
   "ach.goalOff": "Daily goal is off",
-  "ach.next": "Next: {name} · {tier}",
   "ach.allLink": "All achievements →",
-  "ach.allEarned": "Every achievement earned.",
-  "ach.keepGoing": "Keep studying to start the next one.",
   "ach.tier1": "bronze",
   "ach.tier2": "silver",
   "ach.tier3": "gold",
@@ -633,31 +625,22 @@ Object.assign(TRANSLATIONS.en, {
 
   "stat.dayStreak": "Day Streak",
   "stat.streakResetsIn": "Resets in {time}",
-  "stat.restDayAvailable": "Rest day available today",
-  "stat.restDayHint": "One missed day a week keeps your streak. Study today to save it for later.",
   "goal.progress": "{done} of {goal} cards today",
   "goal.left": "{n} more to reach your daily goal",
   "goal.left_one": "1 more to reach your daily goal",
   "goal.met": "Goal of {goal} met. Anything more is a bonus.",
-  "week.label": "This week",
   "week.done": "Studied",
   "week.rest": "Rest day: the streak carried over",
   "week.missed": "Missed",
   "week.today": "Today",
   "week.future": "Coming up",
-  "week.restHint": "❄ One missed day a week keeps your streak alive.",
   "pref.dailyGoal": "Daily goal",
   "pref.dailyGoalOff": "Off",
   "pref.dailyGoalHint": "Cards to answer each day, shown as a ring on Home. Counts flashcards and quiz answers.",
-  "stat.streakResetsAtHint": "Your streak day resets at UTC midnight (00:00 UTC), not your local midnight.",
   "stat.classes": "Classes",
   "stat.lessons": "Lessons",
   "stat.cards": "Cards",
   "stat.libraryProgress": "Cards mastered",
-  "stat.libraryMastered": "of {total} cards mastered",
-  "stat.libraryInProgress": "in progress",
-  "stat.libraryNotStarted": "not started",
-  "hero.library": "Library",
   "stat.libraryTooltip": "Mastered {mastered} · Known {known} · Learning {learning} · New {fresh}. Mastered: the next review is 21 or more days away.",
   "stat.avgDailyLabel": "Avg/day",
   "stat.minDailyLabel": "Min",
@@ -878,7 +861,6 @@ Object.assign(TRANSLATIONS.en, {
   "study.typeYourGuessPlaceholder": "Type your answer...",
   "study.yourGuess": "Your answer: {text}",
   "hero.streak": "Streak",
-  "hero.days": "days",
   "hero.today": "Today",
   "hero.cardsToday": "{n} cards today",
   "hero.streakDays": "{n} day streak",
@@ -898,12 +880,9 @@ Object.assign(TRANSLATIONS.en, {
   "hero.shortest": "shortest",
   "hero.longest": "longest",
   "hero.sparkLabel": "Daily study time, last {n} days",
-  "hero.aboveAvgRun": "{n} days above average",
   "hero.aboveAvgRun1": "1 day above average",
-  "hero.aboveAvgBest": "best {n}",
   "hero.aboveAvgKeep": "{time} more today keeps it going.",
   "hero.aboveAvgStart": "{time} more today starts a run.",
-  "hero.aboveAvgHint": "A day counts when you study longer than the average of the 30 days before it. Days you didn't study count as 0 min. The dashed line on the study-time chart is that average.",
   "stat.aboveAvgLabel": "Above-average run",
   "undo.button": "Undo",
   "undo.graded": "Marked {grade}",
@@ -1211,11 +1190,9 @@ Object.assign(TRANSLATIONS.en, {
   "dashboard.configureMetrics": "Customize metrics",
   "dashboard.configureMetricsHint": "Choose what to show on your summary board. Hiding every study-time number hides that tile.",
   "dashboard.studyTimeWindowLabel": "Study Time window",
-  "dashboard.allMetricsHidden": "All metrics are hidden — customize to show some again.",
   "dashboard.metricHidden": "Hidden",
   "dashboard.metricShow": "Show",
   "dashboard.metricHighlight": "Highlight",
-  "dashboard.allCaughtUp": "All caught up — no cards due.",
   "common.due": "Due",
   "dashboard.thisWeek": "This week",
   "dashboard.lastWeek": "Last week",
@@ -1824,12 +1801,8 @@ Object.assign(TRANSLATIONS.vi, {
 
   "nav.home": "Trang chủ",
   "nav.dashboard": "Bảng điều khiển",
-  "dashboard.dueNow": "Đến hạn",
-  "dashboard.cardsDue": "thẻ đến hạn",
-  "dashboard.reviewAllDue": "Ôn {n} thẻ đến hạn",
   "dashboard.dueLater": "{n} thẻ nữa đến hạn trong {days} ngày tới",
   "dashboard.dueLaterNone": "Không còn thẻ nào đến hạn trong {days} ngày tới",
-  "dashboard.achAll": "Tất cả →",
   "ach.nav": "Thành tích",
   "ach.filterAll": "Tất cả",
   "ach.earnedCount": "Đã đạt {n} / {total}",
@@ -1838,10 +1811,7 @@ Object.assign(TRANSLATIONS.vi, {
   "ach.waiting": "{n} thẻ đang chờ",
   "ach.notYet": "Chưa có",
   "ach.goalOff": "Mục tiêu ngày đang tắt",
-  "ach.next": "Tiếp theo: {name} · {tier}",
   "ach.allLink": "Tất cả thành tích →",
-  "ach.allEarned": "Bạn đã đạt mọi thành tích.",
-  "ach.keepGoing": "Tiếp tục học để bắt đầu thành tích kế tiếp.",
   "ach.tier1": "đồng",
   "ach.tier2": "bạc",
   "ach.tier3": "vàng",
@@ -2055,30 +2025,21 @@ Object.assign(TRANSLATIONS.vi, {
 
   "stat.dayStreak": "Ngày liên tục",
   "stat.streakResetsIn": "Đặt lại sau {time}",
-  "stat.restDayAvailable": "Hôm nay có thể nghỉ",
-  "stat.restDayHint": "Mỗi tuần được nghỉ một ngày mà vẫn giữ chuỗi. Học hôm nay để để dành ngày nghỉ.",
   "goal.progress": "{done} / {goal} thẻ hôm nay",
   "goal.left": "Còn {n} thẻ để đạt mục tiêu ngày",
   "goal.met": "Đã đạt mục tiêu {goal} thẻ. Học thêm là điểm cộng.",
-  "week.label": "Tuần này",
   "week.done": "Đã học",
   "week.rest": "Ngày nghỉ: chuỗi vẫn được giữ",
   "week.missed": "Bỏ lỡ",
   "week.today": "Hôm nay",
   "week.future": "Sắp tới",
-  "week.restHint": "❄ Mỗi tuần được nghỉ một ngày mà chuỗi vẫn giữ.",
   "pref.dailyGoal": "Mục tiêu mỗi ngày",
   "pref.dailyGoalOff": "Tắt",
   "pref.dailyGoalHint": "Số thẻ cần trả lời mỗi ngày, hiện thành vòng tròn ở Trang chủ. Tính cả thẻ ghi nhớ và câu trắc nghiệm.",
-  "stat.streakResetsAtHint": "Ngày tính chuỗi học của bạn được đặt lại vào lúc 00:00 UTC, không phải nửa đêm giờ địa phương.",
   "stat.classes": "Lớp học",
   "stat.lessons": "Bài học",
   "stat.cards": "Thẻ ghi nhớ",
   "stat.libraryProgress": "Thẻ thành thạo",
-  "stat.libraryMastered": "/ {total} thẻ thành thạo",
-  "stat.libraryInProgress": "đang học",
-  "stat.libraryNotStarted": "chưa học",
-  "hero.library": "Thư viện",
   "stat.libraryTooltip": "Thành thạo {mastered} · Đã nhớ {known} · Đang học {learning} · Mới {fresh}. Thành thạo: lần ôn tới cách 21 ngày trở lên.",
   "stat.avgDailyLabel": "TB/ngày",
   "stat.minDailyLabel": "Thấp nhất",
@@ -2291,7 +2252,6 @@ Object.assign(TRANSLATIONS.vi, {
   "study.typeYourGuessPlaceholder": "Nhập câu trả lời...",
   "study.yourGuess": "Bạn đã trả lời: {text}",
   "hero.streak": "Chuỗi ngày",
-  "hero.days": "ngày",
   "hero.today": "Hôm nay",
   "hero.cardsToday": "{n} thẻ hôm nay",
   "hero.streakDays": "Chuỗi {n} ngày",
@@ -2311,12 +2271,9 @@ Object.assign(TRANSLATIONS.vi, {
   "hero.shortest": "ít nhất",
   "hero.longest": "nhiều nhất",
   "hero.sparkLabel": "Thời gian học mỗi ngày, {n} ngày qua",
-  "hero.aboveAvgRun": "{n} ngày trên mức trung bình",
   "hero.aboveAvgRun1": "1 ngày trên mức trung bình",
-  "hero.aboveAvgBest": "kỷ lục {n}",
   "hero.aboveAvgKeep": "Học thêm {time} hôm nay để giữ chuỗi.",
   "hero.aboveAvgStart": "Học thêm {time} hôm nay để bắt đầu chuỗi.",
-  "hero.aboveAvgHint": "Một ngày được tính khi bạn học lâu hơn mức trung bình của 30 ngày trước đó. Ngày không học tính là 0 phút. Đường nét đứt trên biểu đồ thời gian học là mức trung bình đó.",
   "stat.aboveAvgLabel": "Chuỗi trên trung bình",
   "undo.button": "Hoàn tác",
   "undo.graded": "Đã đánh dấu {grade}",
@@ -2609,11 +2566,9 @@ Object.assign(TRANSLATIONS.vi, {
   "dashboard.configureMetrics": "Tùy chỉnh chỉ số",
   "dashboard.configureMetricsHint": "Chọn những gì hiển thị trên bảng tổng quan. Ẩn mọi số liệu thời gian học sẽ ẩn ô đó.",
   "dashboard.studyTimeWindowLabel": "Khoảng thời gian học",
-  "dashboard.allMetricsHidden": "Tất cả chỉ số đang ẩn — tùy chỉnh để hiện lại.",
   "dashboard.metricHidden": "Ẩn",
   "dashboard.metricShow": "Hiện",
   "dashboard.metricHighlight": "Nổi bật",
-  "dashboard.allCaughtUp": "Đã hoàn thành hết — không có thẻ nào đến hạn.",
   "common.due": "Đến hạn",
   "dashboard.thisWeek": "Tuần này",
   "dashboard.lastWeek": "Tuần trước",
@@ -7974,26 +7929,6 @@ function renderAchievementsPage(data) {
   }).join('');
 }
 
-// The achievements row in the Dashboard's Streak tile: the latest medals, the count, and the
-// closest unfinished one.
-function achMiniHtml(data) {
-  var items = data.items;
-  var latest = items.filter(function(it) { return it.tier > 0 && !it.lost; })
-    .sort(function(a, b) { return (b.earnedAt || 0) - (a.earnedAt || 0); }).slice(0, 3);
-  var next = achNextUp(items);
-  var count = achEarnedCount(items);
-  var text = next
-    ? t("ach.next", { name: t("ach." + next.key + ".name"), tier: achTierName(achMedalTier(next.tier + 1)) })
-    : count === items.length ? t("ach.allEarned") : t("ach.keepGoing");
-  return '<div class="dash-ach-mini">' +
-    (latest.length ? '<div class="ach-strip-medals">' + latest.map(function(it) {
-      return '<span class="ach-medal ach-t' + achMedalTier(it.tier) + '" title="' + escHtml(t("ach." + it.key + ".name")) + '">' + achIcon(it.key) + '</span>';
-    }).join('') + '</div>' : '') +
-    '<div class="dash-ach-mini-text"><span><b>' + count + ' / ' + items.length + '</b> · ' + escHtml(text) + '</span>' +
-      (next ? '<div class="ach-prog"><i style="width:' + Math.round(next.progress * 100) + '%"></i></div>' : '') + '</div>' +
-    '<button type="button" class="btn btn-ghost btn-sm dash-ach-mini-link" data-open-achievements>' + escHtml(t("dashboard.achAll")) + '</button>' +
-  '</div>';
-}
 
 document.getElementById("ach-filters").addEventListener("click", function(e) {
   var btn = e.target.closest("[data-group]");
@@ -9920,7 +9855,7 @@ function sessionHardHtml(list) {
     list.map(function(e) {
       var why = e.misses > 1 ? t("hard.missed", { n: e.misses }) : e.misses ? t("hard.missedOnce")
         : t("hard.slow", { n: Math.round(e.ms / 1000) });
-      return '<li class="session-hard-item' + (e.misses ? ' is-missed' : '') + '"><b>' + escHtml(needTerm(e.card)) + '</b>' +
+      return '<li class="session-hard-item' + (e.misses ? ' is-missed' : '') + '"><b title="' + escHtml(needTerm(e.card)) + '">' + escHtml(needTerm(e.card)) + '</b>' +
         '<span>' + escHtml(why) + '</span></li>';
     }).join("") + '</ul>';
 }
@@ -14705,8 +14640,6 @@ function _streakResetCountdownText() {
 }
 
 
-
-
 function _dashMetricHint(key, studyTime, newCardEstimate) {
   if (key === "studyTime" || key === "avgDaily" || key === "minDaily" || key === "maxDaily") {
     var st = studyTime || { trackedDays: 0, windowDays: null };
@@ -14723,49 +14656,11 @@ function _dashMetricHint(key, studyTime, newCardEstimate) {
   return null;
 }
 
-// Three tiles, each answering one question: am I keeping my streak, how is today going, how
-// has the study-time window gone. Chosen by the user from a preview over the old four
-// stacked bands, where study time appeared five times without saying which was which. The
-// gear still hides single numbers or a whole tile; the old "highlight" now reads as "show".
-// dash: { due, futureDue } on the Dashboard, whose third tile is what is due now (study time
-// moves to the Charts tab there). Home leaves it out and keeps the study-time tile.
-function streakTimeHeroCard(streak, studyTime, summary, newCardEstimate, today, dash) {
-  state._dashHeroData = { streak: streak, studyTime: studyTime, summary: summary, newCardEstimate: newCardEstimate, today: today };
-  if (dash) state._dashHeroDash = dash;
-  var config = Object.assign({}, DEFAULT_DASH_METRIC_CONFIG, state.dashMetricConfig);
-  function on(key) { return config[key] !== "hidden"; }
-  var gearBtn = '<button class="icon-btn dash-hero-settings-btn" title="' + escHtml(t("dashboard.configureMetrics")) + '">' + ICON_SETTINGS + '</button>';
-
-  var tiles = [];
-  var run = on("aboveAvg") && studyTime ? studyTime.aboveAvg : null;
-  if (on("streak") || run) tiles.push(heroStreakTile(on("streak") ? streak : null, today, run, !!dash));
-  if (today && today.activity) tiles.push(heroTodayTile(today, newCardEstimate, studyTime, summary));
-  if (dash) {
-    tiles.push(heroDueTile(dash.due, dash.futureDue));
-  } else {
-    var timeTile = heroStudyTimeTile(studyTime, on, today);
-    if (timeTile) tiles.push(timeTile);
-  }
-
-  var libraryHtml = on("library") ? libraryProgressHtml(summary) : '';
-
-  if (!tiles.length && !libraryHtml) {
-    return '<div class="dash-hero-card dash-hero-empty">' + gearBtn +
-      '<div class="dash-hero-empty-note">' + t("dashboard.allMetricsHidden") + '</div></div>';
-  }
-  // The gear sits in the last tile's corner, so all three tiles share the card's margins
-  // instead of the row giving up a gutter on the right to clear it.
-  if (tiles.length) tiles[tiles.length - 1] = tiles[tiles.length - 1].replace(/^(<section[^>]*>)/, "$1" + gearBtn);
-  // The library is the last tile, so Today's band has three equal tiles under it.
-  return '<div class="dash-hero-card">' + (tiles.length ? '' : gearBtn) +
-    (tiles.length ? '<div class="dash-hero-tiles">' + tiles.join('') + libraryHtml + '</div>' : libraryHtml) +
-  '</div>';
-}
 
 // Home's card (2026-12-09): one line about today's goal, the session's two halves, one button,
-// and the stats as a line at the foot. The tiles made Home a board to read before studying;
-// they stay on the Dashboard (streakTimeHeroCard with dash). The metric settings still hide
-// a stat from the foot line.
+// and the stats as a line at the foot. The tiles made Home a board to read before studying,
+// and the Dashboard dropped them on 2026-12-10. The metric settings still hide a stat from
+// the foot line.
 function homeRitualCard(streak, studyTime, summary, newCardEstimate, today) {
   state._dashHeroData = { streak: streak, studyTime: studyTime, summary: summary, newCardEstimate: newCardEstimate, today: today };
   var config = Object.assign({}, DEFAULT_DASH_METRIC_CONFIG, state.dashMetricConfig);
@@ -14859,109 +14754,6 @@ function ritualHalvesHtml(plan, today, est) {
       '<span class="study-now-time">' + escHtml(times[mode]) + '</span></button>';
 }
 
-// The whole library's progress, in place of "9 Classes · 31 Lessons · 3003 Cards · 40 Attempts
-// · 0 Sessions": those counts barely move and two were the app's own bookkeeping, while this
-// is the one number that says whether studying is getting anywhere. Server mode only; local
-// mode has no memory states to count.
-function libraryProgressHtml(summary) {
-  var m = summary && summary.mastery;
-  var total = m ? m.new + m.learning + m.known + m.mastered : 0;
-  if (!total) return '';
-  var tip = t("stat.libraryTooltip", { mastered: m.mastered, known: m.known, learning: m.learning, fresh: m.new });
-  // A tile like the others, so the three under Today are equal; it was a bar left over under
-  // one column.
-  return '<section class="dash-tile dash-hero-library" title="' + escHtml(tip) + '">' +
-    '<h3 class="dash-tile-h">' + escHtml(t("hero.library")) + '</h3>' +
-    '<div class="dash-tile-big"><span class="dash-tile-num">' + m.mastered + '</span><span class="dash-tile-unit">' + escHtml(t("stat.libraryMastered", { total: total })) + '</span></div>' +
-    '<div class="mastery-bar" role="img" aria-label="' + escHtml(tip) + '">' +
-      MASTERY_ORDER.map(function(k) {
-        return m[k] ? '<i class="mastery-' + k + '" style="width:' + (m[k] / total * 100).toFixed(2) + '%"></i>' : '';
-      }).join('') +
-    '</div>' +
-    '<div class="dash-hero-library-text">' +
-      '<span><b>' + (m.known + m.learning) + '</b> ' + escHtml(t("stat.libraryInProgress")) + '</span>' +
-      '<span><b>' + m.new + '</b> ' + escHtml(t("stat.libraryNotStarted")) + '</span>' +
-    '</div>' +
-  '</section>';
-}
-
-function heroStreakTile(streak, today, run, withAchievements) {
-  var ach = withAchievements ? '<div data-ach-mini>' + (state.achievements ? achMiniHtml(state.achievements) : '') + '</div>' : '';
-  if (streak == null) {
-    return '<section class="dash-tile"><h3 class="dash-tile-h">' + escHtml(t("hero.streak")) + '</h3>' + heroAboveAvgHtml(run) + ach + '</section>';
-  }
-  // With this week's rest day unused, missing today does not reset anything, so a
-  // countdown would be a false alarm.
-  var caption = streak > 0
-    ? (today && today.restAvailableToday
-      ? '<div class="dash-hero-countdown" title="' + escHtml(t("stat.restDayHint")) + '">' + escHtml(t("stat.restDayAvailable")) + '</div>'
-      : '<div class="dash-hero-countdown" data-countdown="streak" title="' + escHtml(t("stat.streakResetsAtHint")) + '">' +
-        escHtml(_streakResetCountdownText()) + '</div>')
-    : '';
-  return '<section class="dash-tile">' +
-    '<h3 class="dash-tile-h">' + escHtml(t("hero.streak")) + '</h3>' +
-    '<div class="dash-tile-big is-streak' + (streak > 0 ? ' is-lit' : '') + '">' + ICON_FLAME + '<span class="dash-tile-num">' + escHtml(String(streak)) + '</span>' +
-      '<span class="dash-tile-unit">' + escHtml(t("hero.days")) + '</span></div>' +
-    heroWeekHtml(today) + heroAboveAvgHtml(run) + caption + ach +
-  '</section>';
-}
-
-// What can be reviewed right now, and one button that reviews it all through Study now. The
-// lessons it comes from are the Needs attention list just below; listing them here as well
-// showed the same lessons twice.
-function heroDueTile(due, futureDue) {
-  var total = (due || []).reduce(function(sum, l) { return sum + (l.dueCount || 0); }, 0);
-  var later = futureDue && futureDue.days
-    ? futureDueBuckets(futureDue).reduce(function(sum, b) { return b.n > 0 ? sum + b.cnt : sum; }, 0) : null;
-  return '<section class="dash-tile">' +
-    '<h3 class="dash-tile-h">' + escHtml(t("dashboard.dueNow")) + '</h3>' +
-    '<div class="dash-tile-big"><span class="dash-tile-num">' + total + '</span><span class="dash-tile-unit">' + escHtml(t("dashboard.cardsDue")) + '</span></div>' +
-    (total ? '<button type="button" class="btn btn-primary dash-due-review" data-study-now="all,0">' + escHtml(t("dashboard.reviewAllDue", { n: total })) + '</button>'
-      : '<div class="dash-due-empty">' + escHtml(t("dashboard.allCaughtUp")) + '</div>') +
-    (later != null ? '<div class="dash-hero-countdown">' + escHtml(t(later ? "dashboard.dueLater" : "dashboard.dueLaterNone", { n: later, days: futureDue.windowDays })) + '</div>' : '') +
-  '</section>';
-}
-
-// The second streak: days in a row studied longer than the rolling 30-day mean (server/lib/aboveAvg.js).
-// Before today passes its mean the run shown ends yesterday, and the line says what today still needs.
-function heroAboveAvgHtml(run) {
-  if (!run) return '';
-  var label = run.current === 1 ? t("hero.aboveAvgRun1") : t("hero.aboveAvgRun", { n: run.current });
-  var need = Math.max(60000, Math.ceil((run.todayAvgMs - run.todayMs + 1) / 60000) * 60000);
-  // Once today counts, the run already includes it; a line saying so only repeats the pill.
-  var sub = run.todayAbove ? ''
-    : t(run.current > 0 ? "hero.aboveAvgKeep" : "hero.aboveAvgStart", { time: formatStudyDuration(need) });
-  // No run yet: a green "▲ 0 days above average" pill read as an achievement, and "best 0"
-  // says nothing. The line saying how to start one is enough.
-  var row = (run.current > 0 ? '<span class="dash-run-pill">▲ ' + escHtml(label) + '</span>' : '') +
-    (run.best > 0 ? '<span class="dash-run-best">' + escHtml(t("hero.aboveAvgBest", { n: run.best })) + '</span>' : '');
-  return '<div class="dash-run" title="' + escHtml(t("hero.aboveAvgHint")) + '">' +
-    (row ? '<div class="dash-run-row">' + row + '</div>' : '') +
-    (sub ? '<div class="dash-run-sub">' + escHtml(sub) + '</div>' : '') +
-  '</div>';
-}
-
-function heroTodayTile(today, newCardEstimate, studyTime, summary) {
-  var goal = state.dailyGoal;
-  var head = goal > 0
-    ? '<div class="dash-goal">' + dailyGoalRing(today.count, goal) +
-        // Once met, "61 of 50 cards today" read like a mistake: the count, then the goal it passed.
-        '<div><div class="dash-goal-title">' + escHtml(today.count >= goal ? t("hero.cardsToday", { n: today.count }) : t("goal.progress", { done: today.count, goal: goal })) + '</div>' +
-        '<div class="dash-goal-sub">' + escHtml(today.count >= goal ? t("goal.met", { goal: goal }) : t("goal.left", { n: goal - today.count })) + '</div></div>' +
-      '</div>'
-    : '<div class="dash-goal-title">' + escHtml(t("hero.cardsToday", { n: today.count })) + '</div>';
-  // Only what to do: the goal, then Study now with its settings, two groups that a wide
-  // card lays side by side as a band. Time studied today is on the study-time tile, and new
-  // cards and reviews are the button's own counts.
-  return '<section class="dash-tile is-today">' +
-    '<h3 class="dash-tile-h">' + escHtml(t("hero.today")) + '</h3>' +
-    '<div class="dash-today-main">' + head +
-      '<div class="dash-today-act">' +
-        (resumeSessionHtml(today) || studyNowHtml(state.studyNowDue == null ? null : studyNowPlan(today, newCardEstimate, state.studyNowDue), today, !!summary && summary.cards === 0)) +
-      '</div>' +
-    '</div>' +
-  '</section>';
-}
 
 var STUDY_NOW_EXTRA = 10;
 
@@ -15452,55 +15244,6 @@ document.addEventListener("keydown", function(e) {
   saveStudyOrder(li.parentNode);
 });
 
-function studyNowHtml(plan, today, noCards) {
-  if (!plan) return '';
-  var n = plan.reviews + plan.newCards;
-  // A new account has nothing due because it has nothing at all; "All done for today ✓"
-  // told someone who had not started that they had finished.
-  if (!n && noCards) {
-    return '<div class="study-now-done study-now-empty">' +
-      '<span class="study-now-lbl"><b>' + escHtml(t("studyNow.noCardsTitle")) + '</b>' +
-        '<small>' + escHtml(t("studyNow.noCardsSub")) + '</small></span>' +
-      '<button type="button" class="study-now-more" data-new-class>' + escHtml(t("sidebar.newClass")) + '</button>' +
-    '</div>';
-  }
-  if (n > 0) {
-    var counts = [];
-    if (plan.reviews) counts.push('<span class="sn-r">' + escHtml(t("studyNow.reviews", { n: plan.reviews })) + '</span>');
-    if (plan.newCards) counts.push('<span class="sn-n">' + escHtml(t("studyNow.new", { n: plan.newCards })) + '</span>');
-    // Both times are built now, so switching the mode changes the time without a reload: a quiz
-    // answer takes longer than a flip, and its own median says how much.
-    // The mode is for the reviews only: new cards are always learnt as flashcards, after the
-    // reviews' summary (see startStudyNow).
-    var times = {};
-    var median = function(m) { return (today.medianMs && today.medianMs[m]) || ETA_FALLBACK_MS[m]; };
-    STUDY_NOW_MODES.forEach(function(mode) {
-      var ms = plan.reviews * median(mode) + plan.newCards * median("flashcard");
-      times[mode] = ms < 60000 ? t("studyNow.underMinute") : t("studyNow.minutes", { n: Math.round(ms / 60000) });
-    });
-    var both = !!(plan.reviews && plan.newCards);
-    state.studyNowPlan = plan;
-    return '<div class="study-now-box">' +
-      '<button type="button" class="study-now" data-study-now="' + (plan.uncapped ? "all" : plan.reviews) + ',' + plan.newCards + '"' +
-        ' data-time-flashcard="' + escHtml(times.flashcard) + '" data-time-quiz="' + escHtml(times.quiz) + '">' +
-      '<span class="study-now-play" aria-hidden="true"></span>' +
-      '<span class="study-now-lbl"><span class="study-now-head"><b>' + escHtml(t("studyNow.title")) + '</b>' +
-        '<span class="study-now-time">' + escHtml(times[studyNowMode()]) + '</span></span>' +
-        (both ? '<span class="study-now-split" aria-hidden="true"><i class="sn-r" style="flex:' + plan.reviews + '"></i><i class="sn-n" style="flex:' + plan.newCards + '"></i></span>' : '') +
-        '<small class="study-now-sub">' + counts.join(" ") + '</small></span></button>' +
-      studyNowSettingsLinkHtml(plan) +
-    '</div>';
-  }
-  var capped = plan.dueLeft > 0;
-  state.studyNowPlan = plan;
-  return '<div class="study-now-done">' +
-    '<span class="study-now-tick" aria-hidden="true">✓</span>' +
-    '<span class="study-now-lbl"><b>' + escHtml(t(capped ? "studyNow.capTitle" : "studyNow.doneTitle")) + '</b>' +
-      '<small>' + escHtml(capped ? t("studyNow.capSub", { n: plan.dueLeft }) : t("studyNow.doneSub")) + '</small></span>' +
-    (!capped && plan.extra > 0 ? '<button type="button" class="study-now-more" data-study-now="0,' + plan.extra + '">' + escHtml(t("studyNow.more", { n: plan.extra })) + '</button>' : '') +
-    (plan.hidden ? '<button type="button" class="study-now-more" data-sn-clear>' + escHtml(t("studyNow.clearFilter")) + ' (' + escHtml(t("studyNow.hidden", { n: plan.hidden })) + ')</button>' : '') +
-  '</div>' + studyNowSettingsLinkHtml(plan);
-}
 
 // The session skips Study Setup. It runs in two halves: reviews, most overdue first, in the
 // chosen mode, and new cards, in course order, always as flashcards (the user quizzes to review
@@ -15728,8 +15471,6 @@ function weekdayLabel(day) {
   } catch (_) { return day.slice(5); }
 }
 
-// This week's row, from GET /api/stats/today (also embedded in the dashboard response).
-// Server mode only: the streak and the day boundary live there.
 // A fall is shown in grey, never red: a lighter week is not a mistake.
 function weekRecapDelta(cur, prev, percent) {
   var diff = cur - prev;
@@ -15773,22 +15514,6 @@ function maybeShowWeekRecap() {
     document.getElementById("week-recap-body").innerHTML = weekRecapHtml(r);
     openModal("week-recap");
   }).catch(function() {});
-}
-
-function heroWeekHtml(today) {
-  if (!today || !Array.isArray(today.week)) return "";
-  var hasRest = today.restAvailableToday || today.week.some(function(d) { return d.status === "rest"; });
-  return '<div class="dash-week" role="list" aria-label="' + escHtml(t("week.label")) + '">' +
-    today.week.map(function(d) {
-      var mark = d.status === "done" ? "✓" : d.status === "rest" ? "❄" : "";
-      var label = weekdayLabel(d.day);
-      return '<div class="dash-week-day" role="listitem" aria-label="' + escHtml(label + ": " + t("week." + d.status)) + '" title="' + escHtml(t("week." + d.status)) + '">' +
-        '<span class="dash-week-name">' + escHtml(label) + '</span>' +
-        '<span class="dash-week-dot is-' + d.status + (d.isToday && d.status !== "today" ? ' is-today' : '') + '">' + mark + '</span>' +
-      '</div>';
-    }).join('') +
-  '</div>' +
-  (hasRest ? '<div class="dash-week-hint">' + escHtml(t("week.restHint")) + '</div>' : '');
 }
 
 
@@ -16063,27 +15788,6 @@ document.getElementById("btn-stats-back").addEventListener("click", function() {
 /* ============================
    DASHBOARD
    ============================ */
-
-function openDueReview(lessonId, classId) {
-  return store.getClass(classId).then(function(cls) {
-    if (!cls) return;
-    state.currentClass = cls;
-    return store.getLessons(classId).then(function(lessons) {
-      state.currentClassLessons = lessons;
-      var lesson = lessons.find(function(l) { return l.id === lessonId; });
-      if (!lesson) return;
-      state.currentLesson = lesson;
-      document.getElementById("lesson-detail-title").textContent = lesson.title;
-      return store.getCards(lessonId).then(function(cards) {
-        state.currentLessonCards = cards;
-        var nowSec = Math.floor(Date.now() / 1000);
-        var dueCards = cards.filter(function(c) { return c.srs_due_at && c.srs_due_at <= nowSec; });
-        if (!dueCards.length) { renderCards(); showScreen("lesson"); return; }
-        return startDueQuiz(lesson, dueCards, "dashboard");
-      });
-    });
-  });
-}
 
 var dashboardAnalyticsRequestId = 0;
 var dashboardPeriodRequestId = 0;

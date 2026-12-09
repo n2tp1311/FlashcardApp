@@ -167,12 +167,12 @@ test("a deleted lesson ends the saved session; a network failure keeps it for an
   await p.close();
 });
 
-test("wiring: saved on grade and undo, cleared on a new session and at the summary, shown in the Today tile", () => {
+test("wiring: saved on grade and undo, cleared on a new session and at the summary, shown on Home's card", () => {
   assert.match(fn("markCard"), /state\.studySessionLog\[card\.id\] = [^\n]*\n  saveResumeSession\(\);/);
   assert.match(fn("restoreGradedCard"), /state\.studySessionLog\[id\] = undo\.prevLog;\n  saveResumeSession\(\);/);
   assert.match(fn("launchStudy"), /clearResumeSession\(\);/);
   assert.match(fn("showFlashcardSummary"), /clearResumeSession\(\);/);
-  assert.match(fn("heroTodayTile"), /\(resumeSessionHtml\(today\) \|\| studyNowHtml\(/);
+  assert.match(fn("homeRitualCard"), /var resume = resumeSessionHtml\(today\);/);
   assert.match(app, /e\.target\.closest\("\[data-resume\]"\)[\s\S]{0,120}resumeStudySession\(btn\)/);
   assert.match(app, /closest\("\[data-resume-drop\]"\)\) \{ clearResumeSession\(\); _refreshDashHeroCards\(\); \}/);
   for (const k of ["resume.go", "resume.lessons", "resume.drop", "resume.gone"]) {

@@ -48,9 +48,22 @@ test("both end screens mark their three filled-capable buttons and re-pick after
 test("on a wide screen the end screens are a grid with the buttons in one row", () => {
   const block = css.slice(css.indexOf("/* End screens on a wide screen"));
   assert.match(block, /@media \(min-width: 1024px\)/);
-  assert.match(block, /"ring done" "grade done" "detail done" "mem mem" "hint hint" "cap cap" "act act"/);
-  assert.match(block, /"done done" "mem nr" "mem bd" "skip skip" "cram cram" "act act"/);
+  assert.match(block, /"ring done" "grade done" "detail done" "mem mem" "hard hard" "hint hint" "cap cap" "act act"/);
+  assert.match(block, /"done done" "mem nr" "mem bd" "hard hard" "skip skip" "cram cram" "act act"/);
   assert.match(block, /\.results-actions \{ grid-area: act; flex-wrap: nowrap;/);
+});
+
+// An end-screen block with no area is auto-placed into the first free cell: the cards that
+// fought back once landed in the ring's 170px column, a word to a line (2026-12-10).
+test("on a wide screen every block of the end screens has a grid area of its own", () => {
+  const block = css.slice(css.indexOf("/* End screens on a wide screen"));
+  for (const screen of ["screen-results", "screen-flashcard-summary"]) {
+    const start = indexHtml.indexOf('<div class="results-container">', indexHtml.indexOf('id="' + screen + '"'));
+    const body = indexHtml.slice(start, indexHtml.indexOf("\n  </div>\n", start));
+    const ids = [...body.matchAll(/\n    <div [^>]*id="([\w-]+)"/g)].map((m) => m[1]);
+    assert.ok(ids.length >= 4, screen + ": " + ids);
+    for (const id of ids) assert.match(block, new RegExp("#" + id + "\\b[^{]*\\{[^}]*grid-area"), screen + " #" + id);
+  }
 });
 
 test("on a wide screen Study Setup is one row per section with Start at the right", () => {

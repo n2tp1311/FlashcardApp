@@ -37,7 +37,7 @@ test("missed most first, then slow; a calm session shows none", () => {
   c.noteSessionCard(ok, false, 9000);
   const durs = [8000, 9000, 7000, 41000, 9000];
   const out = c.sessionHardHtml(c.sessionHardest(c.state.sessionCards, durs));
-  assert.deepEqual([...out.matchAll(/<b>([^<]+)<\/b><span>([^<]+)</g)].map((m) => [m[1], m[2]]),
+  assert.deepEqual([...out.matchAll(/<b title="([^"]+)">\1<\/b><span>([^<]+)</g)].map((m) => [m[1], m[2]]),
     [["Momentum", "hard.missed|n=2"], ["Batch norm", "hard.missedOnce"], ["Saddle point", "hard.slow|n=41"]]);
   const calm = load();
   calm.noteSessionCard(ok, false, 9000);
