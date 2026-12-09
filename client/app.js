@@ -14312,19 +14312,21 @@ function ritualHalvesHtml(plan, today, est) {
     ms: { flashcard: plan.reviews * median("flashcard"), quiz: plan.reviews * median("quiz") } });
   if (plan.newCards) halves.push({ k: "n", n: plan.newCards, what: t("studyNow.new", { n: plan.newCards }), how: top ? top.name : t("studyNow.flashcard"),
     ms: { flashcard: plan.newCards * median("flashcard"), quiz: plan.newCards * median("flashcard") } });
-  if (halves.length === 2 && studyNowFirst() === "new") halves.reverse();
   var mode = studyNowMode();
   var times = {};
   STUDY_NOW_MODES.forEach(function(md) { times[md] = mins(halves.reduce(function(s, h) { return s + h.ms[md]; }, 0)); });
   state.studyNowPlan = plan;
   // With both halves, each is a choice of which goes first (the same setting as Study order on
-  // the settings screen): clicking the second moves it to the front.
+  // the settings screen). They keep their places, reviews on the left; the first is outlined.
+  // Swapping places on a click felt jumpy (2026-12-09).
   var pick = halves.length === 2;
+  var firstK = !pick || studyNowFirst() !== "new" ? halves[0].k : "n";
   return '<div class="ritual-halves"' + (pick ? ' role="radiogroup" aria-label="' + escHtml(t("studyNow.orderLabel")) + '"' : '') + '>' + halves.map(function(h, i) {
       var tag = pick ? 'button' : 'div';
-      return '<' + tag + (pick ? ' type="button" role="radio" aria-checked="' + (i === 0) + '" data-study-now-first="' + (h.k === "n" ? "new" : "review") + '"' : '') +
-        ' class="ritual-half is-' + h.k + (i === 0 ? ' is-first' : '') + '" style="flex-grow:' + h.n + '">' +
-        '<span class="ritual-half-when">' + escHtml(pick ? t(i === 0 ? "hero.first" : "hero.then") : t("hero.today")) + '</span>' +
+      var first = h.k === firstK;
+      return '<' + tag + (pick ? ' type="button" role="radio" aria-checked="' + first + '" data-study-now-first="' + (h.k === "n" ? "new" : "review") + '"' : '') +
+        ' class="ritual-half is-' + h.k + (first ? ' is-first' : '') + '" style="flex-grow:' + h.n + '">' +
+        '<span class="ritual-half-when">' + escHtml(pick ? t(first ? "hero.first" : "hero.then") : t("hero.today")) + '</span>' +
         '<b>' + escHtml(h.what) + '</b><span class="ritual-half-how">' + escHtml(mins(h.ms[mode]) + " · " + h.how) + '</span></' + tag + '>';
     }).join("") + '</div>' +
     '<button type="button" class="study-now ritual-go" data-study-now="' + (plan.uncapped ? "all" : plan.reviews) + ',' + plan.newCards + '"' +
@@ -15057,8 +15059,11 @@ document.addEventListener("click", function(e) {
   var firstBtn = e.target.closest("[data-study-now-first]");
   if (firstBtn) {
     setStudyNowFirst(firstBtn.dataset.studyNowFirst);
-    // Home's halves swap places; the settings screen's pills only change their state.
-    if (firstBtn.closest(".ritual")) _refreshDashHeroCards();
+    // Home's halves stay put: only the outline and First / Then move.
+    if (firstBtn.closest(".ritual")) firstBtn.parentNode.querySelectorAll(".ritual-half").forEach(function(h) {
+      h.classList.toggle("is-first", h === firstBtn);
+      h.querySelector(".ritual-half-when").textContent = t(h === firstBtn ? "hero.first" : "hero.then");
+    });
     return;
   }
   var kind = e.target.closest("[data-sn-kind]");
