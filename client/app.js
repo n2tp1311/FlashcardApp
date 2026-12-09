@@ -14317,10 +14317,15 @@ function ritualHalvesHtml(plan, today, est) {
   var times = {};
   STUDY_NOW_MODES.forEach(function(md) { times[md] = mins(halves.reduce(function(s, h) { return s + h.ms[md]; }, 0)); });
   state.studyNowPlan = plan;
-  return '<div class="ritual-halves">' + halves.map(function(h, i) {
-      return '<div class="ritual-half is-' + h.k + (i === 0 ? ' is-first' : '') + '" style="flex-grow:' + h.n + '">' +
-        '<span class="ritual-half-when">' + escHtml(halves.length === 1 ? t("hero.today") : t(i === 0 ? "hero.first" : "hero.then")) + '</span>' +
-        '<b>' + escHtml(h.what) + '</b><span class="ritual-half-how">' + escHtml(mins(h.ms[mode]) + " · " + h.how) + '</span></div>';
+  // With both halves, each is a choice of which goes first (the same setting as Study order on
+  // the settings screen): clicking the second moves it to the front.
+  var pick = halves.length === 2;
+  return '<div class="ritual-halves"' + (pick ? ' role="radiogroup" aria-label="' + escHtml(t("studyNow.orderLabel")) + '"' : '') + '>' + halves.map(function(h, i) {
+      var tag = pick ? 'button' : 'div';
+      return '<' + tag + (pick ? ' type="button" role="radio" aria-checked="' + (i === 0) + '" data-study-now-first="' + (h.k === "n" ? "new" : "review") + '"' : '') +
+        ' class="ritual-half is-' + h.k + (i === 0 ? ' is-first' : '') + '" style="flex-grow:' + h.n + '">' +
+        '<span class="ritual-half-when">' + escHtml(pick ? t(i === 0 ? "hero.first" : "hero.then") : t("hero.today")) + '</span>' +
+        '<b>' + escHtml(h.what) + '</b><span class="ritual-half-how">' + escHtml(mins(h.ms[mode]) + " · " + h.how) + '</span></' + tag + '>';
     }).join("") + '</div>' +
     '<button type="button" class="study-now ritual-go" data-study-now="' + (plan.uncapped ? "all" : plan.reviews) + ',' + plan.newCards + '"' +
       ' data-time-flashcard="' + escHtml(times.flashcard) + '" data-time-quiz="' + escHtml(times.quiz) + '">' +
@@ -15050,7 +15055,12 @@ document.addEventListener("click", function(e) {
   var modeBtn = e.target.closest("[data-study-now-mode]");
   if (modeBtn) { setStudyNowMode(modeBtn.dataset.studyNowMode); return; }
   var firstBtn = e.target.closest("[data-study-now-first]");
-  if (firstBtn) { setStudyNowFirst(firstBtn.dataset.studyNowFirst); return; }
+  if (firstBtn) {
+    setStudyNowFirst(firstBtn.dataset.studyNowFirst);
+    // Home's halves swap places; the settings screen's pills only change their state.
+    if (firstBtn.closest(".ritual")) _refreshDashHeroCards();
+    return;
+  }
   var kind = e.target.closest("[data-sn-kind]");
   if (kind) {
     var f = studyNowFilter(), name = kind.dataset.snKind;

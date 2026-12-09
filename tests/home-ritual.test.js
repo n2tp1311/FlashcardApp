@@ -44,7 +44,7 @@ test("the goal is the headline; the halves run in order, the first outlined, eac
   const out = card(load());
   assert.match(out, /<h2 class="ritual-head">goal\.left\|n=13<\/h2>/);
   assert.match(out, /class="ritual-goal" role="img" aria-label="goal\.progress\|done=37,goal=50"><i style="width:74\.0%">/);
-  const halves = [...out.matchAll(/<div class="ritual-half is-(\w)( is-first)?" style="flex-grow:(\d+)">/g)].map((m) => [m[1], !!m[2], +m[3]]);
+  const halves = [...out.matchAll(/class="ritual-half is-(\w)( is-first)?" style="flex-grow:(\d+)">/g)].map((m) => [m[1], !!m[2], +m[3]]);
   assert.deepEqual(halves, [["r", true, 104], ["n", false, 61]]);
   // Reviews as a quiz, new cards as flashcards from the top class that still has new cards.
   assert.match(out, /studyNow\.minutes\|n=24 · studyNow\.quiz/);
@@ -53,11 +53,21 @@ test("the goal is the headline; the halves run in order, the first outlined, eac
   assert.match(out, /data-sn-settings>studyNow\.settings ›<\/button><\/div><\/div><\/div>$/, "the settings link ends the foot line");
 });
 
+test("each half is a radio for which goes first; clicking one refreshes Home's card", () => {
+  const out = card(load());
+  assert.match(out, /<div class="ritual-halves" role="radiogroup" aria-label="studyNow\.orderLabel">/);
+  assert.match(out, /<button type="button" role="radio" aria-checked="true" data-study-now-first="review" class="ritual-half is-r is-first"/);
+  assert.match(out, /<button type="button" role="radio" aria-checked="false" data-study-now-first="new" class="ritual-half is-n"/);
+  assert.match(fn("homeRitualCard") + app, /setStudyNowFirst\(firstBtn\.dataset\.studyNowFirst\);\n[^\n]*\n    if \(firstBtn\.closest\("\.ritual"\)\) _refreshDashHeroCards\(\);/);
+  const one = card(load({ studyNowDue: 0 }));
+  assert.doesNotMatch(one, /<button[^>]*ritual-half|radiogroup/, "one half is no choice");
+});
+
 test("Learn first puts the new cards first; one half is just Today", () => {
   const out = card(load({ studyNowFirst: "new" }));
   assert.ok(out.indexOf("is-n is-first") > 0 && out.indexOf("is-n is-first") < out.indexOf("is-r"));
   const one = card(load({ studyNowDue: 0 }));
-  assert.match(one, /<span class="ritual-half-when">hero\.today<\/span><b>studyNow\.new\|n=61<\/b>/);
+  assert.match(one, /<div class="ritual-half is-n is-first" style="flex-grow:61"><span class="ritual-half-when">hero\.today<\/span><b>studyNow\.new\|n=61<\/b>/);
   assert.doesNotMatch(one, /is-r/);
 });
 
