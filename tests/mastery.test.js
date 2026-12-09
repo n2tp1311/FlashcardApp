@@ -64,7 +64,7 @@ test("lesson rows use the mastery bar when the server sends it, the old bar othe
 
 test("the class page draws one mastery bar for the whole class above its lessons", function() {
   const html = fs.readFileSync(path.join(root, "client", "index.html"), "utf8");
-  assert.match(html, /<\/header>\s*<div id="class-mastery" class="class-mastery hidden"><\/div>\s*<div class="lesson-sort-bar">/);
+  assert.match(html, /<\/header>\s*<div id="class-head" aria-live="polite"><\/div>\s*<div id="class-mastery" class="class-mastery hidden"><\/div>\s*<div class="lesson-sort-bar">/);
   const fn = extract("_renderClassMastery");
   assert.match(fn, /store\.getProgress\("class", classId\)/);
   assert.match(fn, /state\.currentClass\.id !== classId\) return;\s*renderMasteryBar\(el, p\);/);

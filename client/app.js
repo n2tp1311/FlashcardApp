@@ -601,6 +601,15 @@ Object.assign(TRANSLATIONS.en, {
   "count.lessons_one": "{n} lesson",
   "count.knownProgress": "{known} / {total} known ({pct}%)",
   "mastery.text": "{pct}% mastered",
+  "classHead.where": "Lesson {n} of {total}",
+  "classHead.due_one": "You're in {lesson}. 1 card there is due.",
+  "classHead.due": "You're in {lesson}. {n} cards there are due.",
+  "classHead.new_one": "You're in {lesson}. 1 new card there.",
+  "classHead.new": "You're in {lesson}. {n} new cards there.",
+  "classHead.learning_one": "You're in {lesson}. 1 card there is still being learned.",
+  "classHead.learning": "You're in {lesson}. {n} cards there are still being learned.",
+  "classHead.done": "You've been through the whole book. Nothing is due here.",
+  "classHead.continue": "Continue the book",
   "lesson.wholeChapter": "Whole chapter",
   "mastery.tooltip": "Mastered {mastered} · Known {remembered} · Learning {learning} · New {fresh}. Mastered: the next review is 21 or more days away. Marked Know It: {flagged} / {total}.",
   "class.levelMeta": "Lv {level} · {lessons}",
@@ -1987,6 +1996,12 @@ Object.assign(TRANSLATIONS.vi, {
   "count.lessons": "{n} bài học",
   "count.knownProgress": "{known} / {total} đã thuộc ({pct}%)",
   "mastery.text": "Thành thạo {pct}%",
+  "classHead.where": "Bài {n} / {total}",
+  "classHead.due": "Bạn đang ở {lesson}. Có {n} thẻ đến hạn ôn.",
+  "classHead.new": "Bạn đang ở {lesson}. Còn {n} thẻ mới.",
+  "classHead.learning": "Bạn đang ở {lesson}. Còn {n} thẻ đang học.",
+  "classHead.done": "Bạn đã đi hết cuốn sách. Không có thẻ nào đến hạn.",
+  "classHead.continue": "Học tiếp cuốn sách",
   "lesson.wholeChapter": "Cả chương",
   "mastery.tooltip": "Thành thạo {mastered} · Đã nhớ {remembered} · Đang học {learning} · Mới {fresh}. Thành thạo: lần ôn tới cách 21 ngày trở lên. Đã đánh dấu thuộc: {flagged} / {total}.",
   "class.levelMeta": "Bậc {level} · {lessons}",
@@ -5974,6 +5989,7 @@ function renderLessons() {
   store.getLessons(state.currentClass.id).then(function(lessons) {
     state.currentClassLessons = lessons;
     document.getElementById("btn-study-class").classList.toggle("hidden", !lessons.length);
+    document.getElementById("class-head").innerHTML = "";
     _renderLessonSlicer(lessons);
     _renderLessonItems(lessons, state._lessonAccuracyMap);
     _renderClassMastery(state.currentClass.id);
@@ -6059,6 +6075,9 @@ function setLessonProgress(lessonId, p) {
   var text = document.getElementById("les-prog-text-" + lessonId);
   if (!wrap) return;
   var pct = Math.round(p.known / p.total * 100);
+  // The row fills with ink as its cards are mastered, like a contents page marked as you read.
+  var row = wrap.closest(".lesson-item"), inkN = p.mastery ? inStudyTotal(p) : p.total;
+  if (row && inkN) row.style.setProperty("--ink", Math.round((p.mastery ? p.mastery.mastered : p.known) / inkN * 100) + "%");
   // A lesson with nothing mastered shows no bar: "0% mastered" under an empty bar on every row
   // said nothing, and hid the lessons that are moving. The class's own bar above still shows.
   if (p.mastery && !p.mastery.mastered && !p.mastery.known && !p.mastery.learning) { wrap.style.display = "none"; return; }
@@ -6070,6 +6089,54 @@ function setLessonProgress(lessonId, p) {
   fill.style.transform = scaleXStyle(pct / 100);
   text.textContent = t("count.knownProgress", { known: p.known, total: p.total, pct: pct });
   text.title = t("class.knownTooltip");
+}
+
+// Where the reader is in the book: the first lesson in book order with cards due or not yet
+// learned. Due cards count first, since a lesson with reviews waiting is where to pick up.
+function classContinueLesson(lessons, dueInfo, progress) {
+  var ordered = sortLessons(lessons, dueInfo, "book_order", "asc");
+  for (var i = 0; i < ordered.length; i++) {
+    var l = ordered[i], p = progress[l.id] || {}, m = p.mastery;
+    var due = (dueInfo && dueInfo.dueCounts && dueInfo.dueCounts[l.id]) || 0;
+    var fresh = m ? m.new : 0;
+    if (due || fresh || (m && m.learning)) return { lesson: l, idx: i, of: ordered.length, due: due, fresh: fresh, learning: m ? m.learning : 0 };
+  }
+  return null;
+}
+
+function classHeadHtml(cur) {
+  if (!cur) return '<div class="class-head is-done"><h3 class="class-head-line">' + escHtml(t("classHead.done")) + '</h3></div>';
+  var parts = splitLessonTitle(cur.lesson.title);
+  var name = parts.topic || parts.chapter;
+  var n = cur.due || cur.fresh || cur.learning;
+  var line = t(cur.due ? "classHead.due" : cur.fresh ? "classHead.new" : "classHead.learning", { lesson: name, n: n });
+  var today = state._dashHeroData && state._dashHeroData.today;
+  var ms = n * ((today && today.medianMs && today.medianMs.flashcard) || ETA_FALLBACK_MS.flashcard);
+  var mins = ms < 60000 ? t("studyNow.underMinute") : t("studyNow.minutes", { n: Math.round(ms / 60000) });
+  return '<div class="class-head">' +
+    '<span class="class-head-where">' + escHtml(t("classHead.where", { n: cur.idx + 1, total: cur.of })) + '</span>' +
+    '<h3 class="class-head-line">' + escHtml(line) + '</h3>' +
+    '<button type="button" class="study-now class-head-go" data-continue-lesson="' + escHtml(String(cur.lesson.id)) + '">' +
+      '<span class="study-now-play" aria-hidden="true"></span><b>' + escHtml(t("classHead.continue")) + '</b>' +
+      '<span class="study-now-time">' + escHtml(mins) + '</span></button>' +
+  '</div>';
+}
+
+function _renderClassHead(lessons, dueInfo, progress) {
+  var el = document.getElementById("class-head");
+  if (!el) return;
+  var cur = classContinueLesson(lessons, dueInfo, progress);
+  // Nothing measured yet (local mode, or an empty class): no sentence rather than a wrong one.
+  if (!Object.keys(progress).length) { el.innerHTML = ""; return; }
+  el.innerHTML = classHeadHtml(cur);
+  document.querySelectorAll("#lesson-list .lesson-item.is-current").forEach(function(r) { r.classList.remove("is-current"); });
+  if (!cur) return;
+  var row = document.querySelector('#lesson-list .lesson-item[data-lesson-id="' + cur.lesson.id + '"]');
+  if (row) row.classList.add("is-current");
+  var go = el.querySelector("[data-continue-lesson]");
+  go.addEventListener("click", function() {
+    openSetup({ lessonIds: [cur.lesson.id], lessons: [cur.lesson], returnScreen: "class", title: cur.lesson.title });
+  });
 }
 
 // KnowledgeApp names a lesson "<chapter> — <topic>". In book order the chapter becomes a heading
@@ -6255,6 +6322,7 @@ function _renderLessonItems(lessons, accMap) {
     store.getLessonsProgress(filtered.map(function(l) { return l.id; })).then(function(map) {
       Object.keys(map).forEach(function(id) { setLessonProgress(id, map[id]); });
       setLessonChapterStats(chapters, map);
+      _renderClassHead(filtered, dueInfo, map);
     }).catch(function() {});
   });
 }
