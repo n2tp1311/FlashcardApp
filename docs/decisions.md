@@ -2,7 +2,7 @@
 
 The user asked to drop the Overview and Lessons tabs. Overview's hero card repeated Home's ritual card (streak, today, study time) with Due now and an achievements row added, and its Needs attention list was the first rows of the Lessons table. The table reached each lesson's stats, which a class screen already does. What is left is what only the Dashboard shows: the charts over a chosen period.
 
-The metric settings were opened only by the hero card's gear, so the gear moved beside the period pills; without it the study-time window and the hidden-metric choices could not be changed. The server stopped computing the lesson table's data (`lessons` on `/dashboard`; `lessonBreakdown` and `strugglingLessons` on `/analytics`), which was most of analytics' remaining half second. `streakTimeHeroCard`, `heroDueTile` and the achievements row are left in `app.js`, still tested, so bringing the hero back is a small change.
+The metric settings were opened only by the hero card's gear, so the gear moved beside the period pills; without it the study-time window and the hidden-metric choices could not be changed. The server stopped computing the lesson table's data (`lessons` on `/dashboard`; `lessonBreakdown` and `strugglingLessons` on `/analytics`), which was most of analytics' remaining half second. The hero card's code was deleted the same day at the user's request, with its styles, strings and tests (`hero-wide-layout.test.js` among them); bringing it back would mean `git show` on the commit before.
 
 The cost: no lesson-by-lesson accuracy anywhere across classes, and no "struggling" flag; a lesson's own stats screen still has its accuracy and hardest cards.
 

@@ -1134,7 +1134,12 @@ month" with "Before this session: M." when more cards are past a month than befo
   41 s"). A card answered right counts only if it took at least twice the session's median
   answer and 20 s, so a calm session shows no list. Both answer paths tally each card's
   misses and longest answer (`noteSessionCard`); undoing a flashcard grade puts the tally
-  back. Cards with no term (cloze) are left out, having no short name to show.
+  back. Cards with no term (cloze) are left out, having no short name to show. On a wide
+  screen they are a row of their own under the strip, up to three side by side, and a
+  scenario card's term, its whole question, is cut at three lines with the rest in its
+  tooltip. Until 2026-12-10 the list had no grid area, fell into the ring's 170px column
+  and ran a word to a line down the page; `tests/end-layout.test.js` now checks that every
+  block of both end screens has an area.
 - **The quiz results lose the ring** when the strip shows: the effect leads, and the score
   stays in the tiles and the "N correct out of M" line. Without the strip (local mode, no
   answers) the ring and grade are as before.
@@ -2428,32 +2433,6 @@ Most study happens on an iPhone, and several decisions are about it:
   goal bar as well as the Dashboard's ring and bursts from the bar's middle, so the bar does
   not clip (no `overflow: hidden`) and its fill is `.ritual-goal > i`, not the burst's dots. The column's grid is `minmax(0, 1fr)`: an auto track grew to
   the halves' nowrap text and pushed a phone sideways. `tests/home-ritual.test.js`
-- **The Dashboard's hero was Today's band over three equal tiles** (the Dashboard dropped
-  it on 2026-12-10; the same `streakTimeHeroCard` code is still in `app.js`). From 480px Today spans the top; from
-  760px its goal sits on the left and Study now with its settings line beside it, and the
-  streak, the study-time window (Due now on the Dashboard) and the library share one row of
-  equal tiles below; between 480 and 760px they go two to a row. The grid has six tracks, so
-  two or three tiles divide it evenly and a tile left alone, after the gear hides the others,
-  takes its row. A phone stacks them in order. The first try was two columns, Today on the
-  left (2026-12-08): the grid stretched it to the right column's height, leaving 300px of
-  empty card, and its settings rows ran 1,200px from label to value. The user called that
-  ugly too and picked the band from three previews (2026-12-09); its setting chips gave way
-  to a line and a settings screen the same day. Today's three meters (time studied, new cards, reviews) went: the
-  button already says the new and review counts, and time studied today moved under the
-  window's sparkline ("Today 24 min"); with them in, an earlier band with the gear open had a
-  tall empty half beside the meters. A met goal reads "61 cards today" over "Goal of 50
-  met", where "61 of 50 cards today" read like a mistake. The cost: the Dashboard,
-  which shows Due now instead of the window, no longer says time studied today.
-  `tests/hero-wide-layout.test.js` measures it in a browser.
-- **The hero card ends with progress, not inventory.** Its last tile, Library, shows the
-  cards mastered as its number ("3739 of 13042 cards mastered"), one mastery bar over every
-  card in unarchived classes, and "M in progress" (Known and Learning) and "N not started".
-  It was a bar under the tiles until 2026-12-09, when it became a tile so the row under
-  Today is three equals. It
-  replaced "9 Classes · 31 Lessons · 3003 Cards · 40 Attempts · 0 Sessions", which took two
-  lines on a phone, barely moved, and counted the app's own bookkeeping: Sessions only
-  finished quizzes. The counts come from `masteryCounts()` as `summary.mastery`; local mode
-  has no memory states, so it shows no tile.
 - **The Dashboard is its charts and nothing else.** It had three tabs: Overview (the hero
   card with Due now, and Needs attention), Charts and Lessons (every lesson in a sortable
   table). The user asked on 2026-12-10 to drop Overview and Lessons: Home's ritual card
@@ -2462,7 +2441,11 @@ Most study happens on an iPhone, and several decisions are about it:
   study-time tile among them, with the metric settings' gear (`#btn-dash-metrics`) at the
   end of the pills; it was in the hero card, the only way into those settings. With the
   table went `lessons` on `GET /api/stats/dashboard` and `lessonBreakdown` and
-  `strugglingLessons` on `/analytics`, which only it read. `tests/dashboard-tabs.test.js`
+  `strugglingLessons` on `/analytics`, which only it read. The hero card's code went the
+  same day (`streakTimeHeroCard` and its tiles: week dots, above-average run, Due now,
+  library, the achievements row, the old Study now button), with its styles and strings;
+  Home's ritual card and the Dashboard's study-time tile are what is left of it.
+  `tests/dashboard-tabs.test.js`
 - **The Dashboard has no CSV export.** Its header was Back, the title and Export CSV (90
   days of answers as `study-export.csv`), the first control on the screen for a file nothing
   read. It was removed with its route, `GET /api/stats/analytics/export`; flashcards still
@@ -2860,7 +2843,7 @@ Patterns used throughout:
 - **Server tests start the real app** on a temporary data directory and stub sign-in with
   an `x-user` header.
 - **Layout is measured, not described**: tests load the real `style.css` into a browser at
-  phone and desktop widths and assert positions (`hero-wide-layout`, `home-header-phone`).
+  phone and desktop widths and assert positions (`end-layout`, `home-header-phone`).
 - **Invariants that fail silently have a test that fails loudly**: open statements stay at
   zero (`statement-finalize`), the rollup equals a rebuild (`attempt-daily`), two servers
   cannot share a data directory (`db-lock`), WAL is really on (`wal-journal`), every
