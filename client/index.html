@@ -225,6 +225,9 @@
         <button class="view-toggle-btn" data-view="list" title="List view" data-i18n-title="view.list" data-i18n-aria="view.list">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="1" y1="4" x2="15" y2="4"/><line x1="1" y1="8" x2="15" y2="8"/><line x1="1" y1="12" x2="15" y2="12"/></svg>
         </button>
+        <button class="view-toggle-btn hidden" data-view="map" title="Map view" data-i18n-title="map.view" data-i18n-aria="map.view">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="4.5" cy="5" r="3"/><circle cx="11.5" cy="4" r="2"/><circle cx="10" cy="11.5" r="3.5"/></svg>
+        </button>
       </div>
       <button class="icon-btn hidden" id="btn-tag-filter-toggle" title="Filter by tag" data-i18n-title="home.tagFilterToggle">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
@@ -598,8 +601,13 @@
       <button type="button" class="view-toggle-btn" data-layout="chapter" data-i18n="layout.chapters">Chapters</button>
       <button type="button" class="view-toggle-btn" data-layout="concept" data-i18n="layout.concepts">Concepts</button>
     </div>
+    <div id="class-view-toggle" class="view-toggle lesson-layout-toggle hidden" role="group" aria-label="Knowledge map" data-i18n-aria="map.label">
+      <button type="button" class="view-toggle-btn" data-class-view="list" data-i18n="map.list">List</button>
+      <button type="button" class="view-toggle-btn" data-class-view="map" data-i18n="map.map">Map</button>
+    </div>
   </div>
   <div id="lesson-slicer-bar" class="slicer-bar hidden"></div>
+  <div id="class-map" class="kmap-class hidden"></div>
   <div id="lesson-list" class="lesson-list"></div>
   <div id="lesson-select-bar" class="select-bar hidden">
     <div class="select-bar-head">

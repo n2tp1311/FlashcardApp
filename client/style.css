@@ -6482,3 +6482,32 @@ button.related-chip:hover, button.related-chip:focus-visible { border-color: var
 .admin-act-restore { background: var(--success-light); color: var(--success); }
 .admin-when { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
+
+/* ============================
+   Knowledge map: Home's map view and a class screen's Map (renderKnowledgeMap)
+   ============================ */
+.kmap-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 860px) { .kmap-wrap { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; } }
+.kmap-box { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); overflow-x: auto; }
+/* Shrunk to a phone the names would be 5 px: the map keeps a readable width and scrolls inside its box. */
+.kmap-box svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.kmap-node { cursor: pointer; outline: none; }
+.kmap-node:focus-visible .kmap-base, .kmap-node.is-sel .kmap-base { stroke: var(--text); }
+.kmap-base { fill: var(--surface); stroke: var(--border); }
+.kmap-node path { fill: none; }
+.kmap-known { stroke: var(--success); background: var(--success); }
+.kmap-weak { stroke: var(--warning); background: var(--warning); }
+.kmap-node text { text-anchor: middle; fill: var(--text); pointer-events: none; }
+.kmap-mid { font-size: 13px; font-weight: 600; }
+.kmap-name { font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--surface2); stroke-width: 3px; }
+.kmap-side { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); padding: 14px 16px; display: grid; gap: 8px; min-width: 0; }
+.kmap-kicker, .kmap-line, .kmap-hint { margin: 0; color: var(--text2); font-size: 0.8125rem; }
+.kmap-hint { color: var(--text3); }
+.kmap-title { margin: 0; font-size: 1.125rem; text-wrap: balance; overflow-wrap: anywhere; }
+.kmap-bar { display: flex; height: 8px; border-radius: var(--radius-pill); overflow: hidden; background: var(--border); }
+.kmap-bar i { display: block; }
+.kmap-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.kmap-actions .btn { min-height: 44px; }
+.kmap-empty { color: var(--text2); padding: 24px 0; }
+.kmap-home, .kmap-class { display: grid; gap: 10px; }
+.kmap-class { margin-bottom: 14px; }

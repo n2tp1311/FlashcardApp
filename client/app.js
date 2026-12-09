@@ -609,6 +609,26 @@ Object.assign(TRANSLATIONS.en, {
   "classHead.learning_one": "You're in {lesson}. 1 card there is still being learned.",
   "classHead.learning": "You're in {lesson}. {n} cards there are still being learned.",
   "classHead.done": "You've been through the whole book. Nothing is due here.",
+  "map.view": "Map view",
+  "map.list": "List",
+  "map.map": "Map",
+  "map.label": "Knowledge map",
+  "map.line": "{known} remembered · {weak} to review · {new} not started",
+  "map.remembered": "{pct}% remembered",
+  "map.classes": "{n} classes",
+  "map.classes_one": "{n} class",
+  "map.chapters": "{n} chapters",
+  "map.chapters_one": "{n} chapter",
+  "map.chapter": "Chapter {n}",
+  "map.pickClass": "Tap a class to see how much of it you remember. Classes close together are close in meaning.",
+  "map.pickChapter": "Tap a chapter to see how much of it you remember. Chapters close together are close in meaning.",
+  "map.openClass": "Open class",
+  "map.studyChapter": "Study this chapter",
+  "map.near": "Closest in meaning: {names}",
+  "map.none": "No class here is on the map yet. Classes made by KnowledgeApp get a place when they sync.",
+  "map.unplaced": "{n} classes are not on the map: only classes made by KnowledgeApp have a place.",
+  "map.unplaced_one": "{n} class is not on the map: only classes made by KnowledgeApp have a place.",
+  "map.failed": "Couldn't load the map.",
   "classHead.continue": "Continue the book",
   "lesson.wholeChapter": "Whole chapter",
   "mastery.tooltip": "Mastered {mastered} · Known {remembered} · Learning {learning} · New {fresh}. Mastered: the next review is 21 or more days away. Marked Know It: {flagged} / {total}.",
@@ -2031,6 +2051,23 @@ Object.assign(TRANSLATIONS.vi, {
   "classHead.new": "Bạn đang ở {lesson}. Còn {n} thẻ mới.",
   "classHead.learning": "Bạn đang ở {lesson}. Còn {n} thẻ đang học.",
   "classHead.done": "Bạn đã đi hết cuốn sách. Không có thẻ nào đến hạn.",
+  "map.view": "Xem dạng bản đồ",
+  "map.list": "Danh sách",
+  "map.map": "Bản đồ",
+  "map.label": "Bản đồ kiến thức",
+  "map.line": "{known} đã nhớ · {weak} cần ôn · {new} chưa học",
+  "map.remembered": "đã nhớ {pct}%",
+  "map.classes": "{n} lớp",
+  "map.chapters": "{n} chương",
+  "map.chapter": "Chương {n}",
+  "map.pickClass": "Bấm vào một lớp để xem bạn nhớ được bao nhiêu. Các lớp nằm gần nhau có nội dung gần nhau.",
+  "map.pickChapter": "Bấm vào một chương để xem bạn nhớ được bao nhiêu. Các chương nằm gần nhau có nội dung gần nhau.",
+  "map.openClass": "Mở lớp",
+  "map.studyChapter": "Học chương này",
+  "map.near": "Gần nhất về nội dung: {names}",
+  "map.none": "Chưa có lớp nào trên bản đồ. Lớp do KnowledgeApp tạo sẽ có vị trí sau khi đồng bộ.",
+  "map.unplaced": "{n} lớp không có trên bản đồ: chỉ lớp do KnowledgeApp tạo mới có vị trí.",
+  "map.failed": "Không tải được bản đồ.",
   "classHead.continue": "Học tiếp cuốn sách",
   "lesson.wholeChapter": "Cả chương",
   "mastery.tooltip": "Thành thạo {mastered} · Đã nhớ {remembered} · Đang học {learning} · Mới {fresh}. Thành thạo: lần ôn tới cách 21 ngày trở lên. Đã đánh dấu thuộc: {flagged} / {total}.",
@@ -4542,6 +4579,9 @@ var state = {
   }()),
 
   // Home view toggle: "grid" or "list" (persisted)
+  classView: (function() {
+    try { return localStorage.getItem("fc-class-view") || "list"; } catch (_) { return "list"; }
+  })(),
   homeView: (function() {
     try { return localStorage.getItem("fc-home-view") || "grid"; } catch (_) { return "grid"; }
   }()),
@@ -5107,6 +5147,8 @@ document.addEventListener("visibilitychange", function() {
 function _updateHomeViewToggle() {
   document.querySelectorAll("#home-view-toggle .view-toggle-btn").forEach(function(btn) {
     btn.classList.toggle("active", btn.dataset.view === state.homeView);
+    // The map comes from the server's KnowledgeApp positions; the offline store has none.
+    if (btn.dataset.view === "map") btn.classList.toggle("hidden", !IS_SERVER);
   });
 }
 
@@ -5249,6 +5291,11 @@ function _renderClassItems(classes) {
   empty.classList.add("hidden");
   container.classList.remove("hidden");
 
+  if (state.homeView === "map" && IS_SERVER && store.getMap) {
+    container.className = "kmap-home";
+    renderHomeMap(classes, container);
+    return;
+  }
   if (state.homeView === "list") {
     container.className = "class-list-view";
     classes.forEach(function(cls) { _renderClassListRow(cls, container); });
@@ -5297,6 +5344,183 @@ function _renderHomeClassList() {
   _renderClassItems(_applyHomeFilter(sortClasses(state.homeClasses, state.currentClassSort, state.currentClassSortDir)));
   if (state._classAccuracyMap) _applyClassAccuracy(state._classAccuracyMap);
 }
+
+// The knowledge map (GET /api/stats/map): one ring per class on Home, one per chapter on a class
+// screen. Rings sit at the median of their cards on KnowledgeApp's map, so close rings are close
+// in meaning; the size is the card count and the coloured arc what the learner remembers.
+var MAP_W = 1000, MAP_H = 680, MAP_LABEL = 26, MAP_NEAR = 3;
+
+function mapTotal(n) { return n[0] + n[1] + n[2]; }
+function mapShort(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+
+function mapPlace(list, w, h) {
+  function spread(v) {
+    var s = v.slice().sort(function(a, b) { return a - b; }), lo = s[0], hi = s[s.length - 1];
+    // Half linear, half rank: one book far from the rest no longer squeezes the others into a corner.
+    return function(x) { return 0.5 * (x - lo) / ((hi - lo) || 1) + 0.5 * s.indexOf(x) / ((s.length - 1) || 1); };
+  }
+  if (!list.length) return h;
+  var fx = spread(list.map(function(o) { return o.x; })), fy = spread(list.map(function(o) { return o.y; }));
+  var maxN = Math.max.apply(null, list.map(function(o) { return mapTotal(o.n); })) || 1;
+  list.forEach(function(o) {
+    o.r = Math.max(12, 48 * Math.sqrt(mapTotal(o.n) / maxN));
+    o.lw = Math.max(2 * o.r, 6.2 * Math.min(o.name.length, MAP_LABEL));
+  });
+  // Many classes with long names do not fit 680 px: the map grows until the boxes take at most
+  // half of it, which leaves the pushing below room to finish.
+  var area = list.reduce(function(sum, o) { return sum + (o.lw + 10) * (2 * o.r + 26); }, 0);
+  h = Math.max(h, Math.ceil(2 * area / w));
+  list.forEach(function(o) {
+    o.px = 90 + fx(o.x) * (w - 180);
+    o.py = 60 + fy(o.y) * (h - 120);
+  });
+  function clamp(o) {
+    o.px = Math.max(o.lw / 2 + 4, Math.min(w - o.lw / 2 - 4, o.px));
+    o.py = Math.max(o.r + 6, Math.min(h - o.r - 22, o.py));
+  }
+  // Each ring is a box with its label underneath; overlapping boxes are pushed apart on the
+  // shorter axis, kept inside the map, until none overlap (or 400 rounds pass).
+  list.forEach(clamp);
+  for (var it = 0; it < 400; it++) {
+    var moved = false;
+    for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
+      var a = list[i], b = list[j], dx = b.px - a.px, dy = b.py - a.py;
+      var ox = (a.lw + b.lw) / 2 + 10 - Math.abs(dx), oy = a.r + b.r + 26 - Math.abs(dy);
+      if (ox <= 0 || oy <= 0) continue;
+      moved = true;
+      if (ox < oy) { var m = ox / 2 * (dx < 0 ? -1 : 1); a.px -= m; b.px += m; }
+      else { var m2 = oy / 2 * (dy < 0 ? -1 : 1); a.py -= m2; b.py += m2; }
+      clamp(a); clamp(b);
+    }
+    if (!moved) break;
+  }
+  return h;
+}
+
+function mapArc(cx, cy, r, a0, a1) {
+  if (a1 - a0 >= Math.PI * 2 - 1e-6) a1 = a0 + Math.PI * 2 - 1e-4;
+  function pt(a) { return (cx + r * Math.sin(a)).toFixed(1) + "," + (cy - r * Math.cos(a)).toFixed(1); }
+  return "M" + pt(a0) + " A" + r.toFixed(1) + "," + r.toFixed(1) + " 0 " + (a1 - a0 > Math.PI ? 1 : 0) + " 1 " + pt(a1);
+}
+
+function mapNodeSvg(o, sel, kind) {
+  var t0 = mapTotal(o.n), w = Math.max(4, o.r * 0.22), rr = o.r - w / 2, a = 0, arcs = "";
+  [[2, "kmap-known"], [1, "kmap-weak"]].forEach(function(s) {
+    if (!o.n[s[0]]) return;
+    var b = a + o.n[s[0]] / t0 * Math.PI * 2;
+    arcs += '<path class="' + s[1] + '" d="' + mapArc(o.px, o.py, rr, a, b) + '" stroke-width="' + w.toFixed(1) + '"/>';
+    a = b;
+  });
+  var pct = Math.round(100 * o.n[2] / t0), mid = kind === "chapter" && o.num ? o.num : pct + "%";
+  return '<g class="kmap-node' + (sel ? " is-sel" : "") + '" data-key="' + escHtml(String(o.key)) + '" tabindex="0" role="button" aria-label="' +
+    escHtml(o.name + ", " + t("map.remembered", { pct: pct })) + '">' +
+    '<circle class="kmap-base" cx="' + o.px.toFixed(1) + '" cy="' + o.py.toFixed(1) + '" r="' + rr.toFixed(1) + '" stroke-width="' + w.toFixed(1) + '"/>' + arcs +
+    (o.r >= 20 ? '<text class="kmap-mid" x="' + o.px.toFixed(1) + '" y="' + (o.py + 4).toFixed(1) + '">' + escHtml(mid) + '</text>' : "") +
+    '<text class="kmap-name" x="' + o.px.toFixed(1) + '" y="' + (o.py + o.r + 14).toFixed(1) + '">' + escHtml(mapShort(o.name, MAP_LABEL)) + '</text></g>';
+}
+
+function mapBar(n) {
+  var t0 = mapTotal(n) || 1;
+  return '<div class="kmap-bar"><i class="kmap-known" style="width:' + (100 * n[2] / t0).toFixed(1) + '%"></i><i class="kmap-weak" style="width:' + (100 * n[1] / t0).toFixed(1) + '%"></i></div>' +
+    '<p class="kmap-line">' + escHtml(t("map.line", { known: n[2], weak: n[1], "new": n[0] })) + '</p>';
+}
+
+function mapNearest(o, list) {
+  return list.filter(function(x) { return x !== o; })
+    .map(function(x) { return [Math.hypot(x.x - o.x, x.y - o.y), x]; })
+    .sort(function(a, b) { return a[0] - b[0]; }).slice(0, MAP_NEAR).map(function(p) { return p[1]; });
+}
+
+function mapSideHtml(o, list, kind) {
+  if (!o) {
+    var all = [0, 0, 0];
+    list.forEach(function(x) { for (var i = 0; i < 3; i++) all[i] += x.n[i]; });
+    return '<p class="kmap-kicker">' + escHtml(t(kind === "chapter" ? "map.chapters" : "map.classes", { n: list.length })) + '</p>' + mapBar(all) +
+      '<p class="kmap-hint">' + escHtml(t(kind === "chapter" ? "map.pickChapter" : "map.pickClass")) + '</p>';
+  }
+  return (kind === "chapter" && o.num ? '<p class="kmap-kicker">' + escHtml(t("map.chapter", { n: o.num })) + '</p>' : "") +
+    '<h3 class="kmap-title">' + escHtml(o.name) + '</h3>' + mapBar(o.n) +
+    '<div class="kmap-actions"><button type="button" class="btn btn-primary" data-kmap-go>' + escHtml(t(kind === "chapter" ? "map.studyChapter" : "map.openClass")) + '</button></div>' +
+    '<p class="kmap-hint">' + escHtml(t("map.near", { names: mapNearest(o, list).map(function(x) { return x.name; }).join(" · ") })) + '</p>';
+}
+
+function renderKnowledgeMap(el, list, kind, onGo) {
+  var h = mapPlace(list, MAP_W, MAP_H), sel = null;
+  function draw() {
+    el.innerHTML = '<div class="kmap-wrap"><div class="kmap-box"><svg viewBox="0 0 ' + MAP_W + " " + h + '" role="group" aria-label="' + escHtml(t("map.label")) + '">' +
+      list.map(function(o) { return mapNodeSvg(o, o === sel, kind); }).join("") + '</svg></div>' +
+      '<div class="kmap-side" aria-live="polite">' + mapSideHtml(sel, list, kind) + '</div></div>';
+    el.querySelectorAll(".kmap-node").forEach(function(g, i) {
+      function pick() { sel = list[i]; draw(); var n = el.querySelectorAll(".kmap-node")[i]; if (n) n.focus(); }
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", function(e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    });
+    var go = el.querySelector("[data-kmap-go]");
+    if (go) go.addEventListener("click", function() { onGo(sel); });
+  }
+  draw();
+}
+
+// Home's map view: every class KnowledgeApp placed. A class made by hand has no place.
+function renderHomeMap(classes, container) {
+  container.innerHTML = '<p class="kmap-empty">' + escHtml(t("common.loading")) + '</p>';
+  store.getMap().then(function(r) {
+    if (state.homeView !== "map") return;
+    var byId = {};
+    classes.forEach(function(c) { byId[c.id] = c; });
+    var list = (r.groups || []).filter(function(g) { return byId[g.key]; })
+      .map(function(g) { return { key: g.key, name: byId[g.key].name, x: g.x, y: g.y, n: g.n }; });
+    if (!list.length) { container.innerHTML = '<p class="kmap-empty">' + escHtml(t("map.none")) + '</p>'; return; }
+    renderKnowledgeMap(container, list, "class", function(o) { openClass(o.key); });
+    var missing = classes.length - list.length;
+    if (missing) container.insertAdjacentHTML("beforeend", '<p class="kmap-hint">' + escHtml(t("map.unplaced", { n: missing })) + '</p>');
+  }).catch(function() {
+    if (state.homeView === "map") container.innerHTML = '<p class="kmap-empty">' + escHtml(t("map.failed")) + '</p>';
+  });
+}
+
+// "5. Machine Learning Basics" -> number 5 in the ring, the name under it.
+function mapChapterItem(g, lessonById) {
+  var m = /^(\d+)[.:]?\s+/.exec(g.key);
+  return { key: g.key, name: m ? g.key.slice(m[0].length) : g.key, num: m ? m[1] : "", x: g.x, y: g.y, n: g.n,
+    lessons: g.lessons.filter(function(id) { return lessonById[id]; }) };
+}
+
+// A class screen's List | Map: shown when the class has two or more chapters on the map.
+function _renderClassMap(lessons) {
+  var cls = state.currentClass, toggle = document.getElementById("class-view-toggle");
+  var box = document.getElementById("class-map"), listEl = document.getElementById("lesson-list");
+  function show(on) { box.classList.toggle("hidden", !on); listEl.classList.toggle("hidden", on); }
+  toggle.classList.add("hidden");
+  show(false);
+  if (!IS_SERVER || !store.getMap || !cls) return;
+  store.getMap(cls.id).then(function(r) {
+    if (state.currentClass !== cls) return;
+    var byId = {};
+    lessons.forEach(function(l) { byId[l.id] = l; });
+    var items = (r.groups || []).map(function(g) { return mapChapterItem(g, byId); }).filter(function(o) { return o.lessons.length; });
+    if (items.length < 2) return;
+    toggle.classList.remove("hidden");
+    toggle.querySelectorAll("[data-class-view]").forEach(function(b) {
+      var on = b.dataset.classView === state.classView;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (state.classView !== "map") return;
+    show(true);
+    renderKnowledgeMap(box, items, "chapter", function(o) {
+      openSetup({ lessonIds: o.lessons, lessons: o.lessons.map(function(id) { return byId[id]; }), returnScreen: "class", title: o.name });
+    });
+  }).catch(function() {});
+}
+
+document.getElementById("class-view-toggle").addEventListener("click", function(e) {
+  var b = e.target.closest("[data-class-view]");
+  if (!b || b.dataset.classView === state.classView) return;
+  state.classView = b.dataset.classView;
+  try { localStorage.setItem("fc-class-view", state.classView); } catch (_) {}
+  _renderClassMap(state.currentClassLessons || []);
+});
 
 function toggleClassArchived(cls) {
   var archiving = !cls.archived;
@@ -6049,6 +6273,7 @@ function renderLessons() {
     _renderLessonSlicer(lessons);
     _renderLessonItems(lessons, state._lessonAccuracyMap);
     _renderClassMastery(state.currentClass.id);
+    _renderClassMap(lessons);
 
     // Load accuracy async (server only)
     if (IS_SERVER && store.getLessonAccuracy) {
@@ -6259,7 +6484,8 @@ function _renderLessonItems(lessons, accMap) {
     return;
   }
   empty.classList.add("hidden");
-  list.classList.remove("hidden");
+  // The map view keeps the list hidden while a sort or filter redraws it.
+  if (document.getElementById("class-map").classList.contains("hidden")) list.classList.remove("hidden");
   var lessonIds = filtered.map(function(l) { return l.id; });
 
   store.getDueLessons(lessonIds).then(function(dueInfo) {
@@ -17878,6 +18104,7 @@ var SQLiteAdapter = (function() {
     getClassEta: function() { return req("GET", "/stats/class-eta"); },
     getWeekRecap: function() { return req("GET", "/stats/week-recap"); },
     getYear: function() { return req("GET", "/stats/year"); },
+    getMap: function(classId) { return req("GET", "/stats/map" + (classId ? "?class_id=" + encodeURIComponent(classId) : "")); },
     markWeekRecapSeen: function(week) { return req("POST", "/stats/week-recap/seen", { week: week }); },
     getTrend: function(type, id) { return req("GET", "/stats/trend?scope=" + type + "&id=" + id); },
     getClassAccuracy: function() { return req("GET", "/stats/accuracy/classes"); },

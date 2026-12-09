@@ -517,6 +517,32 @@ router.post("/known", (req, res) => {
   res.json({ updated, not_found: notFound });
 });
 
+// POST /api/integrations/knowledge/map  { map: [{external_id, x, y}] }
+// Sets each linked card's place on KnowledgeApp's map (cards.map_x, map_y). null clears it.
+router.post("/map", (req, res) => {
+  const map = req.body && req.body.map;
+  if (!Array.isArray(map) || map.length < 1 || map.length > MAX_SOURCES)
+    return res.status(400).json({ error: "map must be an array of 1-" + MAX_SOURCES });
+  const coord = (v) => v === null || (typeof v === "number" && v >= -1 && v <= 2);
+  for (let i = 0; i < map.length; i++) {
+    const m = map[i];
+    if (!m || !isId(m.external_id) || !coord(m.x) || !coord(m.y) || (m.x === null) !== (m.y === null))
+      return res.status(400).json({ error: "map " + i + ": external_id, x and y (numbers, or both null) required" });
+  }
+  let updated = 0, notFound = 0;
+  db.transaction(() => {
+    const set = db.prepare(
+      "UPDATE cards SET map_x = ?, map_y = ? WHERE external_id = ? AND lesson_id IN (" +
+      "SELECT lessons.id FROM lessons JOIN classes ON lessons.class_id = classes.id WHERE classes.user_id = ?)"
+    );
+    map.forEach(m => {
+      const c = set.run(m.x, m.y, m.external_id, req.userId).changes;
+      if (c) updated += c; else notFound++;
+    });
+  })();
+  res.json({ updated, not_found: notFound });
+});
+
 // POST /api/integrations/knowledge/siblings  { siblings: [{external_id, of}] }
 // Marks each scenario card with the concept card it asks about (cards.sibling_of).
 router.post("/siblings", (req, res) => {

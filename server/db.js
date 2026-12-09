@@ -414,6 +414,10 @@ try { db.exec("ALTER TABLE cards ADD COLUMN sibling_of TEXT"); } catch (_) {}
 // (KnowledgeApp's card_labels.py), for studying only some kinds. The names are KnowledgeApp's
 // and can change, so nothing here lists them.
 try { db.exec("ALTER TABLE cards ADD COLUMN labels TEXT"); } catch (_) {}
+// The card's place on KnowledgeApp's knowledge map (mapping.py), in [0, 1]: close cards are
+// close in meaning. GET /api/stats/map rings each book and chapter at its cards' median.
+try { db.exec("ALTER TABLE cards ADD COLUMN map_x REAL"); } catch (_) {}
+try { db.exec("ALTER TABLE cards ADD COLUMN map_y REAL"); } catch (_) {}
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_cards_sibling ON cards(sibling_of) WHERE sibling_of IS NOT NULL"); } catch (_) {}
 // A linked card (external_id set) the learner deleted: KnowledgeApp reads these so the card
 // is never synced back. `kind` says how it went. 'card' is a single-card delete, "this card is

@@ -458,6 +458,41 @@ router.get("/year", requireAuth, function(req, res) {
   res.json({ days: rows });
 });
 
+// GET /api/stats/map[?class_id=]  The knowledge map: one ring per class, or with class_id one
+// per chapter of that class (the lesson title before " — "), each at its cards' median place
+// on KnowledgeApp's map (cards.map_x, map_y) with counts [new, weak, known]. Weak is the
+// rule of GET /cards/:id/related: studied, and not yet in review or due now.
+const CHAPTER_SEP = " — ";
+// Not the median() below: that one rounds to whole milliseconds.
+function mapMedian(v) { v.sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; }
+function mapGroups(rows, keyOf, now) {
+  const groups = new Map();
+  rows.forEach(r => {
+    const key = keyOf(r);
+    let g = groups.get(key);
+    if (!g) groups.set(key, g = { key, xs: [], ys: [], n: [0, 0, 0], lessons: [] });
+    g.xs.push(r.x); g.ys.push(r.y);
+    const weak = r.srs_due_at != null && (r.fsrs_state !== 2 || r.srs_due_at <= now);
+    g.n[r.srs_due_at == null ? 0 : weak ? 1 : 2]++;
+    if (g.lessons.indexOf(r.lesson_id) < 0) g.lessons.push(r.lesson_id);
+  });
+  return [...groups.values()].map(g => ({ key: g.key, x: mapMedian(g.xs), y: mapMedian(g.ys), n: g.n, lessons: g.lessons }));
+}
+router.get("/map", requireAuth, function(req, res) {
+  const uid = req.session.userId, classId = req.query.class_id ? String(req.query.class_id) : null;
+  const rows = db.prepare(
+    "SELECT l.class_id, l.id AS lesson_id, l.title, c.map_x AS x, c.map_y AS y, cs.srs_due_at, cs.fsrs_state " +
+    "FROM cards c JOIN lessons l ON l.id = c.lesson_id JOIN classes k ON k.id = l.class_id " +
+    "LEFT JOIN card_states cs ON cs.card_id = c.id AND cs.user_id = ? " +
+    "WHERE k.user_id = ? AND c.map_x IS NOT NULL AND c.map_y IS NOT NULL" + (classId ? " AND l.class_id = ?" : "")
+  ).all(...[uid, uid].concat(classId ? [classId] : []));
+  const now = Math.floor(Date.now() / 1000);
+  const groups = classId
+    ? mapGroups(rows, r => String(r.title || "").split(CHAPTER_SEP)[0].trim(), now)
+    : mapGroups(rows, r => r.class_id, now).map(g => { delete g.lessons; return g; });
+  res.json({ groups });
+});
+
 router.get("/analytics", requireAuth, function(req, res) {
   var uid = req.session.userId;
   var parsedDays = parseInt(req.query.days, 10);
