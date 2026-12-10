@@ -67,6 +67,10 @@ wrong, fix it and say so.
 - Never skip hooks (`--no-verify`)
 - Always use parameterized SQL (`?` placeholders) — never string interpolation with user data
 
+## Phone users first
+
+Every UI change is checked at phone width (360–390 px) as well as desktop, in a Playwright test where layout matters: nothing past the screen's edge, touch targets of 44 px, text at a readable size. Test with `isMobile: false` too: a phone browser widens its layout viewport to fit an overflow, which hides it.
+
 ## Code style
 
 - No comments unless the WHY is non-obvious

@@ -1938,8 +1938,16 @@ name under it. Tapping a ring shows its counts, Open class or Study this chapter
 three rings closest in meaning. `mapPlace` spreads the medians half linearly and half by rank,
 since one far book otherwise squeezes the rest into a corner, then pushes overlapping
 ring-and-label boxes apart. When 47 long names cannot fit 680 px it makes the map taller
-rather than letting them overlap. On a phone the drawing keeps 760 px and scrolls sideways
-inside its box, because shrunk to the screen the names were 5 px.
+rather than letting them overlap. The map is laid out at its box's own pixel width (300 to
+1000), so a name is 12 px on any screen; on a phone-wide map the rings and edges are smaller
+to leave the names room. Until 2026-12-10 it was drawn 1000 wide and kept at least 760 px,
+scrolling sideways inside its box: on a phone half the books and their names were cut off
+at the right edge. It is laid out once per render; a window resized afterwards scales it.
+
+Home's class toolbar (Select, Archived, the Grid/List/Map toggle and the tag filter) wraps,
+right-aligned, when a phone cannot fit it in one row; it did not wrap, and the filter sat
+past the screen's edge. `tests/mobile-ux.test.js` checks it at 360 px with the phone's
+viewport widening turned off, which had hidden the overflow from the older test.
 
 A class made by hand has no place; Home says how many classes are left off.
 

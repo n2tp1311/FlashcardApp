@@ -1,3 +1,9 @@
+## 2026-12-10 — The knowledge map fits a phone instead of scrolling
+
+The user sent a phone screenshot: the map cut off half the books at the right edge, with a scrollbar under it, and the Home toolbar's filter button past the screen. The map had been kept 760 px wide so its names would not shrink to 5 px; laying it out at the box's real width keeps the names at 12 px and shows every book, at the cost of a taller map with smaller rings on a phone. The toolbar wraps rather than dropping its labels, since an icon-only Select reads as a checkbox.
+
+The user's standing rule from the same message: always think about the phone user. The FlashcardApp `CLAUDE.md` now says so.
+
 ## 2026-12-10 — One calendar: A year of study, the N-day heatmap gone
 
 The user asked that each Dashboard chart say something of its own, and named this pair: the heatmap was the last 7 to 90 days of A year of study, coloured by answers rather than minutes. The year stays and takes what the heatmap had that it lacked, month names and weekday names. Its squares now stop shrinking at 11px; below that a phone scrolls the weeks inside the card, opening at this week, since a full year squeezed into a phone's width was dots with the month names on top of each other.
