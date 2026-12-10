@@ -1842,3 +1842,11 @@ The user asked to add YouTube links as material on My books. Three ways to enter
 - **Captions only, in a fixed order**: the owner's, then YouTube's automatic ones with a warning, otherwise refused. Local speech recognition was measured in KnowledgeApp and not adopted (its guide §3): no more accurate than automatic captions, and with default settings it dropped or repeated text without an error.
 - **The worker names an unnamed link** through `/jobs/:id/source`, made unique like a typed name and never replacing one the user typed, and answers with the name it settled, which the worker must use for the class.
 - **The notice is JSON, not a sentence**, so it is said in the reader's language: titles from automatic captions and playlist videos left out, at most six of each named and the rest counted.
+
+## 2026-12-10 — E-reader clippings reach Saved words through a script, not new firmware
+
+The user wanted words clipped on a BOOX Picco (CrossPoint firmware) saved to this app. CrossPoint already writes clips to `/My Clippings.txt` and serves the SD card over Wi-Fi, so a small script on the computer posts them to the existing `POST /api/vocabulary`, which now also takes a personal API token. A firmware fork with a "send word" action was not built: it would need its own build, flashing and upkeep against upstream for a gain of skipping one command.
+
+- **Context is book, chapter and page, not the sentence.** A clip stores only the selection; getting the sentence needs a firmware change. The user chose word plus context; this is the closest without one.
+- **Sent clips are remembered on the computer** (`~/.picco-vocab-sent.json`), not left to the server's duplicate check, because that check lets a word back once its card is deleted (on purpose, for the in-app flow) and the clippings file keeps every clip forever.
+- **The book worker's lease is refused** on this route rather than allowed: the worker never saves words, so there was no reason to widen what a lease can do.
