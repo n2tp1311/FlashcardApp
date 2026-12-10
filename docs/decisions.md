@@ -1,3 +1,7 @@
+## 2026-12-10 — N adds a word on the Vocabulary screen
+
+The user pressed N on Vocabulary and nothing happened. N adds on every other list screen (a class on Home, a lesson in a class, a card in a lesson), so it now opens Add word here too, and the keyboard map lists it.
+
 ## 2026-12-10 — The map places books as KnowledgeApp does
 
 The user asked whether FlashcardApp's map was the same as KnowledgeApp's. It was not: a book sat at its cards' median, not their mean, and each axis was half rank, which spread tight clusters and shrank the gaps between them. Both now follow KnowledgeApp: the mean, placed linearly. A preview on the 46 paired books' real coordinates showed the clusters and gaps keeping their shape. Overlapping names are still pushed apart, so books inside a dense cluster move further than before, and a phone's map is taller. The user said to roll it back if they do not like it: the change is in `mapPlace` and `mapGroups` alone.

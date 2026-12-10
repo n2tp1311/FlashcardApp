@@ -2044,7 +2044,8 @@ keeps the cursor, so a lost response is simply read again.
   **in the same context** (`lib/vocabularyDup.js`): "bank" by a river and "bank" that
   lends are two cards worth having, and the context is what tells KnowledgeApp which
   sense to define. A completed request counts only while its card exists, so deleting
-  the card is how a word gets saved again.
+  the card is how a word gets saved again. On the Vocabulary screen `N` opens Add word,
+  as `N` adds on the class, lesson and Home screens.
 - **Leech rewrites and flags.** Ask KnowledgeApp to rewrite and ⚑ (§5) create a
   `rewrite_requests` row; `GET /rewrites` gives KnowledgeApp the card's current text,
   `issues` and `note`, and for a leech its likely `cause` and `cause_detail` (§5 Leeches),
