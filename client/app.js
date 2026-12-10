@@ -5262,7 +5262,7 @@ function _renderHomeClassList() {
 }
 
 // The knowledge map (GET /api/stats/map): one ring per class on Home, one per chapter on a class
-// screen. Rings sit at the median of their cards on KnowledgeApp's map, so close rings are close
+// screen. Rings sit at the mean of their cards on KnowledgeApp's map, so close rings are close
 // in meaning; the size is the card count and the coloured arc what the learner remembers.
 var MAP_W = 1000, MAP_H = 680, MAP_LABEL = 26, MAP_NEAR = 3;
 
@@ -5270,10 +5270,11 @@ function mapTotal(n) { return n[0] + n[1] + n[2]; }
 function mapShort(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
 
 function mapPlace(list, w, h) {
+  // Linear, as KnowledgeApp draws it, so distances keep their meaning. Until 2026-12-10 half
+  // of each axis was rank, which spread a tight cluster and shrank the gaps between them.
   function spread(v) {
-    var s = v.slice().sort(function(a, b) { return a - b; }), lo = s[0], hi = s[s.length - 1];
-    // Half linear, half rank: one book far from the rest no longer squeezes the others into a corner.
-    return function(x) { return 0.5 * (x - lo) / ((hi - lo) || 1) + 0.5 * s.indexOf(x) / ((s.length - 1) || 1); };
+    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
+    return function(x) { return (x - lo) / ((hi - lo) || 1); };
   }
   if (!list.length) return h;
   var fx = spread(list.map(function(o) { return o.x; })), fy = spread(list.map(function(o) { return o.y; }));
@@ -5285,9 +5286,10 @@ function mapPlace(list, w, h) {
     o.lw = Math.max(2 * o.r, 6.2 * Math.min(o.name.length, MAP_LABEL));
   });
   // Many classes with long names do not fit 680 px: the map grows until the boxes take at most
-  // half of it, which leaves the pushing below room to finish.
+  // 40% of it, which leaves the pushing below room to finish (half was not enough once the
+  // spread turned linear and kept clusters tight).
   var area = list.reduce(function(sum, o) { return sum + (o.lw + 10) * (2 * o.r + 26); }, 0);
-  h = Math.max(h, Math.ceil(2 * area / w));
+  h = Math.max(h, Math.ceil(2.5 * area / w));
   list.forEach(function(o) {
     o.px = mx + fx(o.x) * (w - 2 * mx);
     o.py = 60 + fy(o.y) * (h - 120);

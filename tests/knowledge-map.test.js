@@ -1,6 +1,6 @@
 "use strict";
 // The knowledge map: KnowledgeApp sends each card's place (POST .../knowledge/map), GET
-// /api/stats/map rings each class (or each chapter of one class) at its cards' median, and
+// /api/stats/map rings each class (or each chapter of one class) at its cards' mean, as KnowledgeApp does, and
 // the client draws the rings without overlap on Home's map view and a class screen's Map.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -74,12 +74,12 @@ test("positions are stored on the sender's own cards; a bad shape is refused", a
   }
 });
 
-test("one ring per class at its cards' median, with new / weak / known counts", async () => {
+test("one ring per class at its cards' mean, with new / weak / known counts", async () => {
   const r = await get();
   assert.equal(r.groups.length, 1, "a class with no placed card is left out");
   const g = r.groups[0];
   assert.equal(g.key, "k1");
-  assert.equal(JSON.stringify([g.x, g.y]), JSON.stringify([0.4, 0.5]));
+  assert.deepEqual([g.x, g.y].map((v) => +v.toFixed(4)), [0.45, 0.525]);
   assert.equal(JSON.stringify(g.n), "[2,1,1]", "a, d new; c due now is weak; b known");
 });
 
@@ -205,4 +205,14 @@ test("the map and its panel fit a phone and a desktop without sideways scroll; n
       assert.equal(r.side, width < 860, width + "px: panel " + (width < 860 ? "under" : "beside") + " the map");
     }
   } finally { await browser.close(); }
+});
+
+test("positions are linear in KnowledgeApp's coordinates: equal gaps stay equal", () => {
+  const c = load();
+  // A tight pair and one far ring: a rank spread put the middle ring halfway; linear keeps it near.
+  const list = [{ key: "a", name: "A", x: 0, y: 0.5, n: [1, 0, 0] }, { key: "b", name: "B", x: 0.1, y: 0.5, n: [1, 0, 0] },
+    { key: "c", name: "C", x: 1, y: 0.5, n: [1, 0, 0] }];
+  c.mapPlace(list, 1000, 680);
+  const [a, b, cc] = list.map((o) => o.px);
+  assert.ok((b - a) / (cc - a) < 0.2, "b stays close to a: " + ((b - a) / (cc - a)).toFixed(2));
 });

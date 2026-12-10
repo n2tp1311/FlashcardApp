@@ -445,12 +445,11 @@ router.get("/year", requireAuth, function(req, res) {
 });
 
 // GET /api/stats/map[?class_id=]  The knowledge map: one ring per class, or with class_id one
-// per chapter of that class (the lesson title before " — "), each at its cards' median place
-// on KnowledgeApp's map (cards.map_x, map_y) with counts [new, weak, known]. Weak is the
+// per chapter of that class (the lesson title before " — "), each at its cards' mean place
+// on KnowledgeApp's map, as KnowledgeApp's own book bubbles are, (cards.map_x, map_y) with counts [new, weak, known]. Weak is the
 // rule of GET /cards/:id/related: studied, and not yet in review or due now.
 const CHAPTER_SEP = " — ";
-// Not the median() below: that one rounds to whole milliseconds.
-function mapMedian(v) { v.sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; }
+function mapMean(v) { return v.reduce((s, x) => s + x, 0) / v.length; }
 function mapGroups(rows, keyOf, now) {
   const groups = new Map();
   rows.forEach(r => {
@@ -462,7 +461,7 @@ function mapGroups(rows, keyOf, now) {
     g.n[r.srs_due_at == null ? 0 : weak ? 1 : 2]++;
     if (g.lessons.indexOf(r.lesson_id) < 0) g.lessons.push(r.lesson_id);
   });
-  return [...groups.values()].map(g => ({ key: g.key, x: mapMedian(g.xs), y: mapMedian(g.ys), n: g.n, lessons: g.lessons }));
+  return [...groups.values()].map(g => ({ key: g.key, x: mapMean(g.xs), y: mapMean(g.ys), n: g.n, lessons: g.lessons }));
 }
 router.get("/map", requireAuth, function(req, res) {
   const uid = req.session.userId, classId = req.query.class_id ? String(req.query.class_id) : null;
