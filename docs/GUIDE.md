@@ -1556,8 +1556,8 @@ closed on the phone does not reappear on the laptop.
 ## 10. Stats and the rollup
 
 **`attempt_daily`** holds attempts summed per user, UTC day, source, grade and
-correct (`lib/attemptDaily.js`). The heatmap, weekly trends, grade mix and study time
-read it instead of rescanning `attempts`.
+correct (`lib/attemptDaily.js`). A year of study, the weekly trends, grade mix and study
+time read it instead of rescanning `attempts`.
 
 **A year of study** (`GET /api/stats/year`, `yearOfStudy`, 2026-12-09) heads the Study
 charts tab: one square per UTC day for the last 365 days from `attempt_daily`, in week
@@ -1569,6 +1569,17 @@ year of rest, and today is not a rest day until it is over. Above the grid one l
 "231 days studied · longest run 48 days · 19 rest days". The period pills do not change
 it, and it is fetched once when the Dashboard opens; a redraw reuses the answer. Local
 mode has no rollup and shows nothing.
+
+Month names run across the top (a month's name sits over the week its 1st falls in; the
+year's first, part-month name is dropped when January's would land within three columns of
+it) and Mon, Wed, Fri down the left, as on the old heatmap. On 2026-12-10 the N-day
+heatmap was removed: it was the last 7 to 90 of the same 365 squares, coloured by answers
+instead of minutes. A square is `--year-cell`, the card's width shared by 53 weeks
+(`cqw`), between 11 and 16px. On a phone 53 squares of 11px do not fit, so the weeks scroll
+sideways inside the card and open at this week; at the old 5px a phone showed dots and the
+month names overlapped. The weekday names are a column outside the scroller, so they stay
+while the weeks move; `position: sticky` inside the grid could not do it, since a grid
+item sticks only within its own cell. `tests/year-of-study.test.js` measures both widths.
 
 Measured on a synthetic account the size of the real one (80k cards, 120k attempts):
 `/api/stats/analytics` took 0.98 s and `/api/stats/dashboard` 0.38 s, during which the
@@ -2300,8 +2311,8 @@ text, `aria-label` and `alt` carry `data-i18n`, `data-i18n-aria` or `data-i18n-a
 `vi-VN` or `en-US` and every `toLocaleString`/`toLocaleDateString` passes it. Left to the
 browser, a phone set to English printed "1,234" and "Oct 19" inside Vietnamese
 sentences, where a Vietnamese reader expects "1.234" and "19 Th10". Day-month order is a
-translation (`chart.dayMonth`), not a locale call, so the heatmap tip reads the right way
-round. The one exception is the cram clock in English, which keeps the phone's locale so
+translation (`chart.dayMonth`), not a locale call, so a year-of-study tip reads the right
+way round. The one exception is the cram clock in English, which keeps the phone's locale so
 the phone's 12/24-hour setting wins.
 
 ### Look
@@ -2545,7 +2556,7 @@ Most study happens on an iPhone, and several decisions are about it:
 - **Chart values answer a tap.** Exact numbers were only in hover titles, which a phone
   never shows. Every column of a column or line chart has a transparent, full-height hit
   area (a 2px bar, a 6px dot or a zero with no bar at all was nothing to tap), and grade
-  segments and heatmap days carry the same `data-tip`. A tap writes that text into a line
+  segments and year-of-study days carry the same `data-tip`. A tap writes that text into a line
   under the chart and outlines what was tapped; the `<title>` stays for a mouse.
 - **A focused field is blurred before the next card hides it.** Hidden while it had focus
   (Flashcard & Write's answer field, when a gap-fill passage came next), the field closed

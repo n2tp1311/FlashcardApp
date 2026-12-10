@@ -1,3 +1,9 @@
+## 2026-12-10 — One calendar: A year of study, the N-day heatmap gone
+
+The user asked that each Dashboard chart say something of its own, and named this pair: the heatmap was the last 7 to 90 days of A year of study, coloured by answers rather than minutes. The year stays and takes what the heatmap had that it lacked, month names and weekday names. Its squares now stop shrinking at 11px; below that a phone scrolls the weeks inside the card, opening at this week, since a full year squeezed into a phone's width was dots with the month names on top of each other.
+
+The cost: the period pills no longer change a calendar, and a day's answer count is now only in its tip, beside its minutes.
+
 ## 2026-12-10 — The Dashboard is its charts only
 
 The user asked to drop the Overview and Lessons tabs. Overview's hero card repeated Home's ritual card (streak, today, study time) with Due now and an achievements row added, and its Needs attention list was the first rows of the Lessons table. The table reached each lesson's stats, which a class screen already does. What is left is what only the Dashboard shows: the charts over a chosen period.
