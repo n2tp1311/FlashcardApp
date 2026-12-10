@@ -4926,11 +4926,15 @@ button.leech-pill:hover { filter: brightness(0.96); }
   margin-bottom: 0;
 }
 
+/* Select, Archived, the view toggle and the tag filter: on a phone they did not fit one row and
+   the last button sat off screen, so the row wraps, right-aligned. */
 .home-right-controls {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 #home-tag-slicer-bar.collapsed {
@@ -6204,9 +6208,9 @@ button.related-chip:hover, button.related-chip:focus-visible { border-color: var
    ============================ */
 .kmap-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 @media (min-width: 860px) { .kmap-wrap { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; } }
-.kmap-box { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); overflow-x: auto; }
-/* Shrunk to a phone the names would be 5 px: the map keeps a readable width and scrolls inside its box. */
-.kmap-box svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.kmap-box { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); }
+/* renderKnowledgeMap lays the map out at this box's pixel width, so it fits a phone at full size. */
+.kmap-box svg { display: block; width: 100%; height: auto; }
 .kmap-node { cursor: pointer; outline: none; }
 .kmap-node:focus-visible .kmap-base, .kmap-node.is-sel .kmap-base { stroke: var(--text); }
 .kmap-base { fill: var(--surface); stroke: var(--border); }

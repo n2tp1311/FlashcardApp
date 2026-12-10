@@ -1069,3 +1069,22 @@ test("a quiz on a phone scrolls just far enough to show every option, and after 
     assert.ok(answered.bottom <= answered.limit && answered.bottom > answered.limit - 30, JSON.stringify(answered));
   }, { viewport: { width: 390, height: 664 } });
 });
+
+// 2026-12-10: on a 360px phone Select, Archived, the view toggle (with Map) and the tag filter
+// were one row that did not shrink; the filter sat past the right edge.
+test("Home's class toolbar keeps every button on screen on a narrow phone", async function() {
+  await withApp(async function(page) {
+    const r = await page.evaluate(function() {
+      showScreen("home");
+      document.querySelector('#home-view-toggle [data-view="map"]').classList.remove("hidden");
+      document.getElementById("btn-tag-filter-toggle").classList.remove("hidden");
+      return [...document.querySelectorAll("#home-filter-bar button:not(.hidden)")].map(function(b) {
+        const x = b.getBoundingClientRect();
+        return { id: b.id || b.dataset.view, inside: x.width > 0 && x.left >= 0 && x.right <= innerWidth };
+      });
+    });
+    assert.ok(r.length >= 6, JSON.stringify(r));
+    r.forEach(function(b) { assert.ok(b.inside, b.id + " is off screen"); });
+  // isMobile off: a phone browser widens its layout viewport to fit what overflows, which hid this.
+  }, { viewport: { width: 360, height: 740 }, isMobile: false });
+});

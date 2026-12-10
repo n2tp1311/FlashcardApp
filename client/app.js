@@ -5278,8 +5278,10 @@ function mapPlace(list, w, h) {
   if (!list.length) return h;
   var fx = spread(list.map(function(o) { return o.x; })), fy = spread(list.map(function(o) { return o.y; }));
   var maxN = Math.max.apply(null, list.map(function(o) { return mapTotal(o.n); })) || 1;
+  // A phone-wide map has smaller rings and edges, so its names keep their room.
+  var big = 48 * Math.min(1, Math.max(0.6, w / MAP_W)), mx = Math.min(90, w * 0.09);
   list.forEach(function(o) {
-    o.r = Math.max(12, 48 * Math.sqrt(mapTotal(o.n) / maxN));
+    o.r = Math.max(12, big * Math.sqrt(mapTotal(o.n) / maxN));
     o.lw = Math.max(2 * o.r, 6.2 * Math.min(o.name.length, MAP_LABEL));
   });
   // Many classes with long names do not fit 680 px: the map grows until the boxes take at most
@@ -5287,7 +5289,7 @@ function mapPlace(list, w, h) {
   var area = list.reduce(function(sum, o) { return sum + (o.lw + 10) * (2 * o.r + 26); }, 0);
   h = Math.max(h, Math.ceil(2 * area / w));
   list.forEach(function(o) {
-    o.px = 90 + fx(o.x) * (w - 180);
+    o.px = mx + fx(o.x) * (w - 2 * mx);
     o.py = 60 + fy(o.y) * (h - 120);
   });
   function clamp(o) {
@@ -5361,9 +5363,9 @@ function mapSideHtml(o, list, kind) {
 }
 
 function renderKnowledgeMap(el, list, kind, onGo) {
-  var h = mapPlace(list, MAP_W, MAP_H), sel = null;
+  var w = MAP_W, h = mapPlace(list, w, MAP_H), sel = null;
   function draw() {
-    el.innerHTML = '<div class="kmap-wrap"><div class="kmap-box"><svg viewBox="0 0 ' + MAP_W + " " + h + '" role="group" aria-label="' + escHtml(t("map.label")) + '">' +
+    el.innerHTML = '<div class="kmap-wrap"><div class="kmap-box"><svg viewBox="0 0 ' + w + " " + h + '" role="group" aria-label="' + escHtml(t("map.label")) + '">' +
       list.map(function(o) { return mapNodeSvg(o, o === sel, kind); }).join("") + '</svg></div>' +
       '<div class="kmap-side" aria-live="polite">' + mapSideHtml(sel, list, kind) + '</div></div>';
     el.querySelectorAll(".kmap-node").forEach(function(g, i) {
@@ -5375,6 +5377,11 @@ function renderKnowledgeMap(el, list, kind, onGo) {
     if (go) go.addEventListener("click", function() { onGo(sel); });
   }
   draw();
+  // Laid out at the box's own pixel width, so a name is 12px on a phone too: a 1000-wide map
+  // shrunk to a phone made it 4px, and the old fixed 760px scrolled half the map off screen.
+  // shortcut: laid out once per render; a window resized later scales the SVG instead.
+  var bw = Math.max(300, Math.min(MAP_W, Math.round(el.querySelector(".kmap-box").clientWidth || MAP_W)));
+  if (bw !== w) { w = bw; h = mapPlace(list, w, Math.max(320, Math.round(MAP_H * w / MAP_W))); draw(); }
 }
 
 // Home's map view: every class KnowledgeApp placed. A class made by hand has no place.

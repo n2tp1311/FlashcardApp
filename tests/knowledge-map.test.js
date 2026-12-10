@@ -164,22 +164,43 @@ test("both languages; wired into Home's view toggle and the class screen", () =>
   assert.match(app, /getMap: function\(classId\) \{ return req\("GET", "\/stats\/map"/);
 });
 
-test("the map and its panel fit a phone and a desktop without sideways scroll", async () => {
+test("a phone-wide map still keeps every ring and name inside, none overlapping", () => {
   const c = load();
-  const list = crowd(), h = c.mapPlace(list, 1000, 680);
-  const body = '<div class="kmap-wrap"><div class="kmap-box"><svg viewBox="0 0 1000 ' + h + '">' + list.map((o, i) => c.mapNodeSvg(o, i === 3, "class")).join("") +
-    '</svg></div><div class="kmap-side">' + c.mapSideHtml(list[3], list, "class") + "</div></div>";
+  for (const w of [336, 600]) {
+    const list = crowd(), h = c.mapPlace(list, w, 320);
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      assert.ok(a.px - a.lw / 2 >= 0 && a.px + a.lw / 2 <= w && a.py - a.r >= 0 && a.py + a.r + 16 <= h, w + " inside: " + a.key);
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j];
+        assert.ok(!(Math.abs(a.px - b.px) < (a.lw + b.lw) / 2 && Math.abs(a.py - b.py) < a.r + b.r + 16), w + ": " + a.key + " overlaps " + b.key);
+      }
+    }
+  }
+  assert.match(fn("renderKnowledgeMap"), /querySelector\(".kmap-box"\)\.clientWidth/);
+});
+
+test("the map and its panel fit a phone and a desktop without sideways scroll; names stay 12px", async () => {
+  const c = load();
   const browser = await chromium.launch({ headless: true });
   try {
     for (const width of [1200, 360]) {
+      // As renderKnowledgeMap does: laid out at the box's width (336 inside a 360 phone's padding).
+      const w = width < 860 ? width - 24 : 680, list = crowd(), h = c.mapPlace(list, w, 320);
+      const body = '<div class="kmap-wrap"><div class="kmap-box"><svg viewBox="0 0 ' + w + " " + h + '">' + list.map((o, i) => c.mapNodeSvg(o, i === 3, "class")).join("") +
+        '</svg></div><div class="kmap-side">' + c.mapSideHtml(list[3], list, "class") + "</div></div>";
       const p = await browser.newPage({ viewport: { width, height: 900 } });
       await p.setContent("<!doctype html><body style='margin:0;padding:12px'>" + body + "</body>");
       await p.addStyleTag({ path: path.join(root, "client", "style.css") });
       const r = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth > innerWidth,
+        boxScroll: document.querySelector(".kmap-box").scrollWidth > document.querySelector(".kmap-box").clientWidth + 1,
+        name: document.querySelector(".kmap-name").getBoundingClientRect().height,
         btn: document.querySelector(".kmap-actions .btn").getBoundingClientRect().height,
         side: document.querySelector(".kmap-side").getBoundingClientRect().top > document.querySelector(".kmap-box").getBoundingClientRect().bottom - 1 }));
       await p.close();
       assert.equal(r.wide, false, width + "px: no sideways scroll");
+      assert.equal(r.boxScroll, false, width + "px: the map is not cut off inside its box");
+      assert.ok(r.name >= 10, width + "px: a name is readable, " + r.name + "px tall");
       assert.ok(r.btn >= 44, width + "px: touch target");
       assert.equal(r.side, width < 860, width + "px: panel " + (width < 860 ? "under" : "beside") + " the map");
     }
