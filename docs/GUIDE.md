@@ -885,6 +885,10 @@ partner's `lesson_id`, and the client loads those lessons into the pool too, bec
 often sits in a lesson outside the session; `quizBookPool` keeps a partner even then, so a pick
 of its definition is still recorded as that card (`quizPickedCardId`).
 
+**Answer keys.** `1`–`5` pick an option, and `Q` `W` `A` `S` pick 1–4 for a hand that
+stays on the left of the keyboard: in the 2×2 tiles they sit where the options do. With
+⌘, Ctrl or Alt held they are not answers, so ⌘W and ⌘Q still close the tab.
+
 **"I don't know" (key 0).** A dashed row under the options, in every quiz format. With
 four options a guess is right one time in four and counts as remembered; this lets the
 learner say they do not know instead. It is sent as a wrong answer (Again on the asked

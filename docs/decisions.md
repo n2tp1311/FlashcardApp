@@ -1,3 +1,7 @@
+## 2026-12-10 — Q W A S answer a quiz
+
+The user asked for Q, W, A and S to answer options 1 to 4, so the left hand answers without reaching for the number row. None of the four was a quiz key yet (the card tools are E, F, D; voice, music and source are V, M, B). They are ignored with ⌘, Ctrl or Alt held, since ⌘W and ⌘Q close the tab and the browser. True/False takes Q and W only, as it takes 1 and 2.
+
 ## 2026-12-10 — N adds a word on the Vocabulary screen
 
 The user pressed N on Vocabulary and nothing happened. N adds on every other list screen (a class on Home, a lesson in a class, a card in a lesson), so it now opens Add word here too, and the keyboard map lists it.
