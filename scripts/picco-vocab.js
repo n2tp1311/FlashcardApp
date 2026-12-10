@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 "use strict";
-// Sends words clipped on a BOOX Picco running CrossPoint to Saved words (POST /api/vocabulary).
+// Sends words clipped on a BOOX Picco running patched CrossPoint to Saved words (POST /api/vocabulary).
 // Usage: FLASHCARD_URL=https://… FLASHCARD_TOKEN=… node scripts/picco-vocab.js
 // Optional: PICCO_URL (default http://crosspoint.local), PICCO_STATE (default ~/.picco-vocab-sent.json)
 
@@ -9,23 +9,20 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 
-// CrossPoint's "/My Clippings.txt" is Kindle's format:
-// "Title (Author)\n- Your Highlight on Page N | Chapter | Added on …\n\n<text>\n==========\n"
-function parseClippings(raw) {
-  return raw.replace(/\r\n/g, "\n").split(/\n==========[ \t]*(?:\n|$)/).map(block => {
-    const lines = block.replace(/^\n+/, "").split("\n");
-    if (lines.length < 4 || !lines[1].startsWith("- ")) return null;
-    const text = lines.slice(3).join("\n").trim();
+// The patched CrossPoint (branch clip-context) appends one JSON object per clip to
+// "/Clip Context.jsonl": {title, author, chapter, page, text, before, after}, where before and
+// after are up to 10 words on each side of the selection.
+function parseClipContext(raw) {
+  return raw.split("\n").map(line => {
+    let c;
+    try { c = JSON.parse(line); } catch (_) { return null; }
+    const text = typeof c?.text === "string" ? c.text.trim() : "";
     if (!text) return null;
-    const book = lines[0].replace(/^\uFEFF/, "").replace(/\s*\([^()]*\)\s*$/, "").trim();
-    const parts = lines[1].split(" | ");
-    const page = (/Page (\d+)/.exec(parts[0]) || [])[1];
-    const chapter = parts[1] && !parts[1].startsWith("Added on") ? parts[1] : "";
-    const where = [chapter, page && "p. " + page].filter(Boolean).join(", ");
+    const words = [c.before, text, c.after].filter(w => typeof w === "string" && w.trim()).join(" ");
     return {
-      key: crypto.createHash("sha256").update(block.trim()).digest("hex"),
+      key: crypto.createHash("sha256").update(line).digest("hex"),
       selected_text: text,
-      context_text: [book, where].filter(Boolean).join(" — "),
+      context_text: typeof c.title === "string" && c.title.trim() ? words + "\n— " + c.title.trim() : words,
     };
   }).filter(Boolean);
 }
@@ -37,10 +34,10 @@ async function main() {
   const stateFile = process.env.PICCO_STATE || path.join(os.homedir(), ".picco-vocab-sent.json");
   const sent = new Set(fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, "utf8")) : []);
 
-  const r = await fetch(picco + "/download?path=" + encodeURIComponent("/My Clippings.txt"));
+  const r = await fetch(picco + "/download?path=" + encodeURIComponent("/Clip Context.jsonl"));
   if (r.status === 404) return console.log("No clippings on the Picco yet.");
   if (!r.ok) throw new Error("Picco answered HTTP " + r.status);
-  const clips = parseClippings(await r.text()).filter(c => !sent.has(c.key));
+  const clips = parseClipContext(await r.text()).filter(c => !sent.has(c.key));
 
   let added = 0, skipped = 0;
   try {
@@ -64,4 +61,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-module.exports = { parseClippings };
+module.exports = { parseClipContext };

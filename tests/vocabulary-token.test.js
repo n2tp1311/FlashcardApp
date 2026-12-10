@@ -39,7 +39,7 @@ stub("server/middleware/auth.js", {
   }
 });
 const { hashToken } = require(path.join(root, "server/middleware/apiToken"));
-const { parseClippings } = require(path.join(root, "scripts/picco-vocab.js"));
+const { parseClipContext } = require(path.join(root, "scripts/picco-vocab.js"));
 
 const server = express();
 server.use(express.json());
@@ -76,12 +76,22 @@ test("the session still saves, and another user's word is not a duplicate", asyn
   assert.deepEqual(owners("laconic").sort(), ["u1", "u2"]);
 });
 
-test("CrossPoint's My Clippings.txt becomes word + book, chapter and page", () => {
-  const raw = "﻿Dune (Frank Herbert)\n- Your Highlight on Page 12 | Book One | Added on Monday, March 2, 2026, 09:15 PM\n\nlaconic\n==========\n" +
-    "Notes (Me)\r\n- Your Highlight on Page 3\r\n\r\nquiet  word\r\n==========";
-  const clips = parseClippings(raw);
-  assert.deepEqual(clips.map(c => [c.selected_text, c.context_text]),
-    [["laconic", "Dune — Book One, p. 12"], ["quiet  word", "Notes — p. 3"]]);
-  assert.notEqual(clips[0].key, clips[1].key);
-  assert.deepEqual(parseClippings(""), []);
+test("a clip becomes the word, with 10 words either side and the book as its context", () => {
+  const line = c => JSON.stringify({ title: "Dune", author: "Frank Herbert", chapter: "Book One", page: 12, ...c });
+  const raw = [
+    line({ text: "laconic", before: "the old man gave a", after: "reply and turned away" }),
+    line({ text: "mentat", before: "", after: "" }),
+    "{torn",
+    line({ text: "  " }),
+    JSON.stringify({ text: "word", before: "no title" }),
+    ""
+  ].join("\n");
+  const clips = parseClipContext(raw);
+  assert.deepEqual(clips.map(c => [c.selected_text, c.context_text]), [
+    ["laconic", "the old man gave a laconic reply and turned away\n— Dune"],
+    ["mentat", "mentat\n— Dune"],
+    ["word", "no title word"]
+  ]);
+  assert.equal(new Set(clips.map(c => c.key)).size, 3);
+  assert.deepEqual(parseClipContext(""), []);
 });
