@@ -649,7 +649,6 @@ Object.assign(TRANSLATIONS.en, {
   "stat.studyTimeTrackedHint_one": "Based on the {n} day with tracked study time — days studied before time tracking shipped aren't counted here",
   "stat.studyTimeWindowHint": "last {n} days",
   "stat.allTime": "All time",
-  "dashboard.heatmapTitle": "{n}-Day Study Heatmap",
 
   "auth.signIn": "Sign In",
   "auth.createAccount": "Create Account",
@@ -1223,7 +1222,6 @@ Object.assign(TRANSLATIONS.en, {
   "dashboard.noAnswersIn": "No answers in the last {n} days.",
   "dashboard.noNewCardsIn": "No new cards in the last {n} days.",
   "dashboard.noTimedIn": "No timed answers in the last {n} days.",
-  "dashboard.noStudyIn": "No study in the last {n} days.",
   "dashboard.noReviewedIn": "No cards reviewed in the last {n} days.",
   "dashboard.noGradedIn": "No graded answers in the last {n} days.",
   "dashboard.gradeAgain": "Learning / incorrect",
@@ -1233,8 +1231,6 @@ Object.assign(TRANSLATIONS.en, {
   "dashboard.gradeQuiz": "Quiz",
   "dashboard.gradeUngraded": "Ungraded",
   "dashboard.avgReviewDuration": "{duration} avg · {n} reviews",
-  "dashboard.heatmapCellTooltip": "{date}: {duration} studied ({n} attempts)",
-  "dashboard.heatmapCellTooltip_one": "{date}: {duration} studied ({n} attempt)",
   "dashboard.monthAbbrevs": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
   "dashboard.dayAbbrevs": "Sun,Mon,Tue,Wed,Thu,Fri,Sat",
 
@@ -2047,7 +2043,6 @@ Object.assign(TRANSLATIONS.vi, {
   "stat.studyTimeTrackedHint": "Dựa trên {n} ngày có ghi nhận thời gian học — các ngày học trước khi tính năng này ra mắt không được tính",
   "stat.studyTimeWindowHint": "{n} ngày gần nhất",
   "stat.allTime": "Toàn thời gian",
-  "dashboard.heatmapTitle": "Biểu đồ học {n} ngày qua",
 
   "auth.signIn": "Đăng nhập",
   "auth.createAccount": "Tạo tài khoản",
@@ -2598,7 +2593,6 @@ Object.assign(TRANSLATIONS.vi, {
   "dashboard.noAnswersIn": "Không có câu trả lời nào trong {n} ngày qua.",
   "dashboard.noNewCardsIn": "Không có thẻ mới nào trong {n} ngày qua.",
   "dashboard.noTimedIn": "Không có câu trả lời nào được tính giờ trong {n} ngày qua.",
-  "dashboard.noStudyIn": "Không học ngày nào trong {n} ngày qua.",
   "dashboard.noReviewedIn": "Không có thẻ nào được ôn trong {n} ngày qua.",
   "dashboard.noGradedIn": "Không có câu trả lời nào được chấm trong {n} ngày qua.",
   "dashboard.gradeAgain": "Đang học / sai",
@@ -2608,7 +2602,6 @@ Object.assign(TRANSLATIONS.vi, {
   "dashboard.gradeQuiz": "Trắc nghiệm",
   "dashboard.gradeUngraded": "Chưa đánh giá",
   "dashboard.avgReviewDuration": "TB {duration} · {n} lượt ôn",
-  "dashboard.heatmapCellTooltip": "{date}: học {duration} ({n} lượt làm)",
   "dashboard.monthAbbrevs": "Th1,Th2,Th3,Th4,Th5,Th6,Th7,Th8,Th9,Th10,Th11,Th12",
   "dashboard.dayAbbrevs": "CN,T2,T3,T4,T5,T6,T7",
 
@@ -15800,7 +15793,7 @@ function renderDashboard() {
   var errEl   = document.getElementById("dash-error");
   loadEl.classList.remove("hidden");
   errEl.classList.add("hidden");
-  ["dash-chart-kpis","dash-heatmap-wrap","dash-trend-wrap","dash-newcards-trend-wrap","dash-srs-wrap","dash-future-due-wrap","dash-retention-wrap","dash-grade-wrap","dash-reviewtime-wrap",
+  ["dash-chart-kpis","dash-trend-wrap","dash-newcards-trend-wrap","dash-srs-wrap","dash-future-due-wrap","dash-retention-wrap","dash-grade-wrap","dash-reviewtime-wrap",
    "dash-studytime-card"].forEach(function(id) {
     document.getElementById(id).innerHTML = "";
   });
@@ -15870,7 +15863,6 @@ document.getElementById("btn-dashboard-back").addEventListener("click", function
     var requestId = ++dashboardPeriodRequestId;
     try { localStorage.setItem("fc-dash-period", state.dashPeriod); } catch (_) {}
     updatePills();
-    document.getElementById("dash-heatmap-wrap").innerHTML = "";
     document.getElementById("dash-trend-wrap").innerHTML = "";
     document.getElementById("dash-newcards-trend-wrap").innerHTML = "";
     document.getElementById("dash-srs-wrap").innerHTML = "";
@@ -15891,7 +15883,7 @@ document.getElementById("btn-dashboard-back").addEventListener("click", function
       renderStudyCharts(analytics);
     }).catch(function() {
       if (requestId !== dashboardPeriodRequestId) return;
-      ["dash-heatmap-wrap", "dash-trend-wrap", "dash-newcards-trend-wrap", "dash-retention-wrap", "dash-grade-wrap", "dash-reviewtime-wrap"].forEach(function(id) {
+      ["dash-trend-wrap", "dash-newcards-trend-wrap", "dash-retention-wrap", "dash-grade-wrap", "dash-reviewtime-wrap"].forEach(function(id) {
         document.getElementById(id).textContent = t("common.networkError");
       });
     });
@@ -16135,8 +16127,7 @@ function chartKpisHtml(analytics, futureDue) {
 // Every Study chart is drawn over the period pill's window, so an empty one says "nothing in
 // the last 60 days": "No study data yet" and "No cards in SRS yet" read as false beside a
 // history and cards due.
-var DASH_EMPTY_KEYS = { "dash-trend-wrap": "dashboard.noAnswersIn", "dash-newcards-trend-wrap": "dashboard.noNewCardsIn",
-  "dash-heatmap-wrap": "dashboard.noStudyIn" };
+var DASH_EMPTY_KEYS = { "dash-trend-wrap": "dashboard.noAnswersIn", "dash-newcards-trend-wrap": "dashboard.noNewCardsIn" };
 
 // Everything in Study charts that comes from /analytics, drawn together so the first load
 // and a period change cannot drift apart. The forecast and intervals have their own fetches.
@@ -16144,9 +16135,6 @@ function renderStudyCharts(analytics) {
   state.dashAnalytics = analytics;
   var days = analytics.days || state.dashPeriod || 60;
   var weeksBack = Math.floor((days - 1) / 7);
-  var heatmapTitle = document.getElementById("dash-heatmap-title");
-  if (heatmapTitle) heatmapTitle.textContent = t("dashboard.heatmapTitle", { n: days });
-  renderHeatmap(analytics.heatmap, document.getElementById("dash-heatmap-wrap"), days);
   renderWeeklyTrend(analytics.weeklyTrend, document.getElementById("dash-trend-wrap"), weeksBack, days);
   renderNewCardsTrend(analytics.newCardsWeeklyTrend, document.getElementById("dash-newcards-trend-wrap"), weeksBack, days);
   renderRetentionTrend(analytics.weeklyTrend.map(function(r) { return { weeks_ago: r.weeks_ago, total: r.cnt, correct: r.correct }; }),
@@ -16201,65 +16189,6 @@ function renderReviewTimeTrend(rows, wrap, maxWeeksAgo, days) {
   });
 }
 
-function renderHeatmap(rows, wrap, days) {
-  if (!days) days = 60;
-  if (!rows.length) {
-    wrap.innerHTML = '<div class="dash-empty-note">' + t(DASH_EMPTY_KEYS[wrap.id] || "dashboard.noAnswersIn", { n: days }) + '</div>';
-    return;
-  }
-  var map = {};
-  var msMap = {};
-  rows.forEach(function(r) { map[r.day] = r.cnt; msMap[r.day] = r.ms || 0; });
-
-  var today = new Date();
-  var cells = [];
-  for (var i = days - 1; i >= 0; i--) {
-    // Use UTC date arithmetic to match server's date(created_at,'unixepoch') which returns UTC dates
-    var d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - i));
-    var key = d.toISOString().slice(0, 10);
-    cells.push({ key: key, cnt: map[key] || 0, ms: msMap[key] || 0, month: d.getUTCMonth(), day: d.getUTCDate(), dayOfWeek: d.getUTCDay() });
-  }
-
-  var maxCnt = rows.reduce(function(m, r) { return Math.max(m, r.cnt); }, 1);
-  function intensity(cnt) {
-    if (cnt === 0) return "heat-0";
-    if (cnt <= maxCnt * 0.25) return "heat-1";
-    if (cnt <= maxCnt * 0.60) return "heat-2";
-    return "heat-3";
-  }
-
-  var MONTHS = t("dashboard.monthAbbrevs").split(",");
-  var DAYS = t("dashboard.dayAbbrevs").split(",");
-  var padded = [];
-  for (var p = 0; p < cells[0].dayOfWeek; p++) padded.push(null);
-  padded = padded.concat(cells);
-  while (padded.length % 7 !== 0) padded.push(null);
-  var numCols = padded.length / 7;
-
-  // One grid, day names in the first column, so the cells can grow to fill the card (up to
-  // 22px) and every row label still lines up with its row whatever the cell size.
-  var html = '<div class="heatmap" style="grid-template-columns:auto repeat(' + numCols + ', minmax(0, 22px))"><span></span>';
-  var lastMonth = null;
-  for (var col = 0; col < numCols; col++) {
-    var first = null;
-    for (var r = 0; r < 7 && !first; r++) first = padded[col * 7 + r];
-    var label = first && first.month !== lastMonth ? MONTHS[first.month] : "";
-    if (first) lastMonth = first.month;
-    html += '<span class="heatmap-month-label">' + escHtml(label) + '</span>';
-  }
-  for (var row = 0; row < 7; row++) {
-    html += '<span class="heatmap-day-label">' + (row % 2 ? escHtml(DAYS[row]) : "") + '</span>';
-    for (var c = 0; c < numCols; c++) {
-      var cell = padded[c * 7 + row];
-      html += cell
-        ? heatmapCellHtml(intensity(cell.cnt), t("dashboard.heatmapCellTooltip", {
-            date: t("chart.dayMonth", { month: MONTHS[cell.month], day: cell.day }), duration: formatStudyDuration(cell.ms), n: cell.cnt }))
-        : '<i class="heatmap-cell heat-empty"></i>';
-    }
-  }
-  wrap.innerHTML = html + '</div>';
-}
-
 // A year of study: one square per UTC day for the last 365, darker for more minutes. A day
 // with no answer after the first studied one is a rest day, outlined; days before it are blank,
 // so a new account does not read as a year of rest. The period pills do not change it.
@@ -16297,18 +16226,34 @@ function yearOfStudy(rows, todayKey) {
 
 function yearOfStudyHtml(year) {
   var MONTHS = t("dashboard.monthAbbrevs").split(",");
-  var cells = [];
+  var DAYS = t("dashboard.dayAbbrevs").split(",");
+  var cells = [], months = [];
   for (var p = 0; p < year.days[0].dow; p++) cells.push('<i class="year-cell is-pad"></i>');
-  year.days.forEach(function(d) {
+  year.days.forEach(function(d, i) {
     var tip = t("chart.dayMonth", { month: MONTHS[d.month], day: d.day }) + ": " +
       (d.cnt ? t("year.dayStudied", { duration: formatStudyDuration(d.ms), n: d.cnt }) : d.rest ? t("year.rest") : "—");
+    if (d.day === 1 || i === 0) months.push({ col: Math.floor(cells.length / 7), m: d.month });
     cells.push('<i class="year-cell lv-' + d.level + (d.rest ? ' is-rest' : '') + (d.before ? ' is-before' : '') +
       '" title="' + escHtml(tip) + '" data-tip="' + escHtml(tip) + '"></i>');
   });
+  var cols = Math.ceil(cells.length / 7);
+  // The year starts mid-month: that first label would run into the next one, so it goes.
+  if (months.length > 1 && months[1].col - months[0].col < 3) months.shift();
+  var head = new Array(cols).fill("");
+  months.forEach(function(x) { head[x.col] = MONTHS[x.m]; });
+  // Drawn row by row under the month row. The weekday names are a column of their own outside
+  // the scroller, so they stay put while a phone scrolls back through the year.
+  var grid = head.map(function(m) { return '<span class="year-month">' + escHtml(m) + '</span>'; }).join("");
+  var names = '<span></span>';
+  for (var r = 0; r < 7; r++) {
+    names += '<span class="year-day">' + (r % 2 ? escHtml(DAYS[r]) : "") + '</span>';
+    for (var c = 0; c < cols; c++) grid += cells[c * 7 + r] || '<span></span>';
+  }
   var s = year.sum;
   return '<p class="year-sum">' + escHtml([t("year.studied", { n: s.studied }), t("year.longest", { n: s.longest }), t("year.restDays", { n: s.rest })].join(" · ")) + '</p>' +
-    '<div class="year-grid" style="grid-template-columns:repeat(' + Math.ceil(cells.length / 7) + ', minmax(0, 1fr))" role="img" aria-label="' +
-      escHtml(t("year.label", { studied: s.studied, rest: s.rest })) + '">' + cells.join("") + '</div>' +
+    '<div class="year-row" role="img" aria-label="' + escHtml(t("year.label", { studied: s.studied, rest: s.rest })) + '">' +
+      '<div class="year-days" aria-hidden="true">' + names + '</div>' +
+      '<div class="year-scroll"><div class="year-grid" style="grid-template-columns:repeat(' + cols + ', var(--year-cell))">' + grid + '</div></div></div>' +
     '<div class="year-key" aria-hidden="true"><span>' + escHtml(t("year.less")) + '</span><i class="year-cell lv-1"></i><i class="year-cell lv-2"></i><i class="year-cell lv-3"></i><i class="year-cell lv-4"></i><span>' +
       escHtml(t("year.more")) + '</span><i class="year-cell lv-0 is-rest"></i><span>' + escHtml(t("year.rest")) + '</span></div>';
 }
@@ -16323,19 +16268,18 @@ function renderYearOfStudy(fetch) {
     var year = yearOfStudy(rows, new Date().toISOString().slice(0, 10));
     card.classList.toggle("hidden", !year.sum.studied);
     wrap.innerHTML = year.sum.studied ? yearOfStudyHtml(year) : "";
+    // A phone shows a few months at a time: open on this week, scroll back for the rest.
+    var sc = wrap.querySelector(".year-scroll");
+    if (sc) sc.scrollLeft = sc.scrollWidth;
   };
   if (!fetch && state.dashYear) { draw(state.dashYear); return; }
   store.getYear().then(function(r) { state.dashYear = r.days || []; draw(state.dashYear); }).catch(function() {});
 }
 
-function heatmapCellHtml(cls, tip) {
-  return '<i class="heatmap-cell ' + cls + '" title="' + escHtml(tip) + '" data-tip="' + escHtml(tip) + '"></i>';
-}
-
 // Exact values were only in hover titles, which a phone never shows. A tap writes the
 // value into a line under the chart, and marks what was tapped.
 function chartReadout(target) {
-  var chart = target.closest(".chart-svg, .chart-stack, .heatmap");
+  var chart = target.closest(".chart-svg, .chart-stack, .year-row");
   if (!chart) return;
   var line = chart.nextElementSibling;
   if (!line || !line.classList.contains("chart-readout")) {

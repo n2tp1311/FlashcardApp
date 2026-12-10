@@ -69,7 +69,7 @@ function fn(name) {
 }
 function load() {
   const ctx = {
-    t: (k, v) => (k === "dashboard.monthAbbrevs" ? "J,F,M,A,M,J,J,A,S,O,N,D" : k + (v ? "|" + Object.keys(v).map((x) => x + "=" + v[x]).join(",") : "")),
+    t: (k, v) => (k === "dashboard.monthAbbrevs" ? "J,F,M,A,M,J,J,A,S,O,N,D" : k === "dashboard.dayAbbrevs" ? "Su,Mo,Tu,We,Th,Fr,Sa" : k + (v ? "|" + Object.keys(v).map((x) => x + "=" + v[x]).join(",") : "")),
     escHtml: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"),
     formatStudyDuration: (ms) => Math.round(ms / 60000) + " min"
   };
@@ -100,6 +100,21 @@ test("studied days darken by minutes; gaps after the first studied day are rest 
   assert.equal((html.match(/is-pad/g) || []).length, 3);
 });
 
+test("the year names its months across the top and Mon, Wed, Fri down the side", () => {
+  const c = load();
+  const html = c.yearOfStudyHtml(c.yearOfStudy([{ day: "2026-12-01", cnt: 1, ms: 60000 }], "2026-12-09"));
+  const months = [...html.matchAll(/<span class="year-month">([^<]*)<\/span>/g)].map((m) => m[1]);
+  assert.equal(months.length, 53, "one label slot per week column");
+  // Starts 2025-12-10, three columns before January: room for its label.
+  assert.equal(months.filter(Boolean).join(""), "DJFMAMJJASOND");
+  // Starting 2025-12-27 leaves one column of December: its label would run into January's.
+  const short = c.yearOfStudyHtml(c.yearOfStudy([{ day: "2026-12-01", cnt: 1, ms: 60000 }], "2026-12-26"));
+  assert.equal([...short.matchAll(/<span class="year-month">([^<]*)<\/span>/g)].map((m) => m[1]).filter(Boolean)[0], "J");
+  const days = [...html.matchAll(/<span class="year-day">([^<]*)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(days, ["", "Mo", "", "We", "", "Fr", ""]);
+  assert.match(html, /grid-template-columns:repeat\(53, var\(--year-cell\)\)/);
+});
+
 test("both languages; wired into the Dashboard and its redraw", () => {
   for (const k of ["year.title", "year.studied", "year.longest", "year.restDays", "year.rest", "year.dayStudied", "year.less", "year.more", "year.label"]) {
     assert.equal(app.split('"' + k + '":').length - 1, 2, k);
@@ -122,11 +137,19 @@ test("a year fits a phone and a desktop card without overflow; squares stay squa
       await p.addStyleTag({ path: path.join(root, "client", "style.css") });
       const r = await p.evaluate(() => {
         const cell = document.querySelector(".year-grid .lv-1, .year-grid .lv-2").getBoundingClientRect();
-        return { w: cell.width, h: cell.height, wide: document.documentElement.scrollWidth > innerWidth };
+        const sc = document.querySelector(".year-scroll");
+        // The second weekday name (Mon) centres on the grid's second row.
+        const mon = document.querySelectorAll(".year-day")[1].getBoundingClientRect();
+        const row = document.querySelectorAll(".year-grid > :not(.year-month)")[53].getBoundingClientRect();
+        return { w: cell.width, h: cell.height, wide: document.documentElement.scrollWidth > innerWidth,
+          scrolls: sc.scrollWidth > sc.clientWidth + 1, drift: Math.abs((mon.top + mon.bottom) / 2 - (row.top + row.bottom) / 2) };
       });
       await p.close();
-      assert.equal(r.wide, false, width + "px: no sideways scroll");
-      assert.ok(Math.abs(r.w - r.h) < 0.5 && r.w > 2 && r.w <= 16.5, width + "px: square " + r.w);
+      assert.equal(r.wide, false, width + "px: no sideways page scroll");
+      // A phone keeps squares big enough to tell apart and scrolls the year inside the card instead.
+      assert.ok(Math.abs(r.w - r.h) < 0.5 && r.w >= 10.5 && r.w <= 16.5, width + "px: square " + r.w);
+      assert.equal(r.scrolls, width < 600, width + "px: year scrolls inside the card");
+      assert.ok(r.drift < 1, width + "px: weekday name lines up with its row, off by " + r.drift);
     }
   } finally { await browser.close(); }
 });

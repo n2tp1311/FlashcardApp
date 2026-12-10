@@ -489,11 +489,6 @@ router.get("/analytics", requireAuth, function(req, res) {
   // seconds back from this instant: a bucket edge can move by up to a day.
   var since = "-" + days + " days";
 
-  var heatmapRows = db.prepare(
-    "SELECT day, SUM(cnt) AS cnt, CASE WHEN SUM(samples) > 0 THEN SUM(ms) END AS ms " +
-    "FROM attempt_daily WHERE user_id=? AND day >= date('now', ?) GROUP BY day"
-  ).all(uid, since);
-
   var weeklyRows = db.prepare(
     "SELECT " + WEEKS_AGO + " AS weeks_ago, SUM(cnt) AS cnt, SUM(CASE WHEN correct=1 THEN cnt ELSE 0 END) AS correct " +
     "FROM attempt_daily WHERE user_id=? AND day >= date('now', ?) GROUP BY weeks_ago"
@@ -537,7 +532,6 @@ router.get("/analytics", requireAuth, function(req, res) {
   // attempt row with each dashboard request.
 
   res.json({
-    heatmap: heatmapRows,
     weeklyTrend: weeklyRows,
     retentionTrend: retentionTrend,
     gradeDistribution: gradeDistribution,

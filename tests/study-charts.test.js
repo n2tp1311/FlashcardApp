@@ -108,8 +108,9 @@ test("the section is a headline row, four weekly charts, then the rest", functio
   assert.ok(at('id="dash-trend-wrap"') < at('id="dash-retention-wrap"'));
   assert.ok(at('id="dash-retention-wrap"') < at('id="dash-newcards-trend-wrap"'));
   assert.ok(at('id="dash-newcards-trend-wrap"') < at('id="dash-reviewtime-wrap"'));
-  assert.ok(at('id="dash-reviewtime-wrap"') < at('id="dash-heatmap-wrap"'));
-  assert.ok(at('id="dash-heatmap-wrap"') < at('id="dash-grade-wrap"'));
+  assert.ok(at('id="dash-reviewtime-wrap"') < at('id="dash-future-due-wrap"'));
+  assert.ok(at('id="dash-future-due-wrap"') < at('id="dash-grade-wrap"'));
+  assert.ok(!html.includes("dash-heatmap"), "the day heatmap repeated A year of study");
   assert.match(html, /analytics-charts-grid is-four/);
   for (const k of ["chart.kpiAnswers", "chart.vsLastWeek", "chart.busiest", "chart.perWeek", "chart.point"]) {
     assert.equal(app.split('"' + k + '":').length - 1, 2, k);

@@ -122,7 +122,7 @@ test("the dashboard and analytics read the numbers the raw attempts queries gave
   }
   // The routes read the rollup, not attempts, for these.
   const analytics = stats.slice(stats.indexOf('router.get("/analytics"'), stats.indexOf('router.get("/card-history'));
-  assert.equal((analytics.match(/FROM attempt_daily/g) || []).length, 4);
+  assert.equal((analytics.match(/FROM attempt_daily/g) || []).length, 3);
   const dashboard = stats.slice(stats.indexOf('router.get("/dashboard"'), stats.indexOf('router.get("/analytics"'));
   assert.equal((dashboard.match(/FROM attempts/g) || []).length, 0);
 });

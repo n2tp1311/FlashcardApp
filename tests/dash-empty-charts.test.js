@@ -31,9 +31,9 @@ test("empty charts name the period and collapse to one line", async function() {
       state.dashPeriod = 60;
       document.getElementById("dash-panel-charts").classList.remove("hidden");
       document.getElementById("screen-dashboard").classList.add("active");
-      renderStudyCharts({ days: 60, heatmap: [], weeklyTrend: [], newCardsWeeklyTrend: [], gradeDistribution: [], reviewTimeTrend: [] });
+      renderStudyCharts({ days: 60, weeklyTrend: [], newCardsWeeklyTrend: [], gradeDistribution: [], reviewTimeTrend: [] });
       renderSrsDistribution([], document.getElementById("dash-srs-wrap"));
-      return ["dash-trend-wrap", "dash-retention-wrap", "dash-newcards-trend-wrap", "dash-reviewtime-wrap", "dash-heatmap-wrap", "dash-srs-wrap", "dash-grade-wrap"].map((id) => {
+      return ["dash-trend-wrap", "dash-retention-wrap", "dash-newcards-trend-wrap", "dash-reviewtime-wrap", "dash-srs-wrap", "dash-grade-wrap"].map((id) => {
         const wrap = document.getElementById(id), card = wrap.closest(".analytics-chart-card");
         const title = card.querySelector(".analytics-chart-title");
         return { text: wrap.textContent, oneLine: card.getBoundingClientRect().height < 80 && Math.abs(wrap.getBoundingClientRect().top - title.getBoundingClientRect().top) < 8,
@@ -42,7 +42,7 @@ test("empty charts name the period and collapse to one line", async function() {
     });
     assert.deepEqual(out.map((o) => o.text), [
       "No answers in the last 60 days.", "No answers in the last 60 days.", "No new cards in the last 60 days.",
-      "No timed answers in the last 60 days.", "No study in the last 60 days.", "No cards reviewed in the last 60 days.",
+      "No timed answers in the last 60 days.", "No cards reviewed in the last 60 days.",
       "No graded answers in the last 60 days."]);
     out.forEach((o, i) => assert.equal(o.title, "12px", "title " + i));
     out.forEach((o, i) => assert.ok(o.oneLine, "name and reason share a row: " + o.text));
@@ -54,7 +54,7 @@ test("empty charts name the period and collapse to one line", async function() {
 
 test("each new empty line exists in both languages and the old ones are gone", function() {
   const app = require("fs").readFileSync(path.join(root, "client", "app.js"), "utf8");
-  ["noAnswersIn", "noNewCardsIn", "noTimedIn", "noStudyIn", "noReviewedIn", "noGradedIn"].forEach((k) =>
+  ["noAnswersIn", "noNewCardsIn", "noTimedIn", "noReviewedIn", "noGradedIn"].forEach((k) =>
     assert.equal(app.split('"dashboard.' + k + '":').length - 1, 2, k));
   ["noStudyData", "noCardsInSrs", "noReviewGrades", "noReviewTime"].forEach((k) => assert.doesNotMatch(app, new RegExp("dashboard\\." + k)));
 });
