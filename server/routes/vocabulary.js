@@ -3,6 +3,7 @@
 const express = require("express");
 const db = require("../db");
 const { requireAuth } = require("../middleware/auth");
+const { requireApiToken } = require("../middleware/apiToken");
 const { rateLimit, byUser } = require("../middleware/rateLimit");
 const { findDuplicate } = require("../lib/vocabularyDup");
 
@@ -11,7 +12,7 @@ const saveLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 100,
   message: "Too many saved words. Try again later.",
-  keyFn: byUser,
+  keyFn: req => req.userId || req.session.userId,
 });
 const listLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -33,7 +34,13 @@ router.get("/", requireAuth, listLimiter, (req, res) => {
   res.json({ requests });
 });
 
-router.post("/", requireAuth, saveLimiter, (req, res) => {
+// A personal API token also saves words, for scripts such as scripts/picco-vocab.js. The book
+// worker's lease is refused here: it writes cards through integrations, never saved words.
+const sessionOrToken = (req, res, next) =>
+  (req.get("authorization") && !req.get("x-knowledge-lease") ? requireApiToken : requireAuth)(req, res, next);
+
+router.post("/", sessionOrToken, saveLimiter, (req, res) => {
+  const uid = req.userId || req.session.userId;
   const body = req.body || {};
   const selectedText = typeof body.selected_text === "string" ? body.selected_text.trim() : "";
   const contextText = typeof body.context_text === "string" ? body.context_text.trim() : "";
@@ -50,7 +57,7 @@ router.post("/", requireAuth, saveLimiter, (req, res) => {
       "FROM cards ca JOIN lessons l ON l.id = ca.lesson_id " +
       "JOIN classes cl ON cl.id = l.class_id " +
       "WHERE ca.id = ? AND cl.user_id = ?"
-    ).get(sourceCardId, req.session.userId);
+    ).get(sourceCardId, uid);
     if (!source) return res.status(404).json({ error: "Source card not found" });
   }
 
@@ -60,7 +67,7 @@ router.post("/", requireAuth, saveLimiter, (req, res) => {
     "SELECT v.id, v.status, v.selected_text, v.context_text FROM vocabulary_requests v " +
     "LEFT JOIN cards c ON c.id = v.card_id " +
     "WHERE v.user_id = ? AND (v.status = 'pending' OR c.id IS NOT NULL)"
-  ).all(req.session.userId);
+  ).all(uid);
   const dup = findDuplicate(standing, selectedText, contextText);
   if (dup) {
     return res.status(409).json({
@@ -76,7 +83,7 @@ router.post("/", requireAuth, saveLimiter, (req, res) => {
     "INSERT INTO vocabulary_requests " +
     "(id, user_id, selected_text, context_text, source_card_id, source_class_name, source_lesson_title) " +
     "VALUES (?, ?, ?, ?, ?, ?, ?)"
-  ).run(id, req.session.userId, selectedText, contextText,
+  ).run(id, uid, selectedText, contextText,
     source ? source.id : null, source ? source.class_name : null, source ? source.lesson_title : null);
 
   res.status(201).json({ id, status: "pending" });
