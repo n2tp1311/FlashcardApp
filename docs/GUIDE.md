@@ -1922,10 +1922,11 @@ KnowledgeApp sends each linked card's place on its own map (`POST
 /api/integrations/knowledge/map`, `{external_id, x, y}`, into `cards.map_x`, `map_y`; null
 clears). The positions come from its t-SNE layout of every card it holds, so two cards close
 together are close in meaning, across books too. One card's place says little (the 2026-10-19
-reason for not building a map); the median of a book's or a chapter's cards is steadier, so
-the map draws only those.
+reason for not building a map); the mean of a book's or a chapter's cards is steadier, so
+the map draws only those. It is the mean, as KnowledgeApp's own book bubbles are, so a book
+sits in the same place in both apps; it was the median until 2026-12-10.
 
-`GET /api/stats/map` gives one ring per class with placed cards: its median `x`, `y` and its
+`GET /api/stats/map` gives one ring per class with placed cards: its mean `x`, `y` and its
 cards counted `[new, weak, known]`, with the weak rule of the builds-on chips (§8: studied,
 and not yet in review or due now). With `class_id` it gives one ring per chapter of that
 class, the lesson title before " — ", with the chapter's lesson ids.
@@ -1935,10 +1936,14 @@ positions). A class screen gets List | Map beside the sort when two or more of i
 are placed. `renderKnowledgeMap` draws each ring sized by its card count with a green arc for
 remembered and amber for to review, the percentage (or the chapter number) inside and the
 name under it. Tapping a ring shows its counts, Open class or Study this chapter, and the
-three rings closest in meaning. `mapPlace` spreads the medians half linearly and half by rank,
-since one far book otherwise squeezes the rest into a corner, then pushes overlapping
-ring-and-label boxes apart. When 47 long names cannot fit 680 px it makes the map taller
-rather than letting them overlap. The map is laid out at its box's own pixel width (300 to
+three rings closest in meaning. `mapPlace` places them linearly between the
+lowest and highest x and y, as KnowledgeApp draws them, then pushes overlapping
+ring-and-label boxes apart. Until 2026-12-10 each axis was half linear and half by rank, so
+one far book could not squeeze the rest into a corner; it also spread a tight cluster and
+shrank the gaps between clusters, and the user asked for the map to match KnowledgeApp's.
+Linear keeps the clusters and gaps, at the cost of more pushing inside a cluster. When long
+names cannot fit 680 px it makes the map taller (boxes take at most 40% of it; half left 47
+crowded names overlapping) rather than letting them overlap. The map is laid out at its box's own pixel width (300 to
 1000), so a name is 12 px on any screen; on a phone-wide map the rings and edges are smaller
 to leave the names room. Until 2026-12-10 it was drawn 1000 wide and kept at least 760 px,
 scrolling sideways inside its box: on a phone half the books and their names were cut off

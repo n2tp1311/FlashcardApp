@@ -1,3 +1,7 @@
+## 2026-12-10 — The map places books as KnowledgeApp does
+
+The user asked whether FlashcardApp's map was the same as KnowledgeApp's. It was not: a book sat at its cards' median, not their mean, and each axis was half rank, which spread tight clusters and shrank the gaps between them. Both now follow KnowledgeApp: the mean, placed linearly. A preview on the 46 paired books' real coordinates showed the clusters and gaps keeping their shape. Overlapping names are still pushed apart, so books inside a dense cluster move further than before, and a phone's map is taller. The user said to roll it back if they do not like it: the change is in `mapPlace` and `mapGroups` alone.
+
 ## 2026-12-10 — The knowledge map fits a phone instead of scrolling
 
 The user sent a phone screenshot: the map cut off half the books at the right edge, with a scrollbar under it, and the Home toolbar's filter button past the screen. The map had been kept 760 px wide so its names would not shrink to 5 px; laying it out at the box's real width keeps the names at 12 px and shows every book, at the cost of a taller map with smaller rings on a phone. The toolbar wraps rather than dropping its labels, since an icon-only Select reads as a checkbox.
