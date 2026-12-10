@@ -2052,19 +2052,23 @@ keeps the cursor, so a lost response is simply read again.
   as `N` adds on the class, lesson and Home screens.
 - **Saved words from an e-reader.** `POST /api/vocabulary` also takes a personal API
   token (`Authorization: Bearer`), so `scripts/picco-vocab.js` can send words clipped on a
-  BOOX Picco running CrossPoint firmware. CrossPoint appends each clip to
-  `/My Clippings.txt` (Kindle's format) and serves it at
-  `http://crosspoint.local/download?path=…`; the script posts each new clip as the word with
-  `Book — Chapter, p. N` as its context. A clip holds only the selection, not its sentence,
-  so book and page are the context KnowledgeApp gets. The script remembers sent clips in
-  `~/.picco-vocab-sent.json` rather than relying on the duplicate check: that check lets a
-  word back in once its card is deleted, so re-sending the whole file each run would bring
-  deleted words back. The cost: losing that file does exactly that once. 409 and 400 count
-  as sent; 401, 429 and server errors stop the run and leave the rest for next time. The
-  token path refuses the book worker's lease (it goes to the session check), and the rate
-  limit keys on the token's user, so token and session saves share one 100/hour budget per
-  account. A token could already write cards through §13's integrations, so this grants
-  nothing new.
+  BOOX Picco. The Picco runs CrossPoint with a small patch (branch `clip-context` of
+  `~/PycharmProjects/crosspoint-reader`): each Clip also appends a JSON line to
+  `/Clip Context.jsonl` with the selection, up to 10 words before and after it, and the
+  book's title. The script reads that file over Wi-Fi
+  (`http://crosspoint.local/download?path=…`) and posts the selection as the word and
+  `<10 words> <selection> <10 words>` plus `— <book>` as its context, which is what
+  KnowledgeApp reads to choose the sense. Stock CrossPoint's `/My Clippings.txt` holds only
+  the selection, and book and page alone left a word like "bank" without its sense. Only
+  words on the pages the reader has loaded are known, so a word at the top of a page has
+  fewer words before it. The script remembers sent clips in `~/.picco-vocab-sent.json`
+  rather than relying on the duplicate check: that check lets a word back in once its card
+  is deleted, so re-sending the whole file each run would bring deleted words back. The
+  cost: losing that file does exactly that once. 409 and 400 count as sent; 401, 429 and
+  server errors stop the run and leave the rest for next time. The token path refuses the
+  book worker's lease (it goes to the session check), and the rate limit keys on the
+  token's user, so token and session saves share one 100/hour budget per account. A token
+  could already write cards through §13's integrations, so this grants nothing new.
 - **Leech rewrites and flags.** Ask KnowledgeApp to rewrite and ⚑ (§5) create a
   `rewrite_requests` row; `GET /rewrites` gives KnowledgeApp the card's current text,
   `issues` and `note`, and for a leech its likely `cause` and `cause_detail` (§5 Leeches),
