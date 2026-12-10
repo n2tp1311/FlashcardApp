@@ -20631,6 +20631,7 @@ document.addEventListener("keydown", function(e) {
   }
   else if (screen === "vocabulary") {
     if (e.key === "Escape") document.getElementById("btn-vocabulary-back").click();
+    else if (e.key === "n" || e.key === "N") { e.preventDefault(); openAddVocabularyModal(); }
   }
   else if (screen === "achievements") {
     if (e.key === "Escape") document.getElementById("btn-achievements-back").click();
