@@ -3720,6 +3720,7 @@ function speakQuizTerm() {
 
 // E, F and D on a study screen press its Edit, Flag and Delete buttons. The flag is hidden on
 // cards KnowledgeApp did not make, and a hidden button must not answer its key.
+var QUIZ_LETTER_KEYS = ["q", "w", "a", "s"];
 var CARD_TOOL_KEYS = { e: "edit", f: "flag", d: "delete" };
 function cardToolKey(e, screen) {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return false;
@@ -20587,6 +20588,9 @@ document.addEventListener("keydown", function(e) {
 
   else if (screen === "quiz") {
     var num = parseInt(e.key, 10);
+    // Q W A S answer 1-4 from the left hand, placed as a 2x2 grid of options is; not with a
+    // modifier, so Cmd+W and Cmd+Q still close the tab and the browser.
+    if (isNaN(num) && !e.ctrlKey && !e.metaKey && !e.altKey) num = QUIZ_LETTER_KEYS.indexOf(e.key.toLowerCase()) + 1 || NaN;
     var quizNextBtn = document.getElementById("quiz-next-btn");
     if (num >= 1 && num <= 5 && num <= state.quizOptions.length) answerQuiz(num - 1);
     else if (num === 0 && document.getElementById("quiz-idk-btn")) answerQuiz(QUIZ_IDK);
