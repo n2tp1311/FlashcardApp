@@ -2055,7 +2055,15 @@ keeps the cursor, so a lost response is simply read again.
   BOOX Picco. The Picco runs CrossPoint with a small patch (branch `clip-context` of
   `~/PycharmProjects/crosspoint-reader`): each Clip also appends a JSON line to
   `/Clip Context.jsonl` with the selection, up to 10 words before and after it, and the
-  book's title. The script reads that file over Wi-Fi
+  book's title. The Picco sends those lines itself: on every Wi-Fi join it POSTs up to 5
+  unsent clips to `/api/vocabulary` with the token in its `/.crosspoint/flashcard.json`,
+  so words arrive from any network with no computer involved (measured: one clip, a
+  ~0.5 s TLS handshake, ~1.3 s in all). It keeps its place in
+  `/.crosspoint/flashcard-sent.txt`; five per join keeps the Wi-Fi screen from hanging,
+  at the cost of a long offline backlog taking several joins. The token sits in plain
+  text on the card, so a lost device means revoking it in Preferences. The script below
+  is the fallback and sends the same body, so running both makes no duplicates (409).
+  The script reads that file over Wi-Fi
   (`http://crosspoint.local/download?path=…`) and posts the selection as the word and
   `<10 words> <selection> <10 words>` plus `— <book>` as its context, which is what
   KnowledgeApp reads to choose the sense. Stock CrossPoint's `/My Clippings.txt` holds only
