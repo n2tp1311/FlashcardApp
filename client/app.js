@@ -289,7 +289,6 @@ Object.assign(TRANSLATIONS.en, {
   "upstream.markedMany": "{n} cards marked as reviewed: {names}",
   "vocabulary.nav": "Vocabulary",
   "vocabulary.screenTitle": "Vocabulary",
-  "vocabulary.subtitle": "Review saved words before fetching them in KnowledgeApp.",
   "vocabulary.loading": "Loading vocabulary queue…",
   "vocabulary.noPending": "No saved words yet",
   "vocabulary.emptyHow": "While studying, select a word on a card and choose \"Save as English word\", or use Add word above. KnowledgeApp makes cards from the words saved here.",
@@ -302,7 +301,11 @@ Object.assign(TRANSLATIONS.en, {
   "vocabulary.contextLabel": "Context (optional)",
   "vocabulary.contextPlaceholder": "Sentence or note to clarify the meaning",
   "vocabulary.source": "From {class} › {lesson}",
-  "vocabulary.deleteConfirm": "Remove ‘{word}’ from the pending vocabulary queue?",
+  "vocabulary.waiting": "{n} words waiting to be defined",
+  "vocabulary.waiting_one": "{n} word waiting to be defined",
+  "vocabulary.waitingWhere": "KnowledgeApp adds them to English Vocabulary › Saved Words.",
+  "vocabulary.deleteWord": "Delete ‘{word}’",
+  "vocabulary.removed": "Removed ‘{word}’",
   "vocabulary.enterWord": "Enter a word or phrase.",
   "vocabulary.addError": "Couldn't add the word: {message}",
   "vocabulary.deleteError": "Couldn't remove the word: {message}",
@@ -1709,7 +1712,6 @@ Object.assign(TRANSLATIONS.vi, {
   "upstream.markedMany": "Đã đánh dấu {n} thẻ là đã xem: {names}",
   "vocabulary.nav": "Từ vựng",
   "vocabulary.screenTitle": "Từ vựng",
-  "vocabulary.subtitle": "Xem lại các từ đã lưu trước khi KnowledgeApp tải chúng.",
   "vocabulary.loading": "Đang tải hàng chờ từ vựng…",
   "vocabulary.noPending": "Chưa lưu từ nào",
   "vocabulary.emptyHow": "Khi học, chọn một từ trên thẻ rồi bấm \"Lưu làm từ vựng tiếng Anh\", hoặc dùng nút Thêm từ ở trên. KnowledgeApp sẽ tạo thẻ từ các từ được lưu ở đây.",
@@ -1721,7 +1723,10 @@ Object.assign(TRANSLATIONS.vi, {
   "vocabulary.contextLabel": "Ngữ cảnh (không bắt buộc)",
   "vocabulary.contextPlaceholder": "Câu hoặc ghi chú giúp làm rõ nghĩa",
   "vocabulary.source": "Từ {class} › {lesson}",
-  "vocabulary.deleteConfirm": "Xóa ‘{word}’ khỏi hàng chờ từ vựng?",
+  "vocabulary.waiting": "{n} từ đang chờ định nghĩa",
+  "vocabulary.waitingWhere": "KnowledgeApp thêm chúng vào English Vocabulary › Saved Words.",
+  "vocabulary.deleteWord": "Xóa ‘{word}’",
+  "vocabulary.removed": "Đã xóa ‘{word}’",
   "vocabulary.enterWord": "Hãy nhập một từ hoặc cụm từ.",
   "vocabulary.addError": "Không thể thêm từ: {message}",
   "vocabulary.deleteError": "Không thể xóa từ: {message}",
@@ -7194,6 +7199,9 @@ function openVocabularyScreen() {
   refreshVocabularyQueue(true);
 }
 
+// As long as an action toast stays up (showToast), so Undo is never shown for a word already gone.
+var VOCABULARY_UNDO_MS = 8000;
+
 function updateVocabularyBadge(count) {
   var badge = document.getElementById("sidebar-vocabulary-badge");
   badge.textContent = count;
@@ -7231,21 +7239,20 @@ function renderVocabularyQueue() {
   document.getElementById("vocabulary-empty").classList.toggle("hidden", requests.length !== 0);
   // Empty, the empty state says what the page is for and how words get here; the intro would repeat it.
   document.getElementById("vocabulary-intro").classList.toggle("hidden", requests.length === 0);
+  document.getElementById("vocabulary-count").textContent = requests.length;
+  document.getElementById("vocabulary-waiting").textContent = t("vocabulary.waiting", { n: requests.length });
   requests.forEach(function(request) {
     var item = document.createElement("article");
     item.className = "vocabulary-request";
-
-    var content = document.createElement("div");
-    content.className = "vocabulary-request-content";
     var word = document.createElement("h3");
     word.className = "vocabulary-request-word";
     word.textContent = request.selected_text;
-    content.appendChild(word);
+    item.appendChild(word);
     if (request.context_text) {
       var context = document.createElement("p");
       context.className = "vocabulary-request-context";
-      context.textContent = request.context_text;
-      content.appendChild(context);
+      vocabularyContextNodes(request.context_text, request.selected_text).forEach(function(n) { context.appendChild(n); });
+      item.appendChild(context);
     }
     if (request.source_class_name || request.source_lesson_title) {
       var source = document.createElement("p");
@@ -7254,34 +7261,49 @@ function renderVocabularyQueue() {
         class: request.source_class_name || "",
         lesson: request.source_lesson_title || ""
       });
-      content.appendChild(source);
+      item.appendChild(source);
     }
-
     var remove = document.createElement("button");
     remove.type = "button";
-    remove.className = "btn btn-sm btn-danger vocabulary-request-delete";
-    remove.setAttribute("data-i18n", "common.delete");
-    remove.textContent = t("common.delete");
-    remove.addEventListener("click", function() {
-      confirmDelete(t("vocabulary.deleteConfirm", { word: request.selected_text }), function() {
-        remove.disabled = true;
-        store.deleteVocabularyRequest(request.id).then(function() {
-          return refreshVocabularyQueue(true);
-        }).catch(function(err) {
-          remove.disabled = false;
-          var message = err.code === "alreadyFetched"
-            ? t("vocabulary.alreadyFetched")
-            : t("vocabulary.deleteError", { message: err.message });
-          showToast(message, "error");
-          if (err.code === "alreadyFetched") refreshVocabularyQueue(true);
-        });
-      });
-    });
-
-    item.appendChild(content);
+    remove.className = "icon-btn danger vocabulary-request-delete";
+    remove.setAttribute("aria-label", t("vocabulary.deleteWord", { word: request.selected_text }));
+    remove.title = remove.getAttribute("aria-label");
+    remove.innerHTML = ICON_DELETE;
+    remove.addEventListener("click", function() { removeVocabularyRequest(request); });
     item.appendChild(remove);
     list.appendChild(item);
   });
+}
+
+// The saved word inside its sentence, marked, so the sense KnowledgeApp will define stands out.
+function vocabularyContextNodes(context, word) {
+  var key = String(word || "").trim().toLowerCase();
+  var at = key ? context.toLowerCase().indexOf(key) : -1;
+  if (at < 0) return [document.createTextNode(context)];
+  var mark = document.createElement("mark");
+  mark.textContent = context.slice(at, at + key.length);
+  return [document.createTextNode(context.slice(0, at)), mark, document.createTextNode(context.slice(at + key.length))];
+}
+
+// Deleting asks nothing: the word leaves the list at once and is deleted when the toast's
+// Undo has gone unused, so a slip costs one tap instead of a dialog for every delete.
+function removeVocabularyRequest(request) {
+  var restore = false;
+  state.vocabularyRequests = (state.vocabularyRequests || []).filter(function(r) { return r.id !== request.id; });
+  updateVocabularyBadge(state.vocabularyRequests.length);
+  renderVocabularyQueue();
+  showToast(t("vocabulary.removed", { word: request.selected_text }), "", {
+    label: t("undo.button"),
+    run: function() { restore = true; refreshVocabularyQueue(false); }
+  });
+  setTimeout(function() {
+    if (restore) return;
+    store.deleteVocabularyRequest(request.id).catch(function(err) {
+      showToast(err.code === "alreadyFetched" ? t("vocabulary.alreadyFetched")
+        : t("vocabulary.deleteError", { message: err.message }), "error");
+      refreshVocabularyQueue(false);
+    });
+  }, VOCABULARY_UNDO_MS);
 }
 
 function openAddVocabularyModal() {
