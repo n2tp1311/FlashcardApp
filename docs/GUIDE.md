@@ -829,6 +829,12 @@ retaining the parameters…" stood as wrong beside "halts training whenever over
 begins…" as right. Both were true of early stopping, so the question had no wrong answer to
 rule out. The Mixed up drill is untouched: telling those two apart is the point there.
 
+**A saved word's example stays hidden in a quiz.** A Vocabulary card's definition ends with
+"Example: …", and the sentence uses the word, so as an option or a backwards question it
+gave the answer away. `quizHideExample` cuts it from the options, the blanked question and
+what the speaker reads. Flashcards still show it, and a backwards question shows it once
+answered, when the blanks are filled in.
+
 **MCQ options are only as good as the card.** The app never invents an MCQ distractor;
 if a card's own `distractors` contains a correct statement, the quiz will show two right
 answers. Such a card has to be edited.

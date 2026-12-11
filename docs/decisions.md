@@ -1,3 +1,7 @@
+## 2026-12-11 — A saved word's example stays hidden in a quiz
+
+The user asked that a quiz on Vocabulary not show the example. The example sentence is stored at the end of the definition and uses the word itself, so every option and every backwards question gave its answer away. The quiz now cuts it before showing. It is cut on display, not on the card, so flashcards keep it and the answer check is unchanged. The cost: it relies on the exact "\n\nExample: " the server writes; a card edited to another layout shows its example again.
+
 ## 2026-12-11 — A quiz's wrong options must be wrong
 
 The user sent a question where the "wrong" option, the card they had mixed up before ("Early Stopping — definition"), said nearly what the right one did ("Early Stopping — mechanism"). Both were true of early stopping. Wrong options now skip any card whose term shares the part before " — ", and any answer sharing 60% of its words with the right one. This applies to the mixed-up partner too. The cost: a lesson made of one idea's sides can have fewer than four options. The Mixed up drill keeps the pair, since it exists to tell them apart.
