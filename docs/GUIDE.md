@@ -1805,7 +1805,10 @@ The rules are in `server/lib/knowledgeJobs.js`; `tests/knowledge-jobs.test.js`.
   before it, because it takes seconds and a book an hour. It still waits for the user's
   running book, by the one-running-job rule. A fetch is not a book, so My books never lists
   one and it does not count toward the five. The worker sends the words saved and the words
-  fetched as `done_units`/`total_units`.
+  fetched as `done_units`/`total_units`. A fetch is claimed only by a worker that sends
+  `X-Worker-Kinds: vocabulary`. The first fetch pressed went to a worker started before
+  Fetch now existed: it took the job for a book with no file and failed it with a book's
+  message. A worker that does not name it now leaves the fetch waiting for one that can.
 - **Cancel** (`POST /api/knowledge/jobs/:id/cancel`) ends the job at once; the worker
   finds out at its next call, which is refused with `409 not_held`.
 - **Retry** (`POST /api/knowledge/jobs/:id/retry`) puts a failed job back in the queue
