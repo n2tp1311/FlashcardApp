@@ -2055,13 +2055,15 @@ keeps the cursor, so a lost response is simply read again.
   BOOX Picco. The Picco runs CrossPoint with a small patch (branch `clip-context` of
   `~/PycharmProjects/crosspoint-reader`): each Clip also appends a JSON line to
   `/Clip Context.jsonl` with the selection, up to 10 words before and after it, and the
-  book's title. The Picco sends those lines itself: on every Wi-Fi join it POSTs up to 20
-  unsent clips to `/api/vocabulary` with the token in its `/.crosspoint/flashcard.json`,
-  so words arrive from any network with no computer involved (measured: one clip, a
-  ~0.5 s TLS handshake, ~1.3 s in all). It keeps its place in
-  `/.crosspoint/flashcard-sent.txt`; twenty per join bounds how long the Wi-Fi screen waits
-  (raised from five once one clip measured ~1.3 s), at the cost of a long offline
-  backlog taking several joins. The token sits in plain
+  book's title. The Picco sends those lines itself, with the token in its
+  `/.crosspoint/flashcard.json`, so words arrive from any network with no computer
+  involved (measured: one clip, a ~0.5 s TLS handshake, ~1.3 s in all). It sends every
+  waiting clip on each Wi-Fi join and from a send tile in its Control Center (the tile shows
+  how many wait), stopping only at a failure such as the 100-an-hour limit. On the way into
+  sleep it joins the saved network by itself when clips wait, sends at most 30 so sleep is
+  not held up, and after a failed send or join waits an hour before trying again at sleep,
+  so a bad token or being away from home does not cost a join on every sleep. It keeps its
+  place in `/.crosspoint/flashcard-sent.txt`. The token sits in plain
   text on the card, so a lost device means revoking it in Preferences. The script below
   is the fallback and sends the same body, so running both makes no duplicates (409).
   The script reads that file over Wi-Fi
