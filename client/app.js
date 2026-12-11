@@ -13577,10 +13577,14 @@ function applyFcDirection() { applyDirectionMenu("#fc-card-menu", fcDirection())
 var QUIZ_MASK = "____";
 function quizMaskTerm(card) {
   var re = sourceTermPattern(card);
-  var def = card.data.def;
+  var def = quizHideExample(card.data.def);
   if (!re) return def;
   return splitLatex(def).map(function(p) { return p.type === "text" ? p.content.replace(re, QUIZ_MASK) : p.raw; }).join("");
 }
+
+// A saved word's card ends "\n\nExample: <sentence>" (server/routes/integrations.js), and the
+// sentence uses the word itself: in a question or an option it gives the answer away.
+function quizHideExample(text) { return String(text == null ? "" : text).replace(/\n\nExample: [\s\S]*$/, ""); }
 
 // Once answered, the blanks are filled back in: the book's sentence whole, the term's words
 // marked so the learner sees what the blanks were.
@@ -14050,14 +14054,14 @@ function renderQuizCard() {
   var optsEl = document.getElementById("quiz-options");
   optsEl.innerHTML = "";
   optsEl.classList.toggle("tf-mode", card.format === "true-false");
-  optsEl.classList.toggle("long-opts", opts.some(function(o) { return String(o).length > QUIZ_LONG_OPTION; }));
+  optsEl.classList.toggle("long-opts", opts.some(function(o) { return quizHideExample(o).length > QUIZ_LONG_OPTION; }));
   applyQuizLayout();
   opts.forEach(function(opt, idx) {
     var btn = document.createElement(priorResult ? "div" : "button");
     btn.className = "quiz-opt";
     btn.innerHTML = '<span class="opt-num">' + (idx + 1) + '</span><span class="opt-text"></span>';
     var textEl = btn.querySelector(".opt-text");
-    renderLatex(opt, textEl);
+    renderLatex(quizHideExample(opt), textEl);
     if (priorResult) {
       btn.classList.add("answered", quizOptionResultClass(opt, idx, priorResult.correctVal, priorResult.selectedIdx));
     } else {

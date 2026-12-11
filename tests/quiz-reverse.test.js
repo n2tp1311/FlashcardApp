@@ -140,3 +140,28 @@ test("a new direction applies from the next question, never the one on screen", 
     assert.equal(await page.evaluate(() => !!document.querySelector("#quiz-question .quiz-reverse-def")), true);
   } finally { await page.close(); }
 });
+
+// A saved word's card carries "\n\nExample: <sentence>", and the sentence uses the word.
+test("a saved word's example is never shown while it is asked, either way round", async () => {
+  const words = [
+    { id: "w1", lesson_id: "l", format: "term-def", data: { term: "subservient", def: "Too eager to obey.\n\nExample: The subservient clerk agreed at once." } },
+    { id: "w2", lesson_id: "l", format: "term-def", data: { term: "humiliation", def: "Shame and loss of pride.\n\nExample: The loss was a public humiliation." } },
+    { id: "w3", lesson_id: "l", format: "term-def", data: { term: "pluck up courage", def: "Find the nerve to act.\n\nExample: She plucked up courage to speak." } },
+  ];
+  for (const direction of ["forward", "reverse"]) {
+    const { page, errors } = await open(direction);
+    try {
+      await page.evaluate((cards) => {
+        state.quizCards = cards.slice(0, 1); state.quizPool = cards; state.currentLessonCards = [];
+        startQuiz();
+      }, words);
+      const shown = await page.evaluate(() => ({
+        text: document.getElementById("quiz-question").textContent + document.getElementById("quiz-options").textContent,
+        speech: quizSpeechText(state.quizCards[0]),
+      }));
+      assert.doesNotMatch(shown.text, /Example|subservient clerk|public humiliation|plucked/, direction);
+      assert.doesNotMatch(shown.speech, /Example/, direction);
+      assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+  }
+});
