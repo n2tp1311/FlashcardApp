@@ -1795,6 +1795,17 @@ The rules are in `server/lib/knowledgeJobs.js`; `tests/knowledge-jobs.test.js`.
 - **One running job per user**, the oldest queued job first, and at most **five** waiting
   per user; a suspended account's books wait. One user's ten books do not hold up everyone
   else's.
+- **Fetch now** on Vocabulary is a job of `kind` `vocabulary` (`kind` is NULL for a book), so
+  the worker already polling this queue defines the words and nothing else on the Mac has to
+  run. `POST /api/vocabulary/fetch` makes one only while a word is waiting, and returns the
+  open one if the user presses twice. It refuses for 10 minutes after one finished
+  (`VOCAB_GAP`, `429 vocabTooSoon`), but not after one failed, since nothing was spent.
+  `GET` tells how it is going and `DELETE` cancels it; without `PAGES_WORKER_TOKEN` all three
+  are `404 worker_off` and the page hides the button. A fetch goes ahead of books queued
+  before it, because it takes seconds and a book an hour. It still waits for the user's
+  running book, by the one-running-job rule. A fetch is not a book, so My books never lists
+  one and it does not count toward the five. The worker sends the words saved and the words
+  fetched as `done_units`/`total_units`.
 - **Cancel** (`POST /api/knowledge/jobs/:id/cancel`) ends the job at once; the worker
   finds out at its next call, which is refused with `409 not_held`.
 - **Retry** (`POST /api/knowledge/jobs/:id/retry`) puts a failed job back in the queue
@@ -2054,7 +2065,13 @@ keeps the cursor, so a lost response is simply read again.
   waiting. Delete is a bin icon that asks nothing: the card leaves at once and the request
   is deleted 8 seconds later unless the toast's Undo is pressed (`VOCABULARY_UNDO_MS`, as
   long as an action toast stays up). A red Delete on every card had shouted over the words,
-  and a dialog for each was slower than undoing the rare slip. On the Vocabulary screen `N` opens Add word,
+  and a dialog for each was slower than undoing the rare slip. The bar's **Fetch now**
+  sends the waiting words to KnowledgeApp at once instead of waiting for its nightly fetch
+  (§13 `knowledge_jobs`). A line under the bar follows the fetch, asking every 5 seconds
+  while the screen is open: waiting (after 2 minutes, "still waiting", since the Mac may be
+  asleep or making a book, with Cancel), adding n of m, then the words added or what failed.
+  It stays up for 10 minutes, while the button reads "Fetch again in n min". When a fetch
+  it watched ends, the list reloads. On the Vocabulary screen `N` opens Add word,
   as `N` adds on the class, lesson and Home screens.
 - **Saved words from an e-reader.** `POST /api/vocabulary` also takes a personal API
   token (`Authorization: Bearer`), so `scripts/picco-vocab.js` can send words clipped on a

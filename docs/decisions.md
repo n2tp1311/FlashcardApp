@@ -1,3 +1,7 @@
+## 2026-12-11 — Fetch now goes through the book queue
+
+The user asked whether they could ask for their saved words to be fetched themselves. They noticed it was like uploading a book, and it is. A fetch is a job of its own kind in `knowledge_jobs`, run by the `ka worker` that already polls the queue. A separate launchd poller on the Mac was the other option, but it would have defined only the owner's words, since the nightly fetch uses the owner's token. The job's lease makes the worker that user. The user chose a free fetch over charging pages, limited to one at a time and one every 10 minutes after a success. The cost: a fetch waits behind a book the same user has running, because the worker does one job at a time.
+
 ## 2026-12-11 — Vocabulary is word cards, and delete has Undo
 
 The user asked to redesign the Vocabulary screen. It was two wide cards to a row with a red Delete on each, so eight words were eight red buttons and most of the width was empty. Three options were previewed: a queue of rows, word cards, and chips with a detail panel. The user chose word cards. Each card shows the sentence with the saved word marked, since the sentence is what tells KnowledgeApp which sense to define. Delete is a quiet bin icon with Undo in the toast instead of a confirmation dialog. Add word became an outline button, keeping the filled one free for Fetch now, previewed with it and next to be built.
