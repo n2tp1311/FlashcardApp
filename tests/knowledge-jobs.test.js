@@ -388,3 +388,21 @@ test("a worker that does not say it runs Fetch now never claims one", async () =
     headers: { authorization: "Bearer worker-secret", "x-worker-kinds": "book, vocabulary" } });
   assert.equal((await r.json()).job.id, v.id);
 });
+
+test("the page learns whether a worker that runs Fetch now is about", () => {
+  clear();
+  const u = user();
+  // Later than any claim the HTTP tests made on the real clock, which the worker check remembers.
+  const T = Math.floor(Date.now() / 1000) + 100000;
+  jobs.createVocabulary(db, u, 1, T);
+  jobs.claim(db, T, false);
+  assert.equal(jobs.vocabularyStatus(db, u, T + 1).workerUp, false, "an old worker's claims do not count");
+  const b = jobs.create(db, user(), book(), T - 1000).job;
+  const c = jobs.claim(db, T + 10, true).job;
+  assert.equal(jobs.vocabularyStatus(db, u, T + 20).workerUp, true);
+  assert.equal(jobs.vocabularyStatus(db, u, T + 10 + 90).workerUp, false, "90 s of silence is offline");
+  jobs.progress(db, c.id, c.lease, { step: "p1" }, T + 150, true);
+  assert.equal(jobs.vocabularyStatus(db, u, T + 160).workerUp, true, "a worker busy on a book still reports in");
+  assert.equal(jobs.vocabularyStatus(db, u, T + 160).now, T + 160);
+  void b;
+});

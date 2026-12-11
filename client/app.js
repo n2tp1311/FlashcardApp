@@ -309,7 +309,11 @@ Object.assign(TRANSLATIONS.en, {
   "vocabulary.fetch": "Fetch now",
   "vocabulary.fetchAgainIn": "Fetch again in {n} min",
   "vocabulary.fetchWaiting": "Waiting for KnowledgeApp…",
-  "vocabulary.fetchWaitingHow": "It starts within a minute while KnowledgeApp is running.",
+  "vocabulary.fetchWaitingHow": "Queued {ago}. KnowledgeApp picks it up within 30 seconds.",
+  "vocabulary.fetchOffline": "KnowledgeApp is offline",
+  "vocabulary.fetchOfflineHow": "Queued {ago}. It starts when KnowledgeApp's computer is back on. Your words stay here.",
+  "vocabulary.agoSeconds": "{n} s ago",
+  "vocabulary.agoMinutes": "{n} min ago",
   "vocabulary.fetchStill": "Still waiting for KnowledgeApp",
   "vocabulary.fetchStillHow": "It runs when KnowledgeApp's computer is on and not making a book. Your words stay here.",
   "vocabulary.fetchStarting": "Adding words…",
@@ -1747,7 +1751,11 @@ Object.assign(TRANSLATIONS.vi, {
   "vocabulary.fetch": "Lấy định nghĩa",
   "vocabulary.fetchAgainIn": "Lấy lại sau {n} phút",
   "vocabulary.fetchWaiting": "Đang chờ KnowledgeApp…",
-  "vocabulary.fetchWaitingHow": "KnowledgeApp bắt đầu trong vòng một phút nếu đang chạy.",
+  "vocabulary.fetchWaitingHow": "Đã xếp hàng {ago}. KnowledgeApp nhận trong vòng 30 giây.",
+  "vocabulary.fetchOffline": "KnowledgeApp đang tắt",
+  "vocabulary.fetchOfflineHow": "Đã xếp hàng {ago}. Việc này bắt đầu khi máy của KnowledgeApp bật lại. Các từ vẫn nằm ở đây.",
+  "vocabulary.agoSeconds": "{n} giây trước",
+  "vocabulary.agoMinutes": "{n} phút trước",
   "vocabulary.fetchStill": "Vẫn đang chờ KnowledgeApp",
   "vocabulary.fetchStillHow": "Việc này chạy khi máy của KnowledgeApp bật và không đang làm sách. Các từ vẫn nằm ở đây.",
   "vocabulary.fetchStarting": "Đang thêm từ…",
@@ -7241,7 +7249,7 @@ var vocabularyFetchTimer = null;
 function loadVocabularyFetch() {
   var wasOpen = vocabularyFetchOpen();
   return store.getVocabularyFetch().then(function(r) {
-    state.vocabularyFetch = { on: true, job: r.job };
+    state.vocabularyFetch = { on: true, job: r.job, at: Date.now() / 1000 };
     if (wasOpen && !vocabularyFetchOpen()) refreshVocabularyQueue(false);
     renderVocabularyFetch();
   }).catch(function() {
@@ -7260,7 +7268,7 @@ function startVocabularyFetch() {
   var btn = document.getElementById("btn-vocabulary-fetch");
   btn.disabled = true;
   store.startVocabularyFetch().then(function(r) {
-    state.vocabularyFetch = { on: true, job: r.job };
+    state.vocabularyFetch = { on: true, job: r.job, at: Date.now() / 1000 };
     renderVocabularyFetch();
   }).catch(function(err) {
     showToast(err.message, "error");
@@ -7270,7 +7278,7 @@ function startVocabularyFetch() {
 
 function cancelVocabularyFetch() {
   store.cancelVocabularyFetch().then(function(r) {
-    state.vocabularyFetch = { on: true, job: r.job };
+    state.vocabularyFetch = { on: true, job: r.job, at: Date.now() / 1000 };
     renderVocabularyFetch();
   }).catch(function() { loadVocabularyFetch(); });
 }
@@ -7289,9 +7297,17 @@ function renderVocabularyFetch() {
   var recent = job && job.finished_at && nowS - job.finished_at < 600;
   var title = "", body = "", kind = "", cancel = false;
   if (f.on && job && job.status === "queued") {
-    var still = nowS - job.created_at > VOCAB_FETCH_STILL_S;
-    title = t(still ? "vocabulary.fetchStill" : "vocabulary.fetchWaiting");
-    body = t(still ? "vocabulary.fetchStillHow" : "vocabulary.fetchWaitingHow");
+    // Counted on the server's clock, so a phone set a few minutes off still shows the wait right.
+    var waited = Math.max(0, Math.round((job.now || nowS) - job.created_at + (nowS - (f.at || nowS))));
+    var ago = waited < 60 ? t("vocabulary.agoSeconds", { n: waited }) : t("vocabulary.agoMinutes", { n: Math.floor(waited / 60) });
+    var still = waited > VOCAB_FETCH_STILL_S;
+    if (job.workerUp === false) {
+      title = t("vocabulary.fetchOffline");
+      body = t("vocabulary.fetchOfflineHow", { ago: ago });
+    } else {
+      title = t(still ? "vocabulary.fetchStill" : "vocabulary.fetchWaiting");
+      body = still ? t("vocabulary.fetchStillHow") : t("vocabulary.fetchWaitingHow", { ago: ago });
+    }
     cancel = true;
   } else if (f.on && job && job.status === "running") {
     title = job.total_units ? t("vocabulary.fetchRunning", { done: job.done_units || 0, total: job.total_units })
@@ -7326,8 +7342,10 @@ function renderVocabularyFetch() {
   if (f.on && (open || wait > 0 || recent)) {
     vocabularyFetchTimer = setTimeout(function() {
       if (getActiveScreen() !== "vocabulary") return;
-      if (open) loadVocabularyFetch(); else renderVocabularyFetch();
-    }, open ? VOCAB_FETCH_POLL_MS : 30000);
+      // Between polls the wait ticks each second, so the page never looks stuck.
+      if (open && Date.now() / 1000 - (state.vocabularyFetch.at || 0) >= VOCAB_FETCH_POLL_MS / 1000) loadVocabularyFetch();
+      else renderVocabularyFetch();
+    }, open ? 1000 : 30000);
   }
 }
 

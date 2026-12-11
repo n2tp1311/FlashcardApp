@@ -110,7 +110,8 @@ test("Fetch now: hidden without a worker; waiting, running, done and failed each
       state.vocabularyFetch = { on: false }; renderVocabularyFetch();
       const off = look();
       const ready = at(null);
-      const queued = at({ status: "queued", created_at: now - 10 });
+      const queued = at({ status: "queued", created_at: now - 10, now, workerUp: true });
+      const offline = at({ status: "queued", created_at: now - 75, now, workerUp: false });
       const still = at({ status: "queued", created_at: now - 300 });
       const running = at({ status: "running", created_at: now - 20, done_units: 3, total_units: 8 });
       const done = at({ status: "done", finished_at: now - 30, nextAt: now + 570, done_units: 8, total_units: 8 });
@@ -118,12 +119,13 @@ test("Fetch now: hidden without a worker; waiting, running, done and failed each
       const failed = at({ status: "failed", finished_at: now - 30, error: "The model did not answer." });
       const old = at({ status: "done", finished_at: now - 4000, nextAt: null, done_units: 8, total_units: 8 });
       const r = btn.getBoundingClientRect();
-      return { off, ready, queued, still, running, done, partial, failed, old,
+      return { off, ready, queued, offline, still, running, done, partial, failed, old,
         fits: r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth };
     }, now);
     assert.equal(out.off.btn, null);
     assert.deepEqual([out.ready.btn, out.ready.disabled, out.ready.box], ["Fetch now", false, null]);
-    assert.match(out.queued.box, /^Waiting for KnowledgeApp….*Cancel$/);
+    assert.match(out.queued.box, /^Waiting for KnowledgeApp…Queued 10 s ago\. KnowledgeApp picks it up within 30 seconds\.Cancel$/);
+    assert.match(out.offline.box, /^KnowledgeApp is offlineQueued 1 min ago\. It starts when/);
     assert.equal(out.queued.disabled, true);
     assert.match(out.still.box, /^Still waiting for KnowledgeApp/);
     assert.match(out.running.box, /Adding words… 3 of 8/);

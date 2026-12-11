@@ -168,7 +168,8 @@ worker.post("/jobs/:id/progress", (req, res) => {
   const { step, done, total, costUsd } = req.body || {};
   if ((step !== undefined && (typeof step !== "string" || step.length > 100)) || !count(done) || !count(total) || !cost(costUsd))
     return res.status(400).json({ error: "step is text; done and total whole numbers; costUsd a number" });
-  const r = jobs.progress(db, req.params.id, lease(req), { step, done, total, costUsd });
+  const r = jobs.progress(db, req.params.id, lease(req), { step, done, total, costUsd }, undefined,
+    String(req.get("x-worker-kinds") || "").includes("vocabulary"));
   if (!r.ok) return res.status(409).json({ error: "Job not held", code: r.code });
   res.json(r);
 });

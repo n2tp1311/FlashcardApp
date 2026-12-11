@@ -15,6 +15,11 @@ const MAX_ATTEMPTS = 3;
 const MAX_WAITING = 5;
 // A finished Fetch now waits this long before the next; a failed one does not, since nothing was spent.
 const VOCAB_GAP = 10 * 60;
+// A worker that can run Fetch now claims every 30 s when idle and reports every minute when
+// busy, so 90 s of silence means none is running: the Mac is off or asleep, or its worker
+// is too old. Kept in memory: after a restart the page says "offline" until the first claim.
+const VOCAB_WORKER_QUIET = 90;
+let vocabWorkerAt = 0;
 const BOOK = "kind IS NULL";
 const STATUSES = ["queued", "running", "done", "failed", "cancelled"];
 
@@ -148,6 +153,7 @@ function remove(db, userId, id) {
 // `vocabulary` false: the worker asking predates Fetch now and would take the job for a book
 // with no file, failing it with a book's error. It is left for a worker that says it can.
 function claim(db, at = now(), vocabulary = true) {
+  if (vocabulary) vocabWorkerAt = at;
   return db.transaction(() => {
     expire(db, at);
     const row = db.prepare(
@@ -193,8 +199,9 @@ function stepIndex(step) {
   return /^sending/.test(step) ? 4 : -1;
 }
 
-function progress(db, id, lease, { step, done, total, costUsd }, at = now()) {
+function progress(db, id, lease, { step, done, total, costUsd }, at = now(), vocabulary = false) {
   if (!held(db, id, lease, at)) return { ok: false, code: "not_held" };
+  if (vocabulary) vocabWorkerAt = at;
   // The first report naming a step is when it began; a resumed job keeps the times it had.
   const i = stepIndex(step);
   let started = null;
@@ -258,6 +265,8 @@ function vocabularyStatus(db, userId, at = now()) {
     "WHERE user_id = ? AND kind = 'vocabulary' ORDER BY created_at DESC, id DESC LIMIT 1").get(userId);
   if (!row) return null;
   row.nextAt = row.status === "done" && row.finished_at + VOCAB_GAP > at ? row.finished_at + VOCAB_GAP : null;
+  row.workerUp = at - vocabWorkerAt < VOCAB_WORKER_QUIET;
+  row.now = at;
   return row;
 }
 
