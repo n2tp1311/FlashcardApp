@@ -148,7 +148,8 @@ const worker = express.Router();
 worker.use(requireWorker);
 
 worker.post("/claim", (req, res) => {
-  res.json({ job: jobs.claim(db).job });
+  const kinds = String(req.get("x-worker-kinds") || "").split(",").map((s) => s.trim());
+  res.json({ job: jobs.claim(db, undefined, kinds.includes("vocabulary")).job });
 });
 
 const lease = (req) => req.get("x-knowledge-lease");

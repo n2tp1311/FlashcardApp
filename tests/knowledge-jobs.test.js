@@ -376,3 +376,15 @@ test("Fetch now over HTTP: status, press, cancel; a 404 without a worker", async
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM vocabulary_requests WHERE id = ?").get("w" + u).n, 1,
     "DELETE /fetch is not DELETE /:id");
 });
+
+test("a worker that does not say it runs Fetch now never claims one", async () => {
+  process.env.PAGES_WORKER_TOKEN = "worker-secret";
+  clear();
+  const u = user();
+  const v = jobs.createVocabulary(db, u, 1).job;
+  assert.equal((await call("POST", "/api/knowledge/worker/claim", { token: "worker-secret" })).body.job, null);
+  assert.equal(jobs.vocabularyStatus(db, u).status, "queued", "it waits for a worker that can");
+  const r = await fetch(base + "/api/knowledge/worker/claim", { method: "POST",
+    headers: { authorization: "Bearer worker-secret", "x-worker-kinds": "book, vocabulary" } });
+  assert.equal((await r.json()).job.id, v.id);
+});

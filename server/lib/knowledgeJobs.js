@@ -145,12 +145,14 @@ function remove(db, userId, id) {
 
 // The oldest queued job of a user with nothing running and an account not suspended. One
 // job per user at a time keeps one user's ten books from holding everyone else's.
-function claim(db, at = now()) {
+// `vocabulary` false: the worker asking predates Fetch now and would take the job for a book
+// with no file, failing it with a book's error. It is left for a worker that says it can.
+function claim(db, at = now(), vocabulary = true) {
   return db.transaction(() => {
     expire(db, at);
     const row = db.prepare(
       "SELECT j.id, j.user_id, j.filename, j.size, j.attempts, j.name, j.language, j.notes, j.source_url, j.kind, u.email, u.name AS user_name FROM knowledge_jobs j JOIN users u ON u.id = j.user_id " +
-      "WHERE j.status = 'queued' AND u.suspended_at IS NULL AND NOT EXISTS (" +
+      "WHERE j.status = 'queued' AND u.suspended_at IS NULL" + (vocabulary ? "" : " AND j.kind IS NULL") + " AND NOT EXISTS (" +
       "  SELECT 1 FROM knowledge_jobs r WHERE r.user_id = j.user_id AND r.status = 'running') " +
       // A word fetch takes seconds and a book an hour, so a fetch goes ahead of books queued before it.
       "ORDER BY j.kind IS NULL, j.created_at, j.id LIMIT 1").get();
