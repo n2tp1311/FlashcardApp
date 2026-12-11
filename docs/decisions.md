@@ -1,3 +1,7 @@
+## 2026-12-11 — A quiz's wrong options must be wrong
+
+The user sent a question where the "wrong" option, the card they had mixed up before ("Early Stopping — definition"), said nearly what the right one did ("Early Stopping — mechanism"). Both were true of early stopping. Wrong options now skip any card whose term shares the part before " — ", and any answer sharing 60% of its words with the right one. This applies to the mixed-up partner too. The cost: a lesson made of one idea's sides can have fewer than four options. The Mixed up drill keeps the pair, since it exists to tell them apart.
+
 ## 2026-12-11 — Vocabulary says when KnowledgeApp is offline
 
 The user saw a fetch waiting under "starts within a minute" with no progress and nothing to explain it. The worker on the Mac was still the old one, so nothing would ever pick the job up. FlashcardApp now notes when a worker able to run a fetch last called. The page says "KnowledgeApp is offline" after 90 seconds without one, and counts the wait each second. The note is kept in memory, so for up to 30 seconds after a server restart the page says offline even while a worker is running.

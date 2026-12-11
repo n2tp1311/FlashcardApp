@@ -819,6 +819,16 @@ knowing the term. The random part keeps the same three from coming back every ti
 too small to let a one-word option in when sentence-length ones exist. Cloze answers are
 scored the same way.
 
+**A wrong option must be wrong.** Two kinds of card never become one. The first is a card
+about the same idea: its term starts the same before " — ", as in "Early Stopping —
+definition" and "Early Stopping — mechanism" (`quizSameConcept`). The second is an answer
+that shares at least 60% of its words with the right one (`quizTooClose`, Dice over words of
+three letters or more). The rule covers `quizMixRival` too, which passes over such a partner
+for the next one. The user met a question where "halts training when overfitting begins,
+retaining the parameters…" stood as wrong beside "halts training whenever overfitting
+begins…" as right. Both were true of early stopping, so the question had no wrong answer to
+rule out. The Mixed up drill is untouched: telling those two apart is the point there.
+
 **MCQ options are only as good as the card.** The app never invents an MCQ distractor;
 if a card's own `distractors` contains a correct statement, the quiz will show two right
 answers. Such a card has to be edited.
