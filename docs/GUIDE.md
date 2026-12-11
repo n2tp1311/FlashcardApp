@@ -832,8 +832,9 @@ rule out. The Mixed up drill is untouched: telling those two apart is the point 
 **A saved word's example stays hidden in a quiz.** A Vocabulary card's definition ends with
 "Example: …", and the sentence uses the word, so as an option or a backwards question it
 gave the answer away. `quizHideExample` cuts it from the options, the blanked question and
-what the speaker reads. Flashcards still show it, and a backwards question shows it once
-answered, when the blanks are filled in.
+what the speaker reads. Once answered it comes back: in small italics under each option
+(`renderQuizOptionText`), or in the filled-in backwards question, and going back to the card
+shows it again. Flashcards always show it.
 
 **MCQ options are only as good as the card.** The app never invents an MCQ distractor;
 if a card's own `distractors` contains a correct statement, the quiz will show two right

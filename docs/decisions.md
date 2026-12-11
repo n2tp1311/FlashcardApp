@@ -1,3 +1,7 @@
+## 2026-12-11 — A saved word's example shows once the quiz question is answered
+
+The user asked to see the example after answering, and to find it again by going back. Each option now shows its example in small italics under it once answered, and on replay. Under every option rather than only the right one: the wrong words' examples teach them too, and the options were already the place the eye is.
+
 ## 2026-12-11 — A saved word's example stays hidden in a quiz
 
 The user asked that a quiz on Vocabulary not show the example. The example sentence is stored at the end of the definition and uses the word itself, so every option and every backwards question gave its answer away. The quiz now cuts it before showing. It is cut on display, not on the card, so flashcards keep it and the answer check is unchanged. The cost: it relies on the exact "\n\nExample: " the server writes; a card edited to another layout shows its example again.
