@@ -1,3 +1,7 @@
+## 2026-12-11 — Vocabulary is word cards, and delete has Undo
+
+The user asked to redesign the Vocabulary screen. It was two wide cards to a row with a red Delete on each, so eight words were eight red buttons and most of the width was empty. Three options were previewed: a queue of rows, word cards, and chips with a detail panel. The user chose word cards. Each card shows the sentence with the saved word marked, since the sentence is what tells KnowledgeApp which sense to define. Delete is a quiet bin icon with Undo in the toast instead of a confirmation dialog. Add word became an outline button, keeping the filled one free for Fetch now, previewed with it and next to be built.
+
 ## 2026-12-10 — Q W A S answer a quiz
 
 The user asked for Q, W, A and S to answer options 1 to 4, so the left hand answers without reaching for the number row. None of the four was a quiz key yet (the card tools are E, F, D; voice, music and source are V, M, B). They are ignored with ⌘, Ctrl or Alt held, since ⌘W and ⌘Q close the tab and the browser. True/False takes Q and W only, as it takes 1 and 2.

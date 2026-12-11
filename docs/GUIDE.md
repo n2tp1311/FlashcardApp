@@ -2048,7 +2048,13 @@ keeps the cursor, so a lost response is simply read again.
   **in the same context** (`lib/vocabularyDup.js`): "bank" by a river and "bank" that
   lends are two cards worth having, and the context is what tells KnowledgeApp which
   sense to define. A completed request counts only while its card exists, so deleting
-  the card is how a word gets saved again. On the Vocabulary screen `N` opens Add word,
+  the card is how a word gets saved again. The Vocabulary screen is word cards, as many to
+  a row as fit at 250px: the word, its sentence cut at two lines with the word marked (the
+  sense KnowledgeApp will define), and where it came from, under a bar counting the words
+  waiting. Delete is a bin icon that asks nothing: the card leaves at once and the request
+  is deleted 8 seconds later unless the toast's Undo is pressed (`VOCABULARY_UNDO_MS`, as
+  long as an action toast stays up). A red Delete on every card had shouted over the words,
+  and a dialog for each was slower than undoing the rare slip. On the Vocabulary screen `N` opens Add word,
   as `N` adds on the class, lesson and Home screens.
 - **Saved words from an e-reader.** `POST /api/vocabulary` also takes a personal API
   token (`Authorization: Bearer`), so `scripts/picco-vocab.js` can send words clipped on a
@@ -2586,7 +2592,7 @@ Most study happens on an iPhone, and several decisions are about it:
   left; the weekly accuracy chart on the right. Bars 1,400px long were hard to compare.
   The Dashboard already spanned the window like Home and was left as it was.
 - **Vocabulary and Achievements on a wide screen span the window** (1100px and up), where
-  they were 900px columns. Saved words sit two to a row; each achievement group is a row
+  they were 900px columns. Saved words are word cards (below); each achievement group is a row
   like Study Setup, its name and count on the left and its badges beside it. A wider badge
   grid with the names above each group was the other option previewed.
 - **The grades are the bottom row** of the flashcard screen, the Prev/Next arrows the row above.
