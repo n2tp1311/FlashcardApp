@@ -804,7 +804,8 @@ try {
     language    TEXT,
     notes       TEXT,
     source_url  TEXT,
-    notice      TEXT
+    notice      TEXT,
+    kind        TEXT
   )`);
 } catch (_) {}
 // When each of KnowledgeApp's five steps began, as a JSON array, so My books can say how long each took.
@@ -818,6 +819,9 @@ for (const col of ["name", "language", "notes"]) {
 for (const col of ["source_url", "notice"]) {
   try { db.exec(`ALTER TABLE knowledge_jobs ADD COLUMN ${col} TEXT`); } catch (_) {}
 }
+// 'vocabulary': the user pressed Fetch now on Vocabulary and the worker defines their waiting
+// words; NULL is a book. Same queue, lease and reports, so nothing else on the Mac has to run.
+try { db.exec("ALTER TABLE knowledge_jobs ADD COLUMN kind TEXT"); } catch (_) {}
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_knowledge_jobs_user ON knowledge_jobs(user_id, created_at)"); } catch (_) {}
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_knowledge_jobs_status ON knowledge_jobs(status, created_at)"); } catch (_) {}
 

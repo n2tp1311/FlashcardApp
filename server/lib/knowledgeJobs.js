@@ -13,6 +13,9 @@ const LEASE = 10 * 60;
 // A book that stops its worker three times is failed rather than retried forever.
 const MAX_ATTEMPTS = 3;
 const MAX_WAITING = 5;
+// A finished Fetch now waits this long before the next; a failed one does not, since nothing was spent.
+const VOCAB_GAP = 10 * 60;
+const BOOK = "kind IS NULL";
 const STATUSES = ["queued", "running", "done", "failed", "cancelled"];
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -64,7 +67,7 @@ function uniqueName(db, userId, name) {
 function create(db, userId, { filename, file, size, name, language, notes, sourceUrl }, at = now()) {
   language = String(language || "");
   if (language && !LANGUAGES.includes(language)) return { ok: false, code: "bad_language" };
-  const waiting = db.prepare("SELECT COUNT(*) AS n FROM knowledge_jobs WHERE user_id = ? AND status IN ('queued','running')")
+  const waiting = db.prepare("SELECT COUNT(*) AS n FROM knowledge_jobs WHERE user_id = ? AND status IN ('queued','running') AND " + BOOK)
     .get(userId).n;
   if (waiting >= MAX_WAITING) return { ok: false, code: "too_many_jobs", limit: MAX_WAITING };
   const id = "kj_" + crypto.randomBytes(9).toString("base64url");
@@ -88,7 +91,7 @@ function get(db, userId, id) {
 function list(db, userId, limit = 50) {
   const cols = PUBLIC.split(", ").map((c) => "j." + c).join(", ");
   return db.prepare(`SELECT ${cols}, j.file, l.pages, l.status AS pages_status FROM knowledge_jobs j ` +
-    "LEFT JOIN page_ledger l ON l.job_id = j.id WHERE j.user_id = ? ORDER BY j.created_at DESC, j.id DESC LIMIT ?")
+    "LEFT JOIN page_ledger l ON l.job_id = j.id WHERE j.user_id = ? AND j.kind IS NULL ORDER BY j.created_at DESC, j.id DESC LIMIT ?")
     .all(userId, limit);
 }
 
@@ -123,7 +126,7 @@ function retry(db, userId, id) {
   const row = db.prepare("SELECT status FROM knowledge_jobs WHERE id = ? AND user_id = ?").get(id, userId);
   if (!row) return { ok: false, code: "not_found" };
   if (row.status !== "failed") return { ok: false, code: "not_failed" };
-  const waiting = db.prepare("SELECT COUNT(*) AS n FROM knowledge_jobs WHERE user_id = ? AND status IN ('queued','running')")
+  const waiting = db.prepare("SELECT COUNT(*) AS n FROM knowledge_jobs WHERE user_id = ? AND status IN ('queued','running') AND " + BOOK)
     .get(userId).n;
   if (waiting >= MAX_WAITING) return { ok: false, code: "too_many_jobs", limit: MAX_WAITING };
   db.prepare("UPDATE knowledge_jobs SET status = 'queued', error = NULL, step = NULL, done_units = NULL, total_units = NULL, " +
@@ -146,10 +149,11 @@ function claim(db, at = now()) {
   return db.transaction(() => {
     expire(db, at);
     const row = db.prepare(
-      "SELECT j.id, j.user_id, j.filename, j.size, j.attempts, j.name, j.language, j.notes, j.source_url, u.email, u.name AS user_name FROM knowledge_jobs j JOIN users u ON u.id = j.user_id " +
+      "SELECT j.id, j.user_id, j.filename, j.size, j.attempts, j.name, j.language, j.notes, j.source_url, j.kind, u.email, u.name AS user_name FROM knowledge_jobs j JOIN users u ON u.id = j.user_id " +
       "WHERE j.status = 'queued' AND u.suspended_at IS NULL AND NOT EXISTS (" +
       "  SELECT 1 FROM knowledge_jobs r WHERE r.user_id = j.user_id AND r.status = 'running') " +
-      "ORDER BY j.created_at, j.id LIMIT 1").get();
+      // A word fetch takes seconds and a book an hour, so a fetch goes ahead of books queued before it.
+      "ORDER BY j.kind IS NULL, j.created_at, j.id LIMIT 1").get();
     if (!row) return { job: null };
     const lease = crypto.randomBytes(24).toString("base64url");
     db.prepare("UPDATE knowledge_jobs SET status = 'running', lease = ?, lease_until = ?, attempts = attempts + 1, " +
@@ -157,7 +161,7 @@ function claim(db, at = now()) {
     return {
       job: { id: row.id, userId: row.user_id, filename: row.filename, size: row.size, attempt: row.attempts + 1,
         name: row.name || (row.source_url ? "" : nameFromFile(row.filename)), language: row.language || "", notes: row.notes || "",
-        sourceUrl: row.source_url || "",
+        sourceUrl: row.source_url || "", kind: row.kind || "book",
         // The worker labels the user's store with these, so `ka ui` can say whose it is.
         userEmail: row.email, userName: row.user_name,
         lease, leaseUntil: at + LEASE },
@@ -232,5 +236,28 @@ function finish(db, id, lease, { ok, error, costUsd, classId }, at = now()) {
   return { ok: true, file: ok ? job.file : null };
 }
 
-module.exports = { LEASE, MAX_ATTEMPTS, MAX_WAITING, STATUSES, LANGUAGES, nameFromFile, youtubeUrl, create, get, list, cancel, retry, remove, claim, held, heldByLease,
+// Fetch now on Vocabulary: one waiting or running at a time (pressing again returns it), none
+// while the user has no word waiting, and VOCAB_GAP after one that finished.
+function createVocabulary(db, userId, pending, at = now()) {
+  const open = db.prepare("SELECT id FROM knowledge_jobs WHERE user_id = ? AND kind = 'vocabulary' AND status IN ('queued','running')").get(userId);
+  if (open) return { ok: true, job: vocabularyStatus(db, userId, at) };
+  if (!pending) return { ok: false, code: "no_words" };
+  const last = db.prepare("SELECT MAX(finished_at) AS t FROM knowledge_jobs WHERE user_id = ? AND kind = 'vocabulary' AND status = 'done'").get(userId).t;
+  if (last && last + VOCAB_GAP > at) return { ok: false, code: "too_soon", nextAt: last + VOCAB_GAP };
+  const id = "kj_" + crypto.randomBytes(9).toString("base64url");
+  db.prepare("INSERT INTO knowledge_jobs (id, user_id, filename, file, size, status, created_at, kind) VALUES (?, ?, 'vocabulary', '', 0, 'queued', ?, 'vocabulary')")
+    .run(id, userId, at);
+  return { ok: true, job: vocabularyStatus(db, userId, at) };
+}
+
+// The user's latest Fetch now, with when the next may start (nextAt), or null if they never pressed it.
+function vocabularyStatus(db, userId, at = now()) {
+  const row = db.prepare("SELECT id, status, done_units, total_units, error, created_at, started_at, finished_at FROM knowledge_jobs " +
+    "WHERE user_id = ? AND kind = 'vocabulary' ORDER BY created_at DESC, id DESC LIMIT 1").get(userId);
+  if (!row) return null;
+  row.nextAt = row.status === "done" && row.finished_at + VOCAB_GAP > at ? row.finished_at + VOCAB_GAP : null;
+  return row;
+}
+
+module.exports = { LEASE, VOCAB_GAP, createVocabulary, vocabularyStatus, MAX_ATTEMPTS, MAX_WAITING, STATUSES, LANGUAGES, nameFromFile, youtubeUrl, create, get, list, cancel, retry, remove, claim, held, heldByLease,
   progress, nameFromWorker, finish };

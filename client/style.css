@@ -5280,6 +5280,7 @@ button.leech-pill:hover { filter: brightness(0.96); }
 
 /* Vocabulary queue */
 .vocabulary-page-intro,
+.vocabulary-fetch-status,
 .vocabulary-list { width: 100%; max-width: 900px; margin-left: auto; margin-right: auto; }
 .vocabulary-page-intro {
   display: flex; align-items: center; gap: 12px; margin-top: 2px; margin-bottom: 14px; padding: 12px 14px;
@@ -5287,6 +5288,25 @@ button.leech-pill:hover { filter: brightness(0.96); }
 }
 .vocabulary-page-intro b { display: block; color: var(--text); font-size: 0.9375rem; }
 .vocabulary-count { font-size: 1.5rem; font-weight: 800; line-height: 1; color: var(--primary); }
+#btn-vocabulary-fetch { margin-left: auto; flex: none; }
+.vocabulary-fetch-status {
+  display: flex; align-items: flex-start; gap: 10px; margin: -4px 0 14px; padding: 10px 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.875rem; color: var(--text2);
+}
+.vocabulary-fetch-status b { display: block; color: var(--text); }
+.vocabulary-fetch-status > .btn { margin-left: auto; align-self: center; }
+.vocabulary-fetch-status.ok { border-color: var(--success); background: var(--success-light); }
+.vocabulary-fetch-status.err { border-color: var(--danger); background: var(--danger-light); }
+.vocabulary-fetch-spin {
+  flex: none; width: 14px; height: 14px; margin-top: 3px; border-radius: 50%;
+  border: 2px solid var(--border); border-top-color: var(--primary); animation: vocab-spin 1s linear infinite;
+}
+@keyframes vocab-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .vocabulary-fetch-spin { animation: none; } }
+@media (max-width: 600px) {
+  .vocabulary-page-intro { flex-wrap: wrap; }
+  #btn-vocabulary-fetch { margin-left: 0; width: 100%; }
+}
 .vocabulary-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .vocabulary-request {
   position: relative;
@@ -5492,6 +5512,7 @@ button.leech-pill:hover { filter: brightness(0.96); }
 @media (min-width: 1100px) {
   #screen-vocabulary, #screen-achievements { padding-left: 28px; padding-right: 28px; }
   .vocabulary-page-intro, .vocabulary-list, .ach-page { max-width: none; }
+  .vocabulary-fetch-status { max-width: none; }
   .ach-list { gap: 0; }
   .ach-group { grid-template-columns: 180px minmax(0, 1fr); column-gap: 24px; align-items: start; padding: 18px 0; border-top: 1px solid var(--border); }
   .ach-group-h { padding-top: 6px; }

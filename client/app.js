@@ -306,6 +306,21 @@ Object.assign(TRANSLATIONS.en, {
   "vocabulary.waitingWhere": "KnowledgeApp adds them to English Vocabulary › Saved Words.",
   "vocabulary.deleteWord": "Delete ‘{word}’",
   "vocabulary.removed": "Removed ‘{word}’",
+  "vocabulary.fetch": "Fetch now",
+  "vocabulary.fetchAgainIn": "Fetch again in {n} min",
+  "vocabulary.fetchWaiting": "Waiting for KnowledgeApp…",
+  "vocabulary.fetchWaitingHow": "It starts within a minute while KnowledgeApp is running.",
+  "vocabulary.fetchStill": "Still waiting for KnowledgeApp",
+  "vocabulary.fetchStillHow": "It runs when KnowledgeApp's computer is on and not making a book. Your words stay here.",
+  "vocabulary.fetchStarting": "Adding words…",
+  "vocabulary.fetchRunning": "Adding words… {done} of {total}",
+  "vocabulary.fetchDone": "{n} words added",
+  "vocabulary.fetchDone_one": "{n} word added",
+  "vocabulary.fetchDoneWhere": "They are in English Vocabulary › Saved Words.",
+  "vocabulary.fetchPartial": "{n} could not be defined and are still here.",
+  "vocabulary.fetchPartial_one": "{n} could not be defined and is still here.",
+  "vocabulary.fetchFailed": "Couldn't fetch the words",
+  "vocabulary.fetchFailedHow": "{message} Your words are still here.",
   "vocabulary.enterWord": "Enter a word or phrase.",
   "vocabulary.addError": "Couldn't add the word: {message}",
   "vocabulary.deleteError": "Couldn't remove the word: {message}",
@@ -1423,6 +1438,8 @@ Object.assign(TRANSLATIONS.en, {
   "error.cramTestAt": "Choose a test time within the next year.",
   "error.cramName": "Give the cram a name, up to 80 characters.",
   "error.vocabSelection": "Select between 1 and 1000 characters to save.",
+  "error.vocabNoWords": "No words are waiting.",
+  "error.vocabTooSoon": "Words were fetched a moment ago. Try again in a few minutes.",
   "error.vocabContext": "The text around the selection is too long to save.",
   "error.rateLimited": "Too many requests. Try again later.",
   "error.missingFields": "Please fill in all fields.",
@@ -1727,6 +1744,19 @@ Object.assign(TRANSLATIONS.vi, {
   "vocabulary.waitingWhere": "KnowledgeApp thêm chúng vào English Vocabulary › Saved Words.",
   "vocabulary.deleteWord": "Xóa ‘{word}’",
   "vocabulary.removed": "Đã xóa ‘{word}’",
+  "vocabulary.fetch": "Lấy định nghĩa",
+  "vocabulary.fetchAgainIn": "Lấy lại sau {n} phút",
+  "vocabulary.fetchWaiting": "Đang chờ KnowledgeApp…",
+  "vocabulary.fetchWaitingHow": "KnowledgeApp bắt đầu trong vòng một phút nếu đang chạy.",
+  "vocabulary.fetchStill": "Vẫn đang chờ KnowledgeApp",
+  "vocabulary.fetchStillHow": "Việc này chạy khi máy của KnowledgeApp bật và không đang làm sách. Các từ vẫn nằm ở đây.",
+  "vocabulary.fetchStarting": "Đang thêm từ…",
+  "vocabulary.fetchRunning": "Đang thêm từ… {done}/{total}",
+  "vocabulary.fetchDone": "Đã thêm {n} từ",
+  "vocabulary.fetchDoneWhere": "Chúng nằm trong English Vocabulary › Saved Words.",
+  "vocabulary.fetchPartial": "{n} từ chưa định nghĩa được, vẫn nằm ở đây.",
+  "vocabulary.fetchFailed": "Không lấy được định nghĩa",
+  "vocabulary.fetchFailedHow": "{message} Các từ vẫn nằm ở đây.",
   "vocabulary.enterWord": "Hãy nhập một từ hoặc cụm từ.",
   "vocabulary.addError": "Không thể thêm từ: {message}",
   "vocabulary.deleteError": "Không thể xóa từ: {message}",
@@ -2790,6 +2820,8 @@ Object.assign(TRANSLATIONS.vi, {
   "error.cramTestAt": "Chọn thời gian thi trong vòng một năm tới.",
   "error.cramName": "Đặt tên cho đợt ôn thi, tối đa 80 ký tự.",
   "error.vocabSelection": "Chọn từ 1 đến 1000 ký tự để lưu.",
+  "error.vocabNoWords": "Không có từ nào đang chờ.",
+  "error.vocabTooSoon": "Vừa lấy định nghĩa xong. Thử lại sau vài phút.",
   "error.vocabContext": "Đoạn văn quanh phần đã chọn quá dài để lưu.",
   "error.rateLimited": "Quá nhiều yêu cầu. Vui lòng thử lại sau.",
   "error.missingFields": "Vui lòng điền đầy đủ thông tin.",
@@ -7197,6 +7229,106 @@ function openUpstreamScreen() {
 function openVocabularyScreen() {
   showScreen("vocabulary");
   refreshVocabularyQueue(true);
+  loadVocabularyFetch();
+}
+
+// Fetch now: a job in FlashcardApp's book queue that KnowledgeApp's worker claims within its
+// 30-second poll. The page asks how it is going every few seconds while it is open on screen.
+var VOCAB_FETCH_POLL_MS = 5000;
+var VOCAB_FETCH_STILL_S = 120;
+var vocabularyFetchTimer = null;
+
+function loadVocabularyFetch() {
+  var wasOpen = vocabularyFetchOpen();
+  return store.getVocabularyFetch().then(function(r) {
+    state.vocabularyFetch = { on: true, job: r.job };
+    if (wasOpen && !vocabularyFetchOpen()) refreshVocabularyQueue(false);
+    renderVocabularyFetch();
+  }).catch(function() {
+    // A 404 is a server with no worker; anything else hides the button too rather than offer a dead one.
+    state.vocabularyFetch = { on: false };
+    renderVocabularyFetch();
+  });
+}
+
+function vocabularyFetchOpen() {
+  var job = state.vocabularyFetch && state.vocabularyFetch.job;
+  return !!job && (job.status === "queued" || job.status === "running");
+}
+
+function startVocabularyFetch() {
+  var btn = document.getElementById("btn-vocabulary-fetch");
+  btn.disabled = true;
+  store.startVocabularyFetch().then(function(r) {
+    state.vocabularyFetch = { on: true, job: r.job };
+    renderVocabularyFetch();
+  }).catch(function(err) {
+    showToast(err.message, "error");
+    loadVocabularyFetch();
+  });
+}
+
+function cancelVocabularyFetch() {
+  store.cancelVocabularyFetch().then(function(r) {
+    state.vocabularyFetch = { on: true, job: r.job };
+    renderVocabularyFetch();
+  }).catch(function() { loadVocabularyFetch(); });
+}
+
+function renderVocabularyFetch() {
+  var f = state.vocabularyFetch || {}, job = f.job, nowS = Date.now() / 1000;
+  var btn = document.getElementById("btn-vocabulary-fetch");
+  var box = document.getElementById("vocabulary-fetch-status");
+  var open = vocabularyFetchOpen();
+  var wait = job && job.nextAt && job.nextAt > nowS ? Math.ceil((job.nextAt - nowS) / 60) : 0;
+  btn.classList.toggle("hidden", !f.on);
+  btn.disabled = open || wait > 0 || !(state.vocabularyRequests || []).length;
+  btn.textContent = wait ? t("vocabulary.fetchAgainIn", { n: wait }) : t("vocabulary.fetch");
+
+  // A finished or failed fetch is told for as long as the 10-minute wait, then the box goes.
+  var recent = job && job.finished_at && nowS - job.finished_at < 600;
+  var title = "", body = "", kind = "", cancel = false;
+  if (f.on && job && job.status === "queued") {
+    var still = nowS - job.created_at > VOCAB_FETCH_STILL_S;
+    title = t(still ? "vocabulary.fetchStill" : "vocabulary.fetchWaiting");
+    body = t(still ? "vocabulary.fetchStillHow" : "vocabulary.fetchWaitingHow");
+    cancel = true;
+  } else if (f.on && job && job.status === "running") {
+    title = job.total_units ? t("vocabulary.fetchRunning", { done: job.done_units || 0, total: job.total_units })
+      : t("vocabulary.fetchStarting");
+  } else if (f.on && job && job.status === "done" && recent) {
+    var added = job.done_units || 0, missed = (job.total_units || 0) - added;
+    title = t("vocabulary.fetchDone", { n: added });
+    body = missed > 0 ? t("vocabulary.fetchPartial", { n: missed }) : t("vocabulary.fetchDoneWhere");
+    kind = missed > 0 ? "err" : "ok";
+  } else if (f.on && job && job.status === "failed" && recent) {
+    title = t("vocabulary.fetchFailed");
+    body = t("vocabulary.fetchFailedHow", { message: job.error || "" }).trim();
+    kind = "err";
+  }
+  box.className = "vocabulary-fetch-status" + (kind ? " " + kind : "") + (title ? "" : " hidden");
+  box.textContent = "";
+  if (title) {
+    if (open) { var spin = document.createElement("span"); spin.className = "vocabulary-fetch-spin"; box.appendChild(spin); }
+    var text = document.createElement("div");
+    var b = document.createElement("b"); b.textContent = title; text.appendChild(b);
+    if (body) { var p = document.createElement("span"); p.textContent = body; text.appendChild(p); }
+    box.appendChild(text);
+    if (cancel) {
+      var c = document.createElement("button");
+      c.type = "button"; c.className = "btn btn-ghost btn-sm"; c.textContent = t("common.cancel");
+      c.addEventListener("click", cancelVocabularyFetch);
+      box.appendChild(c);
+    }
+  }
+
+  clearTimeout(vocabularyFetchTimer);
+  if (f.on && (open || wait > 0 || recent)) {
+    vocabularyFetchTimer = setTimeout(function() {
+      if (getActiveScreen() !== "vocabulary") return;
+      if (open) loadVocabularyFetch(); else renderVocabularyFetch();
+    }, open ? VOCAB_FETCH_POLL_MS : 30000);
+  }
 }
 
 // As long as an action toast stays up (showToast), so Undo is never shown for a word already gone.
@@ -7273,6 +7405,7 @@ function renderVocabularyQueue() {
     item.appendChild(remove);
     list.appendChild(item);
   });
+  if (state.vocabularyFetch) renderVocabularyFetch();
 }
 
 // The saved word inside its sentence, marked, so the sense KnowledgeApp will define stands out.
@@ -7711,6 +7844,7 @@ document.getElementById("btn-vocabulary-back").addEventListener("click", functio
   showScreen("home");
 });
 document.getElementById("btn-vocabulary-add").addEventListener("click", openAddVocabularyModal);
+document.getElementById("btn-vocabulary-fetch").addEventListener("click", startVocabularyFetch);
 document.getElementById("btn-vocabulary-add-save").addEventListener("click", addVocabularyRequest);
 
 /* ============================
@@ -17448,6 +17582,9 @@ var SQLiteAdapter = (function() {
     adminSetPlan: function(id, plan, expiresOn, note) { return req("POST", "/admin/users/" + encodeURIComponent(id) + "/plan", { plan: plan, expiresOn: expiresOn, note: note }); },
     adminAdjustPages: function(id, delta, note) { return req("POST", "/admin/users/" + encodeURIComponent(id) + "/pages", { delta: delta, note: note }); },
     deleteVocabularyRequest: function(id) { return req("DELETE", "/vocabulary/" + encodeURIComponent(id)); },
+    getVocabularyFetch: function() { return req("GET", "/vocabulary/fetch"); },
+    startVocabularyFetch: function() { return req("POST", "/vocabulary/fetch"); },
+    cancelVocabularyFetch: function() { return req("DELETE", "/vocabulary/fetch"); },
     importFlashcards: function(payload) { return req("POST", "/import/flashcards", payload); },
 
     getLessons:   function(classId) { return req("GET",    "/classes/" + classId + "/lessons"); },

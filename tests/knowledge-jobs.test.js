@@ -17,6 +17,7 @@ db.exec(`
   CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT, name TEXT, suspended_at INTEGER);
   CREATE TABLE api_tokens (id TEXT PRIMARY KEY, user_id TEXT, token_hash TEXT, last_used_at INTEGER);
   CREATE TABLE classes (id TEXT PRIMARY KEY, user_id TEXT, name TEXT);
+  CREATE TABLE vocabulary_requests (id TEXT PRIMARY KEY, user_id TEXT, status TEXT);
 `);
 const schema = fs.readFileSync(path.join(root, "server/db.js"), "utf8");
 for (const t of ["knowledge_jobs", "page_ledger"])
@@ -129,6 +130,7 @@ app.get("/api/integrations/knowledge/ping", require(path.join(root, "server/midd
   (req, res) => res.json({ userId: req.userId }));
 app.use((req, _res, next) => { req.session = { userId: req.get("x-user") || undefined }; next(); });
 app.use("/api/knowledge/jobs", knowledge.user);
+app.use("/api/vocabulary", require(path.join(root, "server/routes/vocabulary")));
 
 let base, server;
 test.before(() => new Promise((ok) => { server = app.listen(0, "127.0.0.1", () => { base = "http://127.0.0.1:" + server.address().port; ok(); }); }));
@@ -322,4 +324,55 @@ test("a YouTube link is a job without a file: the worker names it and leaves a n
   const named = await call("POST", "/api/knowledge/jobs/link",
     { user: u, body: { url: "https://youtu.be/abc", name: "Mine", language: "Vietnamese" } });
   assert.deepEqual([named.body.name, named.body.language], ["Mine", "Vietnamese"]);
+});
+
+test("Fetch now: one at a time, only with words waiting, 10 minutes after one finished, and never on My books", () => {
+  clear();
+  const u = user(), other = user();
+  assert.equal(jobs.vocabularyStatus(db, u, 100), null);
+  assert.deepEqual(jobs.createVocabulary(db, u, 0, 100), { ok: false, code: "no_words" });
+  const b = jobs.create(db, u, book(), 100).job;
+  const v = jobs.createVocabulary(db, u, 3, 101).job;
+  assert.equal(v.status, "queued");
+  assert.equal(jobs.createVocabulary(db, u, 3, 102).job.id, v.id, "pressing again returns the waiting fetch");
+  assert.equal(jobs.list(db, u).some((j) => j.id === v.id), false, "a fetch is not a book on My books");
+  for (let i = 0; i < 4; i++) jobs.create(db, u, book(), 103);
+  assert.equal(jobs.create(db, u, book(), 104).code, "too_many_jobs", "five books may still wait beside a fetch");
+
+  const c = jobs.claim(db, 200).job;
+  assert.deepEqual([c.id, c.kind], [v.id, "vocabulary"], "the fetch goes ahead of the book queued before it");
+  jobs.progress(db, c.id, c.lease, { done: 6, total: 8 }, 201);
+  jobs.finish(db, c.id, c.lease, { ok: true }, 210);
+  const done = jobs.vocabularyStatus(db, u, 300);
+  assert.deepEqual([done.status, done.done_units, done.total_units, done.nextAt], ["done", 6, 8, 210 + jobs.VOCAB_GAP]);
+  assert.deepEqual(jobs.createVocabulary(db, u, 2, 300), { ok: false, code: "too_soon", nextAt: 210 + jobs.VOCAB_GAP });
+  assert.equal(jobs.createVocabulary(db, u, 2, 210 + jobs.VOCAB_GAP).ok, true);
+
+  // A failed fetch spent nothing, so it does not hold the next one back.
+  clear();
+  const f = jobs.createVocabulary(db, other, 1, 1000).job;
+  const fc = jobs.claim(db, 1001).job;
+  assert.equal(fc.id, f.id);
+  jobs.finish(db, fc.id, fc.lease, { ok: false, error: "model down" }, 1002);
+  assert.equal(jobs.vocabularyStatus(db, other, 1003).nextAt, null);
+  assert.equal(jobs.createVocabulary(db, other, 1, 1003).ok, true);
+});
+
+test("Fetch now over HTTP: status, press, cancel; a 404 without a worker", async () => {
+  clear();
+  const u = user();
+  delete process.env.PAGES_WORKER_TOKEN;
+  assert.equal((await call("GET", "/api/vocabulary/fetch", { user: u })).body.code, "worker_off");
+  process.env.PAGES_WORKER_TOKEN = "worker-secret";
+  assert.equal((await call("GET", "/api/vocabulary/fetch")).status, 401);
+  assert.deepEqual((await call("GET", "/api/vocabulary/fetch", { user: u })).body, { job: null });
+  assert.equal((await call("POST", "/api/vocabulary/fetch", { user: u })).body.code, "vocabNoWords");
+  db.prepare("INSERT INTO vocabulary_requests (id, user_id, status) VALUES (?, ?, 'pending')").run("w" + u, u);
+  const press = await call("POST", "/api/vocabulary/fetch", { user: u });
+  assert.equal(press.body.job.status, "queued");
+  const cancel = await call("DELETE", "/api/vocabulary/fetch", { user: u });
+  assert.equal(cancel.body.job.status, "cancelled");
+  assert.equal((await call("DELETE", "/api/vocabulary/fetch", { user: u })).status, 404);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM vocabulary_requests WHERE id = ?").get("w" + u).n, 1,
+    "DELETE /fetch is not DELETE /:id");
 });

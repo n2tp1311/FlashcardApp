@@ -97,3 +97,75 @@ test("without Undo the word is deleted on the server; a phone shows one card a r
     assert.deepEqual(await page.evaluate(() => window.deleted), ["a"]);
   } finally { await page.close(); }
 });
+
+test("Fetch now: hidden without a worker; waiting, running, done and failed each say so; a phone keeps it on screen", async () => {
+  const page = await open(360);
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const out = await page.evaluate((now) => {
+      const btn = document.getElementById("btn-vocabulary-fetch"), box = document.getElementById("vocabulary-fetch-status");
+      const look = () => ({ btn: btn.classList.contains("hidden") ? null : btn.textContent, disabled: btn.disabled,
+        box: box.classList.contains("hidden") ? null : box.textContent, cls: box.className });
+      const at = (job) => { state.vocabularyFetch = { on: true, job }; renderVocabularyFetch(); return look(); };
+      state.vocabularyFetch = { on: false }; renderVocabularyFetch();
+      const off = look();
+      const ready = at(null);
+      const queued = at({ status: "queued", created_at: now - 10 });
+      const still = at({ status: "queued", created_at: now - 300 });
+      const running = at({ status: "running", created_at: now - 20, done_units: 3, total_units: 8 });
+      const done = at({ status: "done", finished_at: now - 30, nextAt: now + 570, done_units: 8, total_units: 8 });
+      const partial = at({ status: "done", finished_at: now - 30, nextAt: now + 570, done_units: 6, total_units: 8 });
+      const failed = at({ status: "failed", finished_at: now - 30, error: "The model did not answer." });
+      const old = at({ status: "done", finished_at: now - 4000, nextAt: null, done_units: 8, total_units: 8 });
+      const r = btn.getBoundingClientRect();
+      return { off, ready, queued, still, running, done, partial, failed, old,
+        fits: r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth };
+    }, now);
+    assert.equal(out.off.btn, null);
+    assert.deepEqual([out.ready.btn, out.ready.disabled, out.ready.box], ["Fetch now", false, null]);
+    assert.match(out.queued.box, /^Waiting for KnowledgeApp….*Cancel$/);
+    assert.equal(out.queued.disabled, true);
+    assert.match(out.still.box, /^Still waiting for KnowledgeApp/);
+    assert.match(out.running.box, /Adding words… 3 of 8/);
+    assert.match(out.done.box, /^8 words added/);
+    assert.match(out.done.cls, /\bok\b/);
+    assert.deepEqual([out.done.btn, out.done.disabled], ["Fetch again in 10 min", true]);
+    assert.match(out.partial.box, /6 words added2 could not be defined/);
+    assert.match(out.failed.box, /Couldn't fetch the wordsThe model did not answer\. Your words are still here\./);
+    assert.equal(out.failed.disabled, false, "a failed fetch can be pressed again at once");
+    assert.deepEqual([out.old.box, out.old.btn], [null, "Fetch now"]);
+    assert.ok(out.fits);
+  } finally { await page.close(); }
+});
+
+test("pressing Fetch now starts it, Cancel stops it, and the words reload once it ends", async () => {
+  const page = await open(1280);
+  try {
+    const out = await page.evaluate(async () => {
+      const calls = [];
+      let job = null;
+      store.getVocabularyFetch = () => { calls.push("get"); return Promise.resolve({ job }); };
+      store.startVocabularyFetch = () => { calls.push("post"); job = { status: "queued", created_at: Date.now() / 1000 }; return Promise.resolve({ job }); };
+      store.cancelVocabularyFetch = () => { calls.push("delete"); job = Object.assign({}, job, { status: "cancelled" }); return Promise.resolve({ job }); };
+      let reloads = 0;
+      const get = store.getVocabularyRequests;
+      store.getVocabularyRequests = () => { reloads++; return get(); };
+      await loadVocabularyFetch();
+      document.getElementById("btn-vocabulary-fetch").click();
+      await new Promise((r) => setTimeout(r, 0));
+      const waiting = document.getElementById("vocabulary-fetch-status").textContent;
+      document.querySelector("#vocabulary-fetch-status .btn").click();
+      await new Promise((r) => setTimeout(r, 0));
+      const cancelled = document.getElementById("vocabulary-fetch-status").classList.contains("hidden");
+      job = { status: "running", created_at: 1 };
+      await loadVocabularyFetch();
+      job = { status: "done", finished_at: Date.now() / 1000, done_units: 3, total_units: 3 };
+      await loadVocabularyFetch();
+      return { calls, waiting, cancelled, reloads };
+    });
+    assert.deepEqual(out.calls, ["get", "post", "delete", "get", "get"]);
+    assert.match(out.waiting, /^Waiting for KnowledgeApp/);
+    assert.ok(out.cancelled);
+    assert.equal(out.reloads, 1, "the list reloads when a fetch it watched ends");
+  } finally { await page.close(); }
+});

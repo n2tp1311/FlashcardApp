@@ -6,6 +6,7 @@ const { requireAuth } = require("../middleware/auth");
 const { requireApiToken } = require("../middleware/apiToken");
 const { rateLimit, byUser } = require("../middleware/rateLimit");
 const { findDuplicate } = require("../lib/vocabularyDup");
+const jobs = require("../lib/knowledgeJobs");
 
 const router = express.Router();
 const saveLimiter = rateLimit({
@@ -87,6 +88,32 @@ router.post("/", sessionOrToken, saveLimiter, (req, res) => {
     source ? source.id : null, source ? source.class_name : null, source ? source.lesson_title : null);
 
   res.status(201).json({ id, status: "pending" });
+});
+
+// Fetch now: a job in the book queue that KnowledgeApp's worker defines the waiting words in.
+// Without PAGES_WORKER_TOKEN no worker runs, so the page hides the button on this 404.
+// Declared before /:id, which DELETE /fetch would otherwise match.
+const workerOn = (req, res, next) =>
+  process.env.PAGES_WORKER_TOKEN ? next() : res.status(404).json({ error: "Not found", code: "worker_off" });
+
+router.get("/fetch", requireAuth, workerOn, listLimiter, (req, res) => {
+  res.json({ job: jobs.vocabularyStatus(db, req.session.userId) });
+});
+
+router.post("/fetch", requireAuth, workerOn, listLimiter, (req, res) => {
+  const pending = db.prepare("SELECT COUNT(*) AS n FROM vocabulary_requests WHERE user_id = ? AND status = 'pending'")
+    .get(req.session.userId).n;
+  const r = jobs.createVocabulary(db, req.session.userId, pending);
+  if (r.ok) return res.json({ job: r.job });
+  if (r.code === "no_words") return res.status(409).json({ error: "No words are waiting", code: "vocabNoWords" });
+  res.status(429).json({ error: "Fetched a moment ago", code: "vocabTooSoon", nextAt: r.nextAt });
+});
+
+router.delete("/fetch", requireAuth, workerOn, listLimiter, (req, res) => {
+  const job = jobs.vocabularyStatus(db, req.session.userId);
+  if (!job || (job.status !== "queued" && job.status !== "running")) return res.status(404).json({ error: "Nothing to cancel" });
+  jobs.cancel(db, req.session.userId, job.id);
+  res.json({ job: jobs.vocabularyStatus(db, req.session.userId) });
 });
 
 router.delete("/:id", requireAuth, saveLimiter, (req, res) => {

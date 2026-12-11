@@ -274,7 +274,8 @@
     <h2 class="screen-title" data-i18n="vocabulary.screenTitle">Vocabulary</h2>
     <button type="button" class="btn btn-outline btn-sm" id="btn-vocabulary-add" data-i18n="vocabulary.add">Add word</button>
   </header>
-  <div class="vocabulary-page-intro" id="vocabulary-intro"><span class="vocabulary-count" id="vocabulary-count"></span><span><b id="vocabulary-waiting"></b><span data-i18n="vocabulary.waitingWhere">KnowledgeApp adds them to English Vocabulary › Saved Words.</span></span></div>
+  <div class="vocabulary-page-intro" id="vocabulary-intro"><span class="vocabulary-count" id="vocabulary-count"></span><span><b id="vocabulary-waiting"></b><span data-i18n="vocabulary.waitingWhere">KnowledgeApp adds them to English Vocabulary › Saved Words.</span></span><button type="button" class="btn btn-primary btn-sm hidden" id="btn-vocabulary-fetch" data-i18n="vocabulary.fetch">Fetch now</button></div>
+  <div id="vocabulary-fetch-status" class="vocabulary-fetch-status hidden" role="status" aria-live="polite"></div>
   <div id="vocabulary-loading" class="empty-state"><p data-i18n="vocabulary.loading">Loading vocabulary queue…</p></div>
   <div id="vocabulary-error" class="empty-state hidden"><p></p></div>
   <div id="vocabulary-empty" class="empty-state hidden">
