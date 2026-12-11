@@ -150,7 +150,8 @@ test("the quiz names the card a wrong definition came from, and sends it", () =>
 test("wrong answers come only from the asked card's book", () => {
   const ctx = { state: {}, QUIZ_DISTRACTOR_JITTER: 0 };
   vm.createContext(ctx);
-  vm.runInContext(extract("quizBookPool") + extract("quizDistractors") + extract("quizDistractorScore"), ctx);
+  vm.runInContext(extract("quizBookPool") + extract("quizDistractors") + extract("quizDistractorScore") +
+    extract("quizSameConcept") + extract("quizTooClose") + "var QUIZ_TOO_CLOSE = 0.6;", ctx);
   const c = (id, lesson_id) => ({ id, lesson_id, format: "term-def", data: { def: id } });
   ctx.state = { studyScope: { lessons: [{ id: "l1", class_id: "a" }, { id: "l2", class_id: "a" }, { id: "x", class_id: "b" }] },
     quizCards: [c("asked", "l1"), c("other book", "x")], quizPool: [c("same lesson", "l1"), c("same book", "l2")],
@@ -232,4 +233,25 @@ test("the other card in Tell them apart can be deleted from its own menu", async
     assert.equal(await page.evaluate(() => { showQuizPickedNote({ term: "x", compare: { own: { term: "x", def: "1" }, other: { term: "y", def: "2" }, n: 1 } });
       return document.querySelectorAll(".quiz-compare-menu").length; }), 0, "the leech sheet's panel has no cards, so no menu");
   } finally { await browser.close(); l.close(); }
+});
+
+test("a wrong option is never a side of the same idea, nor an answer worded nearly the same", () => {
+  const ctx = { state: {}, QUIZ_DISTRACTOR_JITTER: 0 };
+  vm.createContext(ctx);
+  vm.runInContext(extract("quizBookPool") + extract("quizDistractors") + extract("quizDistractorScore") +
+    extract("quizSameConcept") + extract("quizTooClose") + extract("quizMixRival") + extract("quizIsReversed") +
+    extract("drawReversed") + "var QUIZ_TOO_CLOSE = 0.6; function quizDirection() { return 'forward'; }", ctx);
+  const c = (id, term, def, more) => Object.assign({ id, lesson_id: "l1", format: "term-def", data: { term, def } }, more);
+  const asked = c("m", "Early Stopping — mechanism",
+    "A regularization method that halts training whenever overfitting begins to occur, rather than at a local minimum.",
+    { mixed_with: [{ id: "d", n: 3 }, { id: "w", n: 1 }] });
+  ctx.state = { quizCards: [asked], quizPool: [
+    c("d", "Early Stopping — definition", "A regularization method that halts training when overfitting begins, retaining the parameters with the lowest validation error."),
+    c("n", "Dropout — definition", "A regularization method that halts training whenever overfitting begins to occur, rather than at its minimum."),
+    c("w", "Weight Decay", "Adds a penalty on the size of the weights to the loss."),
+    c("f", "Flat regions", "Parameters in flat regions remain closer to their initial values.")] };
+  assert.deepEqual([...ctx.quizDistractors(asked, "def")].sort(),
+    ["Adds a penalty on the size of the weights to the loss.", "Parameters in flat regions remain closer to their initial values."]);
+  assert.equal(ctx.quizMixRival(asked).card.id, "w", "the mixed-up card of the same idea is passed over for the next one");
+  assert.equal(ctx.quizSameConcept(c("a", "Bias"), c("b", "Bias")), false, "a term without a side is its own idea");
 });

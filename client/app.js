@@ -13214,14 +13214,39 @@ function quizDistractors(card, field) {
   seen[value(card)] = true;
   var pool = [];
   quizBookPool(card).forEach(function(c) {
-    if (c.id === card.id || c.format !== card.format) return;
+    if (c.id === card.id || c.format !== card.format || quizSameConcept(card, c)) return;
     var v = value(c);
-    if (!v || seen[v]) return;
+    if (!v || seen[v] || quizTooClose(v, value(card))) return;
     seen[v] = true;
     pool.push({ value: v, score: quizDistractorScore(card, value(card), c, v) + QUIZ_DISTRACTOR_JITTER * Math.random() });
   });
   return pool.sort(function(a, b) { return b.score - a.score; }).slice(0, 3)
     .map(function(p) { return p.value; });
+}
+
+// "Early Stopping — definition" and "Early Stopping — mechanism" are two sides of one idea:
+// each one's answer is true of the other, so as a wrong option it is not wrong (2026-12-11).
+function quizSameConcept(a, b) {
+  var head = function(c) {
+    var term = String(c && c.data && c.data.term || "");
+    return term.indexOf(" — ") > 0 ? term.split(" — ")[0].trim().toLowerCase() : null;
+  };
+  var x = head(a);
+  return !!x && x === head(b);
+}
+
+// Two answers sharing most of their words read as the same answer, whatever cards they are on.
+var QUIZ_TOO_CLOSE = 0.6;
+function quizTooClose(x, y) {
+  var words = function(s) {
+    var out = {};
+    String(s || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).forEach(function(w) { if (w.length > 2) out[w] = true; });
+    return Object.keys(out);
+  };
+  var a = words(x), b = words(y);
+  if (!a.length || !b.length) return false;
+  var shared = a.filter(function(w) { return b.indexOf(w) >= 0; }).length;
+  return 2 * shared / (a.length + b.length) >= QUIZ_TOO_CLOSE;
 }
 
 var QUIZ_DISTRACTOR_JITTER = 0.35;
@@ -13435,7 +13460,8 @@ function quizMixRival(card) {
   var best = null;
   card.mixed_with.forEach(function(m) {
     var other = loaded.find(function(c) { return c.id === m.id && c.format === card.format; });
-    if (other && other.data && other.data[side] && other.data[side] !== card.data[side] && (!best || m.n > best.n)) best = { card: other, n: m.n };
+    if (other && other.data && other.data[side] && other.data[side] !== card.data[side] && !quizSameConcept(card, other) &&
+        !quizTooClose(other.data[side], card.data[side]) && (!best || m.n > best.n)) best = { card: other, n: m.n };
   });
   return best;
 }
