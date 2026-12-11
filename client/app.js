@@ -13586,6 +13586,19 @@ function quizMaskTerm(card) {
 // sentence uses the word itself: in a question or an option it gives the answer away.
 function quizHideExample(text) { return String(text == null ? "" : text).replace(/\n\nExample: [\s\S]*$/, ""); }
 
+// Once answered the example is shown under its option, so going back to the card finds it.
+function renderQuizOptionText(el, opt, answered) {
+  el.textContent = "";
+  var shown = quizHideExample(opt);
+  renderLatex(shown, el);
+  var example = String(opt == null ? "" : opt).slice(shown.length).trim();
+  if (!answered || !example) return;
+  var ex = document.createElement("span");
+  ex.className = "quiz-opt-example";
+  ex.textContent = example;
+  el.appendChild(ex);
+}
+
 // Once answered, the blanks are filled back in: the book's sentence whole, the term's words
 // marked so the learner sees what the blanks were.
 function renderQuizReverseDef(card, el, filled) {
@@ -14061,7 +14074,7 @@ function renderQuizCard() {
     btn.className = "quiz-opt";
     btn.innerHTML = '<span class="opt-num">' + (idx + 1) + '</span><span class="opt-text"></span>';
     var textEl = btn.querySelector(".opt-text");
-    renderLatex(quizHideExample(opt), textEl);
+    renderQuizOptionText(textEl, opt, !!priorResult);
     if (priorResult) {
       btn.classList.add("answered", quizOptionResultClass(opt, idx, priorResult.correctVal, priorResult.selectedIdx));
     } else {
@@ -14253,6 +14266,7 @@ function answerQuiz(selectedIdx) {
     block.className = "quiz-opt answered " + quizOptionResultClass(opts[idx], idx, correct, selectedIdx);
     while (btn.firstChild) block.appendChild(btn.firstChild);
     btn.replaceWith(block);
+    renderQuizOptionText(block.querySelector(".opt-text"), opts[idx], true);
   });
   markQuizRival(card, optsEl);
 

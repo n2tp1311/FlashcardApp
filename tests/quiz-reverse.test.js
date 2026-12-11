@@ -161,6 +161,16 @@ test("a saved word's example is never shown while it is asked, either way round"
       }));
       assert.doesNotMatch(shown.text, /Example|subservient clerk|public humiliation|plucked/, direction);
       assert.doesNotMatch(shown.speech, /Example/, direction);
+      // Answered, the example is there, and still there on going back to the card.
+      const after = await page.evaluate(() => {
+        answerQuiz(0);
+        const text = () => document.getElementById("quiz-question").textContent + document.getElementById("quiz-options").textContent;
+        const now = text();
+        renderQuizCard();
+        return { now, replay: text(), under: document.querySelectorAll("#quiz-options .quiz-opt-example").length };
+      });
+      for (const t of [after.now, after.replay]) assert.match(t, /Example: The subservient clerk agreed at once\./, direction);
+      assert.equal(after.under, direction === "forward" ? 3 : 0, "forward: under each option; reverse: in the filled question");
       assert.deepEqual(errors, []);
     } finally { await page.close(); }
   }

@@ -2959,6 +2959,7 @@ code {
 }
 
 .quiz-opt .opt-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.quiz-opt .quiz-opt-example { display: block; margin-top: 6px; font-size: 0.9em; font-style: italic; color: var(--text2); }
 
 .quiz-opt.correct { background: var(--success-light); border-color: var(--success); }
 .quiz-opt.correct .opt-num { background: var(--success-fill); color: #fff; }
