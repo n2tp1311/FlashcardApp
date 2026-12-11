@@ -1,3 +1,7 @@
+## 2026-12-11 — Vocabulary says when KnowledgeApp is offline
+
+The user saw a fetch waiting under "starts within a minute" with no progress and nothing to explain it. The worker on the Mac was still the old one, so nothing would ever pick the job up. FlashcardApp now notes when a worker able to run a fetch last called. The page says "KnowledgeApp is offline" after 90 seconds without one, and counts the wait each second. The note is kept in memory, so for up to 30 seconds after a server restart the page says offline even while a worker is running.
+
 ## 2026-12-11 — Fetch now goes through the book queue
 
 The user asked whether they could ask for their saved words to be fetched themselves. They noticed it was like uploading a book, and it is. A fetch is a job of its own kind in `knowledge_jobs`, run by the `ka worker` that already polls the queue. A separate launchd poller on the Mac was the other option, but it would have defined only the owner's words, since the nightly fetch uses the owner's token. The job's lease makes the worker that user. The user chose a free fetch over charging pages, limited to one at a time and one every 10 minutes after a success. The cost: a fetch waits behind a book the same user has running, because the worker does one job at a time.

@@ -1809,6 +1809,12 @@ The rules are in `server/lib/knowledgeJobs.js`; `tests/knowledge-jobs.test.js`.
   `X-Worker-Kinds: vocabulary`. The first fetch pressed went to a worker started before
   Fetch now existed: it took the job for a book with no file and failed it with a book's
   message. A worker that does not name it now leaves the fetch waiting for one that can.
+  The same header on a claim or a progress report records that a worker able to run a
+  fetch is about (`vocabWorkerAt`, in memory). The status carries `workerUp`, false after
+  90 seconds of silence, and the server's `now`. Vocabulary then says "KnowledgeApp is
+  offline" rather than "picks it up within 30 seconds", and counts the wait on the server's
+  clock, ticking each second between its 5-second polls. Without this, the next fetch sat
+  under a promise of a minute with no sign of why: the Mac's worker was still the old one.
 - **Cancel** (`POST /api/knowledge/jobs/:id/cancel`) ends the job at once; the worker
   finds out at its next call, which is refused with `409 not_held`.
 - **Retry** (`POST /api/knowledge/jobs/:id/retry`) puts a failed job back in the queue
